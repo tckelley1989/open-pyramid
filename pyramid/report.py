@@ -183,6 +183,14 @@ def write_outputs(results: list[SeasonResult], world: World, ledger: list[Entry]
     _write_sqlite(out_dir / "world.sqlite", world)
 
 
+def _player_row(p) -> dict:
+    """A player's fields, with preferences flattened to pref_money ... pref_home."""
+    row = {k: v for k, v in asdict(p).items() if k != "pref"}
+    pref = asdict(p.pref) if p.pref else {}
+    row.update({f"pref_{k}": pref.get(k) for k in ("money", "time", "market", "home")})
+    return row
+
+
 def _write_sqlite(path: Path, world: World) -> None:
     """The world at the end of the run: meta, clubs, leagues, players."""
     path.unlink(missing_ok=True)
@@ -214,11 +222,12 @@ def _write_sqlite(path: Path, world: World) -> None:
                         [(lg.tier, lg.division, cid) for lg in world.leagues for cid in lg.club_ids]
                         + [(world.config["tier4"]["tier"], world.config["tier4"]["division"], cid)
                            for cid in world.tier4_pool])
-        cols = list(asdict(next(iter(world.players.values()))).keys()) if world.players else []
-        if cols:
+        rows = [_player_row(p) for _, p in sorted(world.players.items())]
+        if rows:
+            cols = list(rows[0])
             con.execute(f"CREATE TABLE players ({', '.join(cols)})")
             con.executemany(f"INSERT INTO players VALUES ({','.join('?' * len(cols))})",
-                            [tuple(asdict(p).values()) for _, p in sorted(world.players.items())])
+                            [tuple(r.values()) for r in rows])
         con.commit()
     finally:
         con.close()

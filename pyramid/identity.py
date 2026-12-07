@@ -52,6 +52,14 @@ def _blocked_set(blocklist: tuple[str, ...]) -> frozenset[str]:
     return frozenset(normalize(b) for b in blocklist)
 
 
+def is_blocked_player(name: str, names: dict | None = None) -> bool:
+    """True if a player name matches a real player or a club name in [blocklist],
+    ignoring case and punctuation."""
+    names = names if names is not None else load_names()
+    blocklist = names["blocklist"]
+    return normalize(name) in _blocked_set(tuple(blocklist["players"]) + tuple(blocklist["names"]))
+
+
 def is_blocked(name: str, names: dict | None = None) -> bool:
     """True if the name matches a [blocklist] entry, ignoring case and punctuation."""
     names = names if names is not None else load_names()

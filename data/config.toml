@@ -241,3 +241,8 @@ finance_seasons = 5               # past seasons on the Finances screen
 # keeps the game in the browser session and saves by signed download and upload, not SQLite.
 min_save_key_chars = 32
 max_upload_mb = 25
+
+[market_pref]
+# Player preferences (docs/phase_b_spec.md, BM: Players: home and preferences): Dirichlet weights
+# for what a player values in a move. Drawn once per player; used from BM.3.
+dirichlet = [4.0, 3.0, 2.0, 1.0]   # money, time, market, home

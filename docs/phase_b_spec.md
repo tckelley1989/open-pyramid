@@ -372,7 +372,7 @@ Club screen: owner type, wealth and confidence; coach and his quality band; each
 | Step | Work |
 |---|---|
 | BM.1 | Owners: types, wealth, the owner figure, dividends, the new budget formula, the budget decision in dollars; fixed costs at elasticity 1.0 and the new Tier 2 and 3 levels; invariant 20 (done) |
-| BM.2 | Players: home metro, preferences, names |
+| BM.2 | Players: home metro, preferences, names (done) |
 | BM.3 | The market: offers, choice, rounds, fill, locked wages; the abroad offer replaces the drain; invariants 17, 18, 21 |
 | BM.4 | Keeping, selling and releasing; invariant 19 |
 | BM.5 | Owner goals, fan expectation, the head coach, confidence and firing; the season objective and fire-coach decisions; simple club sales (Ruling 5) |
@@ -403,6 +403,13 @@ Club screen: owner type, wealth and confidence; coach and his quality band; each
 - **Config.** `invest_share` is replaced by `annual_share`; added `chest_median`, `chest_sd_ln`, `chest_range`, `revenue_cap`, `target_margin`, `title_rank`, `survival_rank`.
 - **Invariant 20** also replays each billionaire's chest through the season's owner-equity entries in ledger order and checks it against the chest he ends with, and that it never goes below 0.
 - **Hashes.** Regenerated: the chest draw adds an rng draw for every billionaire at world creation, and billionaire figures change.
+
+**Step BM.2 (players: home, preferences, names).**
+- **Fields.** `Player` gains `name`, `home_metro` and `pref` (a frozen `Preferences(money, time, market, home)`), all with defaults so existing constructors still work.
+- **Draws.** `players._give_identity`, for each new player in player_id order, from the one rng: a domestic player's home metro (`rng.choice` over every club metro, sorted, weighted by metro population; imports get None), then preferences (`rng.dirichlet([market_pref].dirichlet)`), then a name. At world creation the pool's identities are drawn after its positions, ages and talent, in player_id order; the youth intake and imports draw theirs as each player is created. Nothing reads preferences or home metros until BM.3.
+- **Names.** One first + one last name, drawn uniformly from `[player_names]` in `data/names.toml`: `domestic_first` (150) and `domestic_last` (200) for home-grown players, `import_first` (100) and `import_last` (150) for imports (Spanish, Portuguese, French, German, Italian, Dutch, Scandinavian and West African names). A name is redrawn if it matches `[blocklist] players` (about 100 real players: USMNT and MLS stars and global stars) or any club in `[blocklist] names`, normalized as for clubs (`identity.is_blocked_player`), or if a living player already holds it. Names of retired or departed players can return.
+- **Shown.** The app's Club screen (Player and Home columns), the playtest CLI squad list, the season's joined and left events (names captured before the window, so departed players are named) and the sandbox's best XI. `world.sqlite`'s players table adds `name`, `home_metro` and `pref_money` ... `pref_home`.
+- **Hashes.** Regenerated: the new draws come from the one rng, so every later draw moves. No rule reads the new fields yet, so results change only through rng order.
 
 ### Rulings (December 7)
 

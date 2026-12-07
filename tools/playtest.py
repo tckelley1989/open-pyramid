@@ -158,11 +158,12 @@ def show_squad(g: Game, cid: str) -> None:
         print("No players: the club is in the Tier 4 pool.")
         return
     xi = {p.player_id for p in best_xi(c, g.world)} if league_of(g, cid) else set()
-    print(f"{'XI':2} {'Player':10} {'Pos':3} {'Age':>3} {'Abil':>5} {'HG':>3} {'Wage':>12} {'To':>5}")
+    print(f"{'XI':2} {'Player':24} {'Pos':3} {'Age':>3} {'Abil':>5} {'HG':>3} {'Wage':>12} {'To':>5}"
+          f"  Home")
     for p in sorted(squad, key=lambda p: (POSITIONS.index(p.position), -p.ability)):
-        print(f"{'*' if p.player_id in xi else '':2} {p.player_id:10} {p.position:3} {p.age:>3} "
-              f"{p.ability:>5.0f} {'y' if p.home_grown else '':>3} {usd(p.wage_cents):>12} "
-              f"{p.contract_end:>5}")
+        print(f"{'*' if p.player_id in xi else '':2} {(p.name or p.player_id)[:24]:24} {p.position:3} "
+              f"{p.age:>3} {p.ability:>5.0f} {'y' if p.home_grown else '':>3} {usd(p.wage_cents):>12} "
+              f"{p.contract_end:>5}  {(p.home_metro or 'abroad').split('-')[0]}")
     print(f"Wage bill {usd(sum(p.wage_cents for p in squad))}")
 
 
