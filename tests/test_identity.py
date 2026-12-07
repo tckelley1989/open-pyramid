@@ -8,6 +8,7 @@ from pyramid.identity import (
     Identity,
     founding_centre,
     is_blocked,
+    load_identity_config,
     load_names,
     make_identity,
     naming_word,
@@ -21,6 +22,11 @@ SEEDS = [1, 2, 3, 20300701]
 @pytest.fixture(scope="module")
 def names():
     return load_names()
+
+
+@pytest.fixture(scope="module")
+def cfg():
+    return load_identity_config()
 
 
 @pytest.fixture(scope="module")
@@ -104,8 +110,8 @@ def test_nicknames_unique_while_nouns_last(worlds, names):
         assert len(set(nicks)) == n_nouns
 
 
-def test_founded_in_range(worlds, names):
-    first, last = names["founded_range"]
+def test_founded_in_range(worlds, cfg):
+    first, last = cfg["founded_range"]
     for w in worlds:
         assert all(first <= i.founded <= last for i in identities(w))
 
@@ -120,12 +126,12 @@ def test_larger_markets_older(worlds):
     assert np.mean(big) < np.mean(small) - 20
 
 
-def test_founding_centre_monotone(names):
-    pops = [10_000, names["founded_pop_small"], 1_000_000, names["founded_pop_large"], 10**8]
-    centres = [founding_centre(p, names) for p in pops]
+def test_founding_centre_monotone(cfg):
+    pops = [10_000, cfg["founded_pop_small"], 1_000_000, cfg["founded_pop_large"], 10**8]
+    centres = [founding_centre(p, cfg) for p in pops]
     assert centres == sorted(centres, reverse=True)
-    assert centres[0] == centres[1] == names["founded_center_small"]
-    assert centres[-1] == centres[-2] == names["founded_center_large"]
+    assert centres[0] == centres[1] == cfg["founded_center_small"]
+    assert centres[-1] == centres[-2] == cfg["founded_center_large"]
 
 
 def test_same_seed_same_identities(data_dir, worlds):

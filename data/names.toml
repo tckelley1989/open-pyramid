@@ -20,19 +20,6 @@ colors = [
   "scarlet", "orange", "amber", "gold", "black", "white", "silver", "claret", "purple", "copper",
 ]
 
-founded_range = [1890, 2015]     # larger metros skew older
-
-# Founding year: centre interpolated on log(metro_pop) between these two metros,
-# then normal noise, rounded and clipped to founded_range.
-founded_pop_small = 100_000      # metros this size or smaller centre on founded_center_small
-founded_pop_large = 20_000_000   # metros this size or larger centre on founded_center_large
-founded_center_small = 1985
-founded_center_large = 1905
-founded_sd = 15                  # years
-
-plain_market_prob = 0.15         # share of names that use the plain market name, not a place word
-prefix_prob = 0.10               # share of names that use a prefix ("Real Hudson") instead of a suffix
-
 [places]
 "Albany|NY" = ["Hudson", "Capitol", "Mohawk", "Pine Bush"]
 "Albuquerque|NM" = ["Sandia", "Rio Grande", "Mesa", "Bosque"]

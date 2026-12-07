@@ -35,6 +35,13 @@ def load_names(data_dir: Path = DATA_DIR) -> dict:
         return tomllib.load(f)
 
 
+@lru_cache(maxsize=None)
+def load_identity_config(data_dir: Path = DATA_DIR) -> dict:
+    """Read the [identity] section of data/config.toml."""
+    with open(Path(data_dir) / "config.toml", "rb") as f:
+        return tomllib.load(f)["identity"]
+
+
 def normalize(name: str) -> str:
     """Lower case, letters and digits only: the form used for block-list matching."""
     return "".join(ch for ch in name.casefold() if ch.isalnum())
@@ -58,20 +65,20 @@ def naming_word(identity: Identity) -> str:
     return identity.name[: -len(identity.short) - 1]
 
 
-def founding_centre(metro_pop: int, names: dict) -> float:
+def founding_centre(metro_pop: int, cfg: dict) -> float:
     """Expected founding year: later for small metros, earlier for large ones (log scale)."""
-    lo, hi = math.log(names["founded_pop_small"]), math.log(names["founded_pop_large"])
+    lo, hi = math.log(cfg["founded_pop_small"]), math.log(cfg["founded_pop_large"])
     frac = min(max((math.log(metro_pop) - lo) / (hi - lo), 0.0), 1.0)
-    small, large = names["founded_center_small"], names["founded_center_large"]
+    small, large = cfg["founded_center_small"], cfg["founded_center_large"]
     return small + frac * (large - small)
 
 
 def _choose_name(
     market: str, places: list[str], rng: Generator, taken: set[str],
-    siblings: list[Identity], names: dict,
+    siblings: list[Identity], names: dict, cfg: dict,
 ) -> tuple[str, str]:
     """Pick (name, short) by one weighted draw over every valid combination."""
-    plain_p, prefix_p = names["plain_market_prob"], names["prefix_prob"]
+    plain_p, prefix_p = cfg["plain_market_prob"], cfg["prefix_prob"]
     suffixes, prefixes = names["suffixes"], names["prefixes"]
     sib_shorts = {s.short for s in siblings}
     sib_words = {naming_word(s) for s in siblings}
@@ -116,12 +123,13 @@ def make_identity(
     this club's suffix (or prefix), short name and colors avoid.
     """
     names = load_names()
+    cfg = load_identity_config()
     key = f"{market}|{state}"
     if key not in names["places"]:
         raise ValueError(f"names.toml [places] has no entry for {key!r}")
     places: list[str] = names["places"][key]
 
-    name, short = _choose_name(market, places, rng, taken, market_siblings, names)
+    name, short = _choose_name(market, places, rng, taken, market_siblings, names, cfg)
 
     nouns: list[str] = names["nickname_nouns"]
     sib_nicks = {s.nickname for s in market_siblings}
@@ -143,8 +151,8 @@ def make_identity(
                       if f"{p} {t}" not in sib_grounds]
     ground = _pick(ground_options, rng)
 
-    first, last = names["founded_range"]
-    year = round(rng.normal(founding_centre(metro_pop, names), names["founded_sd"]))
+    first, last = cfg["founded_range"]
+    year = round(rng.normal(founding_centre(metro_pop, cfg), cfg["founded_sd"]))
     founded = min(max(year, first), last)
 
     return Identity(name=name, short=short, nickname=nickname, colors=colors,

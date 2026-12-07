@@ -11,6 +11,19 @@ opening_cash_months = 3          # opening cash = this many months of projected 
 divisions = [["National"], ["East", "West"], ["Central", "Northeast", "Southeast", "West"]]
 league_sizes = [20, 18, 16]      # clubs in each league of the tier
 
+[identity]
+# Club identity generator (module 2). Word lists stay in names.toml.
+plain_market_prob = 0.15         # share of names that use the plain market name, not a place word
+prefix_prob = 0.10               # share of names that use a prefix ("Real Hudson") instead of a suffix
+founded_range = [1890, 2015]     # founding years are clipped to this range
+# Founding year: centre interpolated on log(metro_pop) between these two metros,
+# then normal noise, rounded and clipped to founded_range. Larger metros skew older.
+founded_pop_small = 100_000      # metros this size or smaller centre on founded_center_small
+founded_pop_large = 20_000_000   # metros this size or larger centre on founded_center_large
+founded_center_small = 1985
+founded_center_large = 1905
+founded_sd = 15                  # years
+
 [media]
 pool = 600_000_000
 tier_shares = [0.75, 0.15, 0.07, 0.03]   # Tier 1, 2, 3, Tier 4 grassroots fund
