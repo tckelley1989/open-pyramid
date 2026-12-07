@@ -186,7 +186,7 @@ Each club has an owner with a type, wealth, patience and a stance. Types come fr
 
 | Type | Share of clubs | Wealth, $M (lognormal median, sd of ln) | Patience | Stance each June |
 |---|---|---|---|---|
-| Billionaire | 0.15 | 2,000, 0.8 | 0.3 | Invests up to `invest_share` of wealth a season to chase the objective |
+| Billionaire | 0.15 | 2,000, 0.8 | 0.3 | Invests what the season objective needs, capped (Ruling 4) |
 | Local consortium | 0.40 | 150, 0.6 | 0.6 | Targets break-even: owner figure = 0, plus cover |
 | Fan-owned | 0.20 | 20, 0.5 | 0.9 | Targets a small surplus: takes nothing, invests nothing, budget = revenue − costs − `fan_surplus` × revenue |
 | Private equity | 0.25 | 400, 0.6 | 0.5 | Takes `pe_take` × expected revenue as profit; sells players at their peak |
@@ -284,7 +284,9 @@ type_shares = [[0.30, 0.40, 0.05, 0.25], [0.15, 0.40, 0.20, 0.25], [0.05, 0.40, 
 wealth_median_musd = [2000, 150, 20, 400]
 wealth_sd_ln = [0.8, 0.6, 0.5, 0.6]
 patience = [0.3, 0.6, 0.9, 0.5]
-invest_share = 0.02          # billionaire: share of wealth it will put in per season
+invest_share = 0.02          # billionaire: most it puts in per season, share of wealth
+revenue_cap = 1.5            # billionaire: most it puts in per season, x expected revenue
+target_margin = 0.05         # billionaire: aims this far above the objective's target budget
 fan_surplus = 0.02           # fan-owned: surplus target, share of revenue
 pe_take = 0.08               # private equity: profit taken, share of expected revenue
 
@@ -383,8 +385,14 @@ Club screen: owner type, wealth and confidence; coach and his quality band; each
 ### Rulings (December 7)
 
 1. **Owner wealth and type shares** stay as written as starting values. BM.6 calibrates them, together with the cost levels below, until the spending and finish targets hold.
-2. **Fixed costs scale with revenue.** They already scale at `cost_elasticity` 0.5, but at the starting levels the median Tier 3 club spends 63% of revenue on fixed costs (79% at the top of the range), plus about 10% on travel, so the 25-man minimum squad puts small clubs into loss. BM.1 sets `cost_elasticity` to 1.0 in every tier and lowers the Tier 2 and Tier 3 reference fixed costs so that fixed costs are about 40% of revenue at the tier reference (Tier 1 stays at 29%). BM.6 calibrates the levels. Check: a Tier 3 club at the bottom of the revenue range can break even at the floor squad.
+2. **Fixed costs scale with revenue.** They already scale at `cost_elasticity` 0.5, but at the starting levels the median Tier 3 club spends 63% of revenue on fixed costs (79% at the top of the range), plus about 10% on travel, so the 25-man minimum squad puts small clubs into loss. BM.1 sets `cost_elasticity` to 1.0 in every tier and lowers the Tier 2 and Tier 3 reference fixed costs so that fixed costs are about 40% of revenue at the tier reference (Tier 1 is unchanged, about 34% of its tier reference revenue). BM.6 calibrates the levels. Check: a Tier 3 club at the bottom of the revenue range can break even at the floor squad.
 3. **You choose your objective in BM.** Each June, with the owner figure, you pick promotion, top half, survival or a profit target. It drives your owner confidence and the coach-firing suggestion. On Auto it follows the fan expectation. Add `season_objective` to the BM decisions (cadence "window", due with the season budget).
+
+4. **Billionaire investment is goal-driven and capped** (from the BM.1 review). BM.1 invested `invest_share` × wealth every season whatever the club, so a $5.8B owner put about $117M a season into any club (once $135M into a Tier 2 club with $12.6M revenue) and one New York billionaire won 23 of 30 titles. The rule from BM.1b on:
+   - **Target budget** by objective, measured against the other clubs in the league's budgets *before* any owner's investment (so the order of owners doesn't matter): title or promotion = the second-highest such budget × (1 + `target_margin`); top half = the league median; survival = the fourth-lowest.
+   - **Investment** = max(0, target budget − the club's own budget before investment), capped at min(`invest_share` × wealth, `revenue_cap` × expected revenue).
+   - **Objective** until BM.5 makes it explicit: a billionaire in Tier 2 or 3 chases promotion, in Tier 1 the title.
+   - Other owner types are unchanged. Your own figure is your choice; the forecast shows the target budget for each objective.
 
 ## B1 to B4 in outline
 
