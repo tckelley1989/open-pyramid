@@ -52,7 +52,7 @@ open-pyramid/
 | `config.toml` | Sheet, Revenue tab, plus match constants | media pool, tier shares, Tier 1 split, parachute option, μ, h, k, player pool and market constants, owner ambition, calendar dates, travel and morale constants |
 | `names.toml` | Written by hand | place words, suffixes, nicknames, colors, ground types, block list |
 | `state_divisions.csv` | Written by hand | state, tier2_conference, tier3_region |
-| `metro_sports.csv` | Written by hand, checked against 2026 franchise locations | metro, nfl, mlb, nba, nhl, note: major-league teams per metro as of 2030 (the Athletics counted in Las Vegas) |
+| `metro_sports.csv` | Written by hand, checked against 2026 franchise locations | metro, nfl, mlb, nba, nhl, p4_college, colleges, note: major-league teams per metro as of 2030 (the Athletics counted in Las Vegas) and Power Four college football programs |
 
 The real club names in the Sheet are dropped; only the markets survive.
 
@@ -67,9 +67,9 @@ The real club names in the Sheet are dropped; only the markets survive.
 - **Squad budget** = expected revenue × (the tier's squad share + owner ambition × the tier's overspend share), where expected revenue is base revenue with ticket yield, commercial and other income moved by the club's standing (module 6 ranges); see module 4. Established winners therefore spend more than newcomers in the same market.
 - **Costs** scale with the club's base revenue: cost = cost reference × (base revenue ÷ tier reference revenue)^0.5.
 - **Market share** = (club weight ÷ sum of weights in its metro)^0.5, with weights 3, 2 and 1 for Tiers 1, 2 and 3. It is recomputed after every promotion and relegation, so a rival's rise takes some of your market.
-- **Competition for attention.** Other major-league teams (NFL, MLB, NBA and NHL) compete for fans and sponsors. Attendance and commercial income are multiplied by ((1 + 2) ÷ (1 + teams in the metro))^0.25, so a metro with two teams is neutral, an empty metro gets 1.32, and New York's nine teams leave 0.74. Without it the three New York clubs won 50% of titles over 50 seasons on two seeds; with it they win 14%, and titles spread to Chicago, Houston and big metros without other teams, such as Riverside and Austin. A stronger effect (0.40) overshoots: Riverside alone won 34%. MLS does not exist in this world, so it is not counted.
+- **Competition for attention.** Other major-league teams (NFL, MLB, NBA and NHL) and Power Four college football programs (ACC, Big Ten, Big 12, SEC; 2026 membership) compete for fans and sponsors. Rivals = pro teams + `college_weight` (1.0) × college programs. Attendance and commercial income are multiplied by ((1 + 2) ÷ (1 + rivals))^0.25, so a metro with two rivals is neutral, an empty metro gets 1.32, and New York's ten (nine pro teams plus Rutgers) leave 0.72. Over 50 seasons on two seeds, New York's share of titles went from 50% with no competition, to 14% with pro teams only, to 12% with colleges added; Austin, which had won 6% as an empty metro, stops winning once Texas counts. Title shares with colleges: Philadelphia 21%, Houston 19%, Chicago 18%, New York 12%, Riverside 11%. A stronger effect (gamma 0.40) overshoots. MLS does not exist in this world, so it is not counted.
 - **Culture seeds** are hand estimates from 0.5 to 2.0 based on each market's soccer tradition. They stay fixed in Phase A and move in Phase B.
-- **Calibration:** tier reference attendance is set so tier averages land near 25,000, 7,500 and 3,000 (references 20,100, 6,660 and 3,450, after the competition factor).
+- **Calibration:** tier reference attendance is set so tier averages land near 25,000, 7,500 and 3,000 (references 20,860, 6,950 and 3,550, after the competition factor).
 
 **Owner variation.** At world creation each owner draws an ambition from 0 to 1 (uniform from 0 to 1 in Phase A; a Beta distribution in config), which sets how far past the tier's squad share the owner will spend with equity (module 4). Two clubs with the same market and culture still spend differently.
 
@@ -100,6 +100,7 @@ class Club:
     morale: float = 0.0    # travel morale, -1 to +1
     edge: float = 0.0      # operations and chemistry, ability points (module 4)
     pro_teams: int = 0     # NFL, MLB, NBA and NHL teams in the metro (metro_sports.csv)
+    college_programs: int = 0   # Power Four college football programs in the metro
 
 @dataclass
 class League:

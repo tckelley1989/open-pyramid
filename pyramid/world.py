@@ -99,6 +99,7 @@ class Club:
     morale: float = 0.0      # travel morale, -1 to +1
     edge: float = 0.0        # operations and chemistry, ability points; module 4 redraws it
     pro_teams: int = 0       # NFL, MLB, NBA and NHL teams in the metro (metro_sports.csv)
+    college_programs: int = 0   # Power Four college football programs in the metro
 
 
 @dataclass
@@ -160,11 +161,12 @@ def load_state_divisions(data_dir: Path) -> dict[str, tuple[str, str]]:
         return {r["state"]: (r["tier2_conference"], r["tier3_region"]) for r in csv.DictReader(f)}
 
 
-def _read_pro_teams(data_dir: Path) -> dict[str, int]:
-    """metro -> NFL + MLB + NBA + NHL teams, from data/metro_sports.csv."""
+def _read_pro_teams(data_dir: Path) -> dict[str, tuple[int, int]]:
+    """metro -> (NFL + MLB + NBA + NHL teams, Power Four college programs)."""
     path = Path(data_dir) / "metro_sports.csv"
     with open(path, newline="") as f:
-        return {r["metro"]: sum(int(r[k]) for k in ("nfl", "mlb", "nba", "nhl"))
+        return {r["metro"]: (sum(int(r[k]) for k in ("nfl", "mlb", "nba", "nhl")),
+                             int(r["p4_college"]))
                 for r in csv.DictReader(f)}
 
 
@@ -195,7 +197,8 @@ def load_world(data_dir: Path, start_year: int, rng: Generator) -> World:
             ambition=float(rng.beta(beta_a, beta_b)),
             identity=None,
             cash_cents=0,
-            pro_teams=pro_teams.get(row["metro"], 0),
+            pro_teams=pro_teams.get(row["metro"], (0, 0))[0],
+            college_programs=pro_teams.get(row["metro"], (0, 0))[1],
         )
         if club.club_id in clubs:
             raise ValueError(f"Duplicate club_id {club.club_id!r} in clubs.csv")
@@ -341,10 +344,12 @@ def _market_line(
     return ref * (metro_pop / pop_ref) ** beta * share * culture**culture_exp
 
 
-def attention_factor(pro_teams: int, config: dict) -> float:
-    """Share of fans' attention left by other major-league teams: 1.0 at ref_teams."""
+def attention_factor(pro_teams: int, config: dict, college_programs: int = 0) -> float:
+    """Share of fans' attention left by other major-league teams and Power Four college
+    programs: 1.0 at ref_teams."""
     comp = config["competition"]
-    return ((1 + comp["ref_teams"]) / (1 + pro_teams)) ** comp["gamma"]
+    rivals = pro_teams + comp["college_weight"] * college_programs
+    return ((1 + comp["ref_teams"]) / (1 + rivals)) ** comp["gamma"]
 
 
 def _base_values(
@@ -390,7 +395,7 @@ def base_values(club: Club, world: World) -> BaseValues:
     """The market model: ref x (metro_pop / pop_ref)^beta x share x culture (exponents per line)."""
     return _base_values(
         world.tiers[club.tier], club.metro_pop, club.market_share, club.culture, world.config,
-        attention_factor(club.pro_teams, world.config),
+        attention_factor(club.pro_teams, world.config, club.college_programs),
     )
 
 
