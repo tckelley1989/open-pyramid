@@ -319,6 +319,9 @@ def _budget_widget(g: Game, point) -> None:
     c1, c2 = st.columns(2)
     c1.metric("Squad budget next season", dollars(f["squad_budget_cents"]))
     c2.metric("Owner money likely needed", dollars(f["owner_money_cents"]))
+    if f["targets"]:
+        st.write("Target budgets: " + ", ".join(
+            f"{k.replace('_', ' ')} {dollars(v)}" for k, v in f["targets"].items()))
     b1, b2 = st.columns(2)
     b1.button("Confirm", on_click=act_decide, args=("season_budget", {"owner_figure_usd": figure}),
               type="primary", key="confirm_budget")

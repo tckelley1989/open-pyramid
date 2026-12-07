@@ -56,7 +56,7 @@ def test_season_summary(after_one):
     else:
         assert h.movement is None
     assert h.profit_cents + h.owner_cents == sum(h.money.values())
-    assert h.revenue_cents > 0 and h.owner_cents >= 0
+    assert h.revenue_cents > 0       # owner money can be negative: dividends
     assert len(h.title_rounds) == 3 and len(h.promotion_rounds) == 4
     assert len(h.moves["promoted"]) == len(h.moves["relegated"])
 

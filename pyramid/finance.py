@@ -74,7 +74,8 @@ class TripPlan:
 
 def post(world: World, ledger: list[Entry], account: str, day: date, cat: Cat, cents: int, memo: str) -> None:
     """The only function allowed to change cash_cents (and the league account's cash); owner
-    money (OWNER_EQUITY in, OWNER_DIVIDEND out) moves the club owner's wealth the other way."""
+    money (OWNER_EQUITY in, OWNER_DIVIDEND out) moves the club owner's wealth the other way,
+    and owner equity draws a billionaire's war chest first."""
     if type(cents) is not int:
         raise TypeError(f"post: cents must be int, got {type(cents).__name__}")
     if account == LEAGUE:
@@ -82,8 +83,11 @@ def post(world: World, ledger: list[Entry], account: str, day: date, cat: Cat, c
     elif account in world.clubs:
         club = world.clubs[account]
         club.cash_cents += cents
-        if cat in (Cat.OWNER_EQUITY, Cat.OWNER_DIVIDEND) and club.owner is not None:
-            club.owner.wealth_cents -= cents      # money in comes from the owner, out goes to it
+        owner = club.owner
+        if cat in (Cat.OWNER_EQUITY, Cat.OWNER_DIVIDEND) and owner is not None:
+            owner.wealth_cents -= cents      # money in comes from the owner, out goes to it
+            if cat == Cat.OWNER_EQUITY and owner.chest_cents is not None and cents > 0:
+                owner.chest_cents -= min(cents, max(owner.chest_cents, 0))   # chest first
     else:
         raise ValueError(f"post: unknown account {account!r}")
     ledger.append(Entry(day=day, account=account, cat=cat, cents=cents, memo=memo))
