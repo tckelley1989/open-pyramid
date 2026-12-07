@@ -37,7 +37,7 @@ lo = 4
 
 [t2_spend]
 label = "Tier 2 squad spending / revenue"
-lo = 0.80
+lo = 0.70   # BM: unspent budget is now allowed (was 0.80)
 hi = 1.00
 
 [straight_back]
