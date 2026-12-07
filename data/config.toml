@@ -217,3 +217,11 @@ profit_clubs = 5                 # most and least profitable clubs shown each se
 season_budget_due = "06-15"      # the clock will not run this day until you decide
 ambition_range = [0.0, 1.0]
 far_modes = ["commercial", "charter"]   # travel policy: the mode beyond the bus limit
+
+[app]
+# The Streamlit interface (docs/phase_b_spec.md, The Streamlit interface).
+save_file = "saves/open_pyramid.sqlite"   # relative to the repository root
+default_seed = 42
+max_auto_seasons = 20             # longest multi-season run on Auto from the Home screen
+recent_events = 40                # events shown on the Home screen
+finance_seasons = 5               # past seasons on the Finances screen

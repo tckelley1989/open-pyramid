@@ -124,6 +124,18 @@ One SQLite file holds many saves. Table `saves`: save_id, label, created (local 
 
 Advancing to the season end takes about 1.5 seconds a season on a laptop, so every screen updates without a progress bar except a multi-season run.
 
+**Implementation decisions (step B0.4).**
+- **Layout.** A sidebar (your club and date; New game, Save, Load) and a row of screen buttons: Home, Decisions, League, Club, Finances, History. Actions run as callbacks, before the page is drawn, so every screen shows the state after the action.
+- **New game.** The club picker builds the world for the chosen seed and start year (cached per seed and year) and lists every league club by name; Start then calls `new_game`. The Tier 4 pool is not offered.
+- **Home.** Date, cash, squad budget, table position (this season's running table, else last season's finish), next fixture, last result, pending decisions (marked when the clock is waiting), the four advance buttons, a "Seasons on Auto" run (up to `[app].max_auto_seasons`; every point decided on Auto, auto-saved at each season end), and the latest `[app].recent_events` events.
+- **Decisions.** The season budget is a slider over the ambition range, with the squad budget and owner money it implies updating live; Confirm or Auto. Travel policy is a standing form (Auto, or bus limit, far mode, hotel, night-before limit) with the league away bill and average fatigue penalty for those settings. A later decision without its own form shows its context and an Auto button.
+- **League.** This season's running tables (gate table order), then last season's final tables, both playoff brackets and the movement, from `game.history`. Clicking a table row opens that club.
+- **Club.** Any club: identity, market, tier, attack, defense, edge, morale, cash, squad budget and ambition, and the squad with the best XI starred.
+- **Finances.** This season so far by ledger category, with revenue, costs and owner money; then the last `[app].finance_seasons` seasons.
+- **History.** Seasons, titles, best Tier 1 finish, a row per season, and the tier path.
+- **Saves.** The file is `[app].save_file` (`saves/`, not committed), or `$OPEN_PYRAMID_SAVE_FILE` if set; the tests use that to write to a temporary folder. The season-end auto-save happens after any advance that ends a season.
+- **Tests.** `tests/test_app.py` drives the app headless with streamlit's `AppTest`: new game, every screen, advancing, both decisions, save and load, auto-save. `streamlit` is in the `dev` extra so CI runs them; without it they are skipped.
+
 ### Files
 
 | File | Change |
@@ -151,7 +163,7 @@ Advancing to the season end takes about 1.5 seconds a season on a laptop, so eve
 | B0.1 | `step_day` and `SeasonState`; `run_season` rebuilt on it; invariant 14 (done) | 8-10 |
 | B0.2 | `Game`, `advance`, decision registry, the two decisions, invariant 16 (done) | 6-8 |
 | B0.3 | Saves, invariant 15 (done) | 3-5 |
-| B0.4 | Streamlit screens | 8-12 |
+| B0.4 | Streamlit screens (done) | 8-12 |
 
 ## B1 to B4 in outline
 

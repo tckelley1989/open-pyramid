@@ -1,0 +1,157 @@
+"""Step B0.4: the Streamlit interface, driven headless with streamlit's AppTest."""
+import copy
+from datetime import date
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+pytest.importorskip("streamlit")
+from streamlit.testing.v1 import AppTest  # noqa: E402
+
+from pyramid.decisions import AUTO  # noqa: E402
+from pyramid.game import advance, decide, new_game  # noqa: E402
+from pyramid.saves import list_saves, save_game  # noqa: E402
+from pyramid.world import load_world  # noqa: E402
+
+APP = str(Path(__file__).resolve().parent.parent / "app.py")
+SEED = 42
+TIMEOUT = 180
+
+
+@pytest.fixture(autouse=True)
+def save_file(tmp_path, monkeypatch):
+    path = tmp_path / "saves.sqlite"
+    monkeypatch.setenv("OPEN_PYRAMID_SAVE_FILE", str(path))
+    return path
+
+
+@pytest.fixture(scope="module")
+def base_game(data_dir):
+    world = load_world(data_dir, 2030, np.random.default_rng(SEED))
+    cid = next(lg.club_ids[0] for lg in world.leagues if lg.tier == 2)
+    return new_game(data_dir, SEED, 2030, cid)
+
+
+@pytest.fixture(scope="module")
+def point_game(base_game):
+    g = copy.deepcopy(base_game)
+    while not g.pending:
+        advance(g, "decision")
+    return g
+
+
+def app_with(game=None):
+    at = AppTest.from_file(APP, default_timeout=TIMEOUT)
+    if game is not None:
+        at.session_state["game"] = copy.deepcopy(game)
+    at.run()
+    assert not at.exception, at.exception
+    return at
+
+
+def go(at, screen):
+    at.radio(key="screen").set_value(screen).run()
+    assert not at.exception, at.exception
+    return at
+
+
+def test_start_screen_and_new_game(base_game):
+    at = app_with()
+    assert at.title[0].value == "Open Pyramid"
+    at.selectbox(key="new_club").set_value(base_game.club_id)
+    at.button[0].click().run()          # Start
+    assert not at.exception, at.exception
+    g = at.session_state["game"]
+    assert g.club_id == base_game.club_id and g.seed == SEED and g.day == date(2030, 7, 1)
+    assert [m.label for m in at.metric][:2] == ["Date", "Cash"]
+
+
+@pytest.mark.parametrize("screen", ["Home", "Decisions", "League", "Club", "Finances", "History"])
+def test_every_screen_renders(base_game, screen):
+    at = app_with(base_game)
+    go(at, screen)
+
+
+def test_screens_after_a_season(point_game):
+    g = copy.deepcopy(point_game)
+    decide(g, "season_budget", dict(AUTO))
+    advance(g, "season")
+    advance(g, "month")
+    at = go(app_with(g), "League")
+    assert any("Season 2030 final" == s.value for s in at.subheader)
+    assert any("so far" in s.value for s in at.subheader)
+    for screen in ("Club", "Finances", "History"):
+        go(at, screen)
+    assert at.metric[0].label == "Seasons" and at.metric[0].value == "1"
+
+
+def test_advance_buttons(base_game):
+    at = app_with(base_game)
+    next(b for b in at.button if b.label == "A month").click().run()
+    assert not at.exception, at.exception
+    assert at.session_state["game"].day == date(2030, 8, 1)
+    assert any("Next:" in m.value for m in at.markdown)
+
+
+def test_budget_decision(point_game):
+    at = go(app_with(point_game), "Decisions")
+    at.slider(key="ambition").set_value(0.25).run()
+    at.button(key="confirm_budget").click().run()
+    assert not at.exception, at.exception
+    g = at.session_state["game"]
+    assert g.pending == [] and g.decisions["season_budget"] == {"ambition": 0.25}
+    assert g.world.clubs[g.club_id].ambition == 0.25
+
+
+def test_travel_policy_decision(base_game):
+    at = go(app_with(base_game), "Decisions")
+    at.checkbox(key="travel_auto").uncheck().run()
+    at.selectbox(key="t_mode").set_value("charter").run()
+    at.selectbox(key="t_hotel").set_value("premium").run()
+    at.button(key="confirm_travel").click().run()
+    assert not at.exception, at.exception
+    g = at.session_state["game"]
+    p = g.world.clubs[g.club_id].travel_policy
+    assert (p.far_mode, p.hotel) == ("charter", "premium")
+    at.checkbox(key="travel_auto").check().run()
+    at.button(key="confirm_travel").click().run()
+    assert at.session_state["game"].world.clubs[g.club_id].travel_policy is None
+
+
+def test_save_and_load(base_game, save_file):
+    at = app_with(base_game)
+    at.text_input(key="save_label").input("before July")
+    next(b for b in at.button if b.label == "Save game").click().run()
+    assert not at.exception, at.exception
+    (info,) = list_saves(save_file)
+    assert info.label == "before July" and info.club_id == base_game.club_id
+    next(b for b in at.button if b.label == "A week").click().run()
+    assert at.session_state["game"].day == date(2030, 7, 8)
+    at.selectbox(key="load_id").set_value(info.save_id)
+    next(b for b in at.button if b.label == "Load game").click().run()
+    assert not at.exception, at.exception
+    assert at.session_state["game"].day == date(2030, 7, 1)
+
+
+def test_season_end_autosaves(point_game, save_file):
+    g = copy.deepcopy(point_game)
+    decide(g, "season_budget", dict(AUTO))
+    at = app_with(g)
+    next(b for b in at.button if b.label == "End of season").click().run()
+    assert not at.exception, at.exception
+    assert at.session_state["game"].world.season_year == 2031
+    assert [s.label for s in list_saves(save_file)] == ["Auto: end of season 2030"]
+
+
+def test_blocked_decision_shows(point_game):
+    g = copy.deepcopy(point_game)
+    advance(g, "season")                 # runs to June 15, then waits
+    at = app_with(g)
+    assert any("the clock is waiting" in w.value for w in at.warning)
+
+
+def test_existing_save_file_lists(base_game, save_file):
+    save_game(base_game, save_file, "earlier")
+    at = app_with()
+    assert at.selectbox(key="load_id").value == 1

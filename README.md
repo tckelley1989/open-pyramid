@@ -17,7 +17,7 @@ Seasons run July to May with a winter break from December 15 to February 7.
 
 ## Status
 
-Phase A is built and calibrated. Phase B is next, starting with wave B0: decision points, saves and the Streamlit interface (see `docs/phase_b_spec.md`).
+Phase A is built and calibrated. Phase B wave B0 is built: decision points, saves and the Streamlit interface, with the season budget and travel policy decisions (see `docs/phase_b_spec.md`). Waves B1 to B4 are next.
 
 | Phase | What it adds | Estimate |
 |---|---|---|
@@ -31,9 +31,10 @@ Phase A is built and calibrated. Phase B is next, starting with wave B0: decisio
 python -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"
 pytest -q
+streamlit run app.py      # play: pick a club, advance, decide, save
 ```
 
-All 438 tests pass, including the thirteen invariants.
+All 499 tests pass, including the thirteen Phase A invariants and Phase B invariants 14 to 16.
 
 ## Repository
 
@@ -43,6 +44,7 @@ docs/       phase_a_spec.md (build spec), design_doc.md (full game design)
 pyramid/    one module per spec section, signatures written, bodies stubbed
 tests/      data-shape tests and invariant placeholders
 run.py      command-line entry point
+app.py      the Streamlit game (Phase B)
 CLAUDE.md   rules for AI-assisted sessions
 ```
 
