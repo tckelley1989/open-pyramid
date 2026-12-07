@@ -63,13 +63,13 @@ The real club names in the Sheet are dropped; only the markets survive.
 
 - **Commercial and other income** use the same form with a beta of 0.5 (0.8 for Tier 1 commercial, where brand power concentrates money) and culture to the power 0.5. Ticket yield uses a beta of 0.1, so big markets charge a little more, and ignores market share and culture: a rival in your metro shrinks your crowd, not your price.
 - **Base revenue** = attendance × home games × (ticket yield + per cap) + commercial + other + expected media, where expected media = pool × tier share ÷ clubs in the tier ($22.5M, $2.5M and $0.66M). Merit, broadcast and parachute money average out to this.
-- **Squad budget** = base revenue × (the tier's squad share + owner ambition × the tier's overspend share); see module 4.
+- **Squad budget** = expected revenue × (the tier's squad share + owner ambition × the tier's overspend share), where expected revenue is base revenue with ticket yield, commercial and other income moved by the club's standing (module 6 ranges); see module 4. Established winners therefore spend more than newcomers in the same market.
 - **Costs** scale with the club's base revenue: cost = cost reference × (base revenue ÷ tier reference revenue)^0.5.
 - **Market share** = (club weight ÷ sum of weights in its metro)^0.5, with weights 3, 2 and 1 for Tiers 1, 2 and 3. It is recomputed after every promotion and relegation, so a rival's rise takes some of your market.
 - **Culture seeds** are hand estimates from 0.5 to 2.0 based on each market's soccer tradition. They stay fixed in Phase A and move in Phase B.
 - **Calibration:** tier reference attendance is set so tier averages land near 25,000, 7,500 and 3,000 (references 18,600, 7,400 and 4,000).
 
-**Owner variation.** At world creation each owner draws an ambition from 0 to 1 (a Beta distribution, config), which sets how far past the tier's squad share the owner will spend with equity (module 4). Two clubs with the same market and culture still spend differently.
+**Owner variation.** At world creation each owner draws an ambition from 0 to 1 (uniform from 0 to 1 in Phase A; a Beta distribution in config), which sets how far past the tier's squad share the owner will spend with equity (module 4). Two clubs with the same market and culture still spend differently.
 
 ## Module 1: world loader
 
@@ -233,7 +233,7 @@ def rate_clubs(world: World) -> None: ...                                       
 
 **The domestic pool.** At world creation the pool holds `pool_ratio` × roster spots (120 clubs × 25 = 3,000 spots, so about 3,900 players). Each player's potential is drawn from an exponential tail: the number of players at or above ability a falls by a factor of e for every `ability_scale` points above `ability_min`. With a floor of 30 and a scale of 25, about 3,900 players means roughly 240 with potential of 100 or better, 110 at 120, 50 at 140 and 10 at 180. Tier 1 needs 220 starters, so the top flight takes most of the 100-plus players and Tier 2 and Tier 3 fill from the thick middle and bottom of the pool. Ability starts between 60% of potential (age 17) and potential (age 24 and up), positions follow the squad template, ages run 17 to 35.
 
-**Squad budget.** squad budget = base revenue × (tier squad share + ambition × tier overspend share). Each owner draws an ambition from 0 to 1 at world creation (a Beta distribution, config). Overspend shares are 0.10, 0.65 and 0.35 for Tiers 1, 2 and 3, so an all-in Tier 2 owner spends 100% of revenue on the squad, as Championship owners do, and covers the loss with equity. This replaces the spending multiplier.
+**Squad budget.** squad budget = expected revenue × (tier squad share + ambition × tier overspend share). Each owner draws an ambition from 0 to 1 at world creation (Beta(1, 1), uniform, in config). Overspend shares are 0.50, 0.90 and 0.35 for Tiers 1, 2 and 3: a Tier 1 owner spends 55% to 105% of revenue, so a few big spenders pull away, and an all-in Tier 2 owner spends 125%, as Championship owners do, covering the loss with equity. This replaces the spending multiplier.
 
 **World prices.** A player's world wage doubles every `world_wage_doubling` ability points: world wage = `world_wage_ref` × 2^((ability − 150) ÷ doubling). With $1.0M at 150 and doubling every 12 points, ability 126 earns $250k abroad, 174 earns $4M and 198 earns $16M. Domestic minimum wages are $90k, $40k and $20k by tier.
 
@@ -251,7 +251,7 @@ def rate_clubs(world: World) -> None: ...                                       
 
    The fee posts twice as `TRANSFER`: out of the buyer's cash and into the seller's. The player's contract restarts at the buyer for 1 to 4 years. The buyer releases the lowest-ability player at that position to the free-agent pool, so its squad stays at 25; the seller fills the hole in the domestic market. Imports can be bought and sold the same way. This is how talent rises: without it, a club can only add players into open places, so rich clubs with full squads stop buying, and good young players stay at the small clubs that signed them.
 5. **Domestic market.** Clubs fill their squads in rounds. Each round, every club with an open slot, in order of remaining budget per open slot (highest first, ties by club_id), signs the best free agent it can see at a position it needs, if his asking wage is no more than `max_wage_share` of its budget and it can still pay the minimum wage for its other open slots. Asking wage = max(the club's minimum wage, world wage ÷ `home_preference`). A club sees ability with scouting error: perceived ability = ability + Normal(0, `scout_sd`), drawn once per club and player each window. Contracts run 1 to 4 years.
-6. **Imports.** Instead of a domestic player, a club may sign an import of any ability at world wage × `import_premium`, up to its tier's `import_slots` (6, 3 and 1). Imports are generated on signing, so the world's supply is unlimited but the slots are not.
+6. **Imports.** Instead of a domestic player, a club may sign an import of any ability at world wage × `import_premium`, up to its tier's `import_slots` (6, 2 and 1). Imports are generated on signing, so the world's supply is unlimited but the slots are not.
 7. **Fill.** A club that cannot afford anyone signs the best free agents willing to take its minimum wage. Every club ends the window with a full squad of 25.
 8. **Wages settle.** Each club's wages are scaled up, in proportion to each player's asking wage, until its wage bill equals its squad budget. This stands in for clubs bidding against each other for scarce players: more money raises wages, not quality. Phase A resets wages every window; contracts only decide who is free to move.
 
@@ -297,7 +297,9 @@ def play_knockout(fx: Fixture, world: World, rng: Generator, *,
                   first_leg: Fixture | None = None) -> str: ...                 # returns the winner's id
 ```
 
-A and D are the match ratings in ability units: the team's attack and defense, minus the away side's travel fatigue penalty, plus the morale bonus (module 6). Attack runs 20 to 30 points above defense by construction (the CES shapes and goalkeeper weight), which would add 0.2 to 0.3 to every scoring rate, so the formula subtracts the tier's offset, mean attack minus mean defense, from every A − D (the mean of the two tiers' offsets in a cross-tier tie). `rate_clubs` stores it in `World.rating_offset` after every window. k = 0.01 per ability point, so a 10-point edge in attack over the other side's defense lifts expected goals about 10%.
+A and D are the match ratings in ability units: the team's attack and defense, minus the away side's travel fatigue penalty, plus the morale bonus (module 6), plus the club's edge (below). Attack runs 20 to 30 points above defense by construction (the CES shapes and goalkeeper weight), which would add 0.2 to 0.3 to every scoring rate, so the formula subtracts the tier's offset, mean attack minus mean defense, from every A − D (the mean of the two tiers' offsets in a cross-tier tie). `rate_clubs` stores it in `World.rating_offset` after every window. k = 0.018 per ability point, so a 10-point edge in attack over the other side's defense lifts expected goals about 20%.
+
+**Club edge.** Each club carries an edge in ability points, added to attack and defense in every match. It stands in for what Phase B models directly: operations, coaching, chemistry, familiarity and tactics. Every window it is redrawn as edge = `persistence` × last edge + a shock, so its long-run spread is `sd` (4 points) and about 60% carries into the next season. A well-run small club can ride a good edge to the top four for a season or two; it fades unless the club turns it into better players. Calibration target: a club in the bottom half of Tier 1 budgets finishes in the top four about once every three to five seasons.
 
 **Travel in the match.** `play_match` works out the away side's penalty itself: great-circle miles between the grounds, time zones crossed, the away club's tier default plan, then `trip_fatigue` (module 6 helpers `great_circle_miles`, `time_zone`, `default_plan`, `trip_fatigue`).
 
@@ -305,7 +307,7 @@ A and D are the match ratings in ability units: the team's attack and defense, m
 
 **Knockout ties.** Phase A has no extra time. A tied knockout match or aggregate goes to penalties, won by the home side with probability 0.5 + 0.005 × (difference in average of attack and defense), held between 0.4 and 0.6.
 
-**Worked example.** Two evenly matched clubs meet: λ home = e^0.46 ≈ 1.58 and λ away = e^0.20 ≈ 1.22, so about 2.8 goals. A club rated 125 in attack and defense hosting one rated 100: λ home = e^(0.46 + 0.25) ≈ 2.03 and λ away = e^(0.20 − 0.25) ≈ 0.95.
+**Worked example.** Two evenly matched clubs meet: λ home = e^0.46 ≈ 1.58 and λ away = e^0.20 ≈ 1.22, so about 2.8 goals. A club rated 125 in attack and defense hosting one rated 100, both with zero edge: λ home = e^(0.46 + 0.45) ≈ 2.48 and λ away = e^(0.20 − 0.45) ≈ 0.78.
 
 ## Module 6: finance ticks and the ledger
 
@@ -392,7 +394,7 @@ v(p) = \begin{cases} v_{base} + p\,(v_{max} - v_{base}) & p \ge 0 \\ v_{base} + 
 | Commercial | Club standing | Season start | Sponsor contracts renew yearly |
 | Other income | Club standing | Season start | Player sales and events follow success |
 
-**The indexes.** Form is points per game over the last five matches against the tier average, held between −1 and +1. Table position scores 1 − 2 × (position − 1) ÷ (clubs − 1), so first is +1 and last is −1. Club standing carries momentum: standing = 0.6 × last season's finish score + 0.4 × the previous standing. A promoted club's finish score is +0.5 and a relegated club's is −0.5, because it re-enters a new tier's range.
+**The indexes.** Form is points per game over the last five matches against the tier average, held between −1 and +1. Table position scores 1 − 2 × (position − 1) ÷ (clubs − 1), so first is +1 and last is −1. Club standing carries momentum: standing = 0.6 × last season's finish score + 0.4 × the previous standing. A promoted club's finish score is −0.5 and a relegated club's is +0.5: a promoted club arrives as a newcomer near the bottom of its new tier's pricing and sponsor range, and a relegated club arrives as one of the biggest names in the tier below.
 
 **Worked example.** A Tier 2 club with base attendance 7,000 (range 70% to 125%, so 4,900 to 8,750) in good form and third in its conference has p = 0.5 × 0.6 + 0.5 × 0.76 = 0.68, so it draws 7,000 + 0.68 × 1,750 = 8,190. On a five-match losing run in 15th, p = 0.5 × (−1) + 0.5 × (−0.65) = −0.82, and it draws 7,000 − 0.82 × 2,100 ≈ 5,280. Phase B replaces attendance with the fan base model, which keeps these ranges as its bounds.
 
@@ -506,6 +508,7 @@ Invariant tests must pass on every run; they catch the quiet mistakes AI-written
 | Home-grown players of 120+ playing in Tier 1 | 70% or more |
 | Tier 1 squad budget vs team strength (Spearman) | 0.6 or more |
 | Owner cash injections | Some every season, concentrated in median and small clubs |
+| Bottom-half-budget clubs in the Tier 1 top four | about 0.2 to 0.35 a season |
 
 ## Build order and the gate
 

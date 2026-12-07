@@ -28,8 +28,8 @@ founded_sd = 15                  # years
 # Owner ambition: 0 to 1, drawn once per club from Beta(a, b). Squad budget =
 # base revenue x (tier squad share + ambition x tier overspend share). Owner equity
 # covers the resulting losses.
-ambition_beta = [2.0, 2.0]
-overspend_share = [0.10, 0.65, 0.35]   # Tier 1, 2, 3
+ambition_beta = [1.0, 1.0]
+overspend_share = [0.50, 0.90, 0.35]   # Tier 1, 2, 3
 
 [media]
 pool = 600_000_000
@@ -42,7 +42,7 @@ monthly_payments = 12
 [match]
 mu = 0.20                        # baseline log goal rate
 home = 0.26                      # home advantage (log scale)
-k = 0.01                         # log goal change per ability point of attack over defense
+k = 0.018                         # log goal change per ability point of attack over defense
 
 [knockout]
 penalty_base = 0.5
@@ -88,7 +88,7 @@ home_preference = 1.25           # a player stays for world wage / 1.25
 drain_min_ability = 110
 max_wage_share = 0.15            # largest single wage as a share of the squad budget
 sale_fee_multiple = 2.0          # fee for a player sold abroad, x his world wage
-import_slots = [6, 3, 1]
+import_slots = [6, 2, 1]
 import_premium = 1.3
 scout_sd = 8                     # ability points of scouting error
 
@@ -114,8 +114,8 @@ attendance_table_weight = 0.5
 form_matches = 5
 standing_last_season = 0.6
 standing_carryover = 0.4
-promoted_finish_score = 0.5
-relegated_finish_score = -0.5
+promoted_finish_score = -0.5
+relegated_finish_score = 0.5
 
 [finance]
 matchday_cost_share = 0.25
@@ -156,6 +156,13 @@ comfort_mode = { bus = 0, commercial = 1, charter = 2 }
 comfort_hotel = { budget = 0, standard = 1, premium = 2 }
 comfort_expectation = [3, 2, 1]  # Tier 1, 2, 3
 time_zone_longitudes = [-87.5, -101.0, -114.5]   # Eastern | Central | Mountain | Pacific boundaries
+
+[edge]
+# Club edge: a Phase A stand-in for operations, coaching, chemistry and tactics (Phase B
+# replaces it with real systems). An AR(1) term in ability points, added to attack and
+# defense in every match, redrawn each window: edge = persistence x edge + shock.
+sd = 4.0                         # long-run spread across clubs, ability points
+persistence = 0.6                # share of last season's edge that carries over
 
 [morale]
 step_per_comfort = 0.03

@@ -599,6 +599,16 @@ def opening_market(world: World, rng: Generator) -> None:
     _market(world, rng)
 
 
+def update_edges(world: World, rng: Generator) -> None:
+    """Redraw every club's edge: persistence x last edge + a shock with the stationary sd."""
+    cfg = world.config["edge"]
+    rho, sd = cfg["persistence"], cfg["sd"]
+    shock_sd = sd * (1 - rho * rho) ** 0.5
+    for cid in sorted(world.clubs):
+        club = world.clubs[cid]
+        club.edge = rho * club.edge + float(rng.normal(0.0, shock_sd))
+
+
 def transfer_window(world: World, ledger: list[Entry], rng: Generator) -> None:
     """The July 1 window: develop, intake, expiry, drain, domestic transfers, market rounds,
     imports, fill, wages settle."""
@@ -608,6 +618,7 @@ def transfer_window(world: World, ledger: list[Entry], rng: Generator) -> None:
     foreign_drain(world, ledger, rng)
     domestic_transfers(world, ledger, rng)
     _market(world, rng)
+    update_edges(world, rng)
     rate_clubs(world)
 
 
