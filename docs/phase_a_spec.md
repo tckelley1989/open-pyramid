@@ -61,7 +61,9 @@ The real club names in the Sheet are dropped; only the markets survive.
 \text{base attendance} = \text{ref}_{tier} \times \left(\frac{\text{metro pop}}{2{,}000{,}000}\right)^{0.35} \times \text{share} \times \text{culture}
 ```
 
-- **Commercial and other income** use the same form with a beta of 0.5 and culture to the power 0.5. Ticket yield uses a beta of 0.1, so big markets charge a little more.
+- **Commercial and other income** use the same form with a beta of 0.5 and culture to the power 0.5. Ticket yield uses a beta of 0.1, so big markets charge a little more, and ignores market share and culture: a rival in your metro shrinks your crowd, not your price.
+- **Base revenue** = attendance × home games × (ticket yield + per cap) + commercial + other + expected media, where expected media = pool × tier share ÷ clubs in the tier ($22.5M, $2.5M and $0.66M). Merit, broadcast and parachute money average out to this.
+- **Squad cost** = base revenue × the tier's squad share × the club's spending multiplier.
 - **Costs** scale with the club's base revenue: cost = cost reference × (base revenue ÷ tier reference revenue)^0.5.
 - **Market share** = (club weight ÷ sum of weights in its metro)^0.5, with weights 3, 2 and 1 for Tiers 1, 2 and 3. It is recomputed after every promotion and relegation, so a rival's rise takes some of your market.
 - **Culture seeds** are hand estimates from 0.5 to 2.0 based on each market's soccer tradition. They stay fixed in Phase A and move in Phase B.
@@ -111,7 +113,17 @@ class World:
 
 def load_world(data_dir: Path, start_year: int, rng: Generator) -> World: ...
 def validate_world(world: World) -> None: ...   # raises on any shape error
+@dataclass(frozen=True)
+class BaseValues:          # a club's p = 0 values, integer cents except attendance
+    attendance: int
+    ticket_yield_cents: int
+    commercial_cents: int
+    other_cents: int
+    media_cents: int       # expected media share
+    revenue_cents: int     # matchday + commercial + other + media
+
 def base_values(club: Club, world: World) -> BaseValues: ...   # the market model
+def expected_media_cents(tier: int, config: dict) -> int: ...
 ```
 
 **Validation rules.** Tier 1 has one league of 20. Tier 2 has East and West of 18 each. Tier 3 has four divisions of 16. Every club appears in exactly one league, and every club ID is unique.
@@ -132,7 +144,11 @@ class Identity:
     founded: int
     ground: str      # "Millrace Park"
 
-def make_identity(market: str, state: str, rng: Generator, taken: set[str]) -> Identity: ...
+def make_identity(market: str, state: str, metro_pop: int, rng: Generator,
+                  taken: set[str], market_siblings: list[Identity], *,
+                  data_dir: Path = DATA_DIR) -> Identity: ...
+# taken: names and nicknames already used (the caller adds the new ones).
+# market_siblings: identities already given to other clubs in the same market.
 ```
 
 **Rules.** Names combine a place or landmark word tied to the market (from `names.toml`) with a suffix (FC, SC, United, Athletic, City). No name may match a real professional club; keep a block list in `names.toml`. Founding years run from 1890 to 2015, older for larger markets. Two clubs in one market get different suffixes and colors.
@@ -154,18 +170,18 @@ class Fixture:
     home_goals: int | None = None
     away_goals: int | None = None
 
-def round_robin(club_ids: list[str], rng: Generator) -> list[list[tuple[str, str]]]: ...
+def round_robin(club_ids: list[str], rng: Generator, *, max_run: int) -> list[list[tuple[str, str]]]: ...
 def assign_dates(n_rounds: int, season_year: int, calendar: dict) -> list[date]: ...
 def build_schedule(world: World, rng: Generator) -> list[Fixture]: ...
 ```
 
-**Round-robin rules.** Shuffle each league's club order with the seed, then use the circle method for N − 1 rounds. The second half repeats the first with home and away swapped. No club plays more than two home or two away matches in a row.
+**Round-robin rules.** Shuffle each league's club order with the seed, then use the circle method for N − 1 rounds. The second half repeats the first with home and away swapped. No club plays more than two home or two away matches in a row (`[calendar].max_same_venue_run`), including across the halfway point.
 
-**Dates.** Rounds fall on Saturdays from July 15 to May 10, skipping December 15 to February 7, which leaves about 35 weekends.
+**Dates.** Rounds fall on Saturdays from July 15 to May 10, skipping December 15 to February 7, which leaves about 35 weekends. Spare Saturdays are spread evenly through the season. When a league has more rounds than Saturdays, the extra rounds go on Wednesdays at evenly spaced points, never in the break and never the first or last round.
 
 | Tier | Clubs per league | Rounds | Matches a season | Midweek rounds needed |
 |---|---|---|---|---|
-| 1 | 20 | 38 | 380 | 3 (Wednesdays, spread evenly) |
+| 1 | 20 | 38 | 380 | 2-4 as the calendar needs (Wednesdays, spread evenly; 3 in most years) |
 | 2 | 18 | 34 | 612 (two conferences) | 0 |
 | 3 | 16 | 30 | 960 (four divisions) | 0 |
 
