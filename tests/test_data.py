@@ -83,3 +83,7 @@ def test_metro_sports_covers_every_metro(data_dir):
             assert 0 <= int(r[k]) <= 3, (r["metro"], k)
     ny = rows["New York-Newark-Jersey City"]
     assert sum(int(ny[k]) for k in ("nfl", "mlb", "nba", "nhl")) == 9
+    for r in rows.values():
+        names = [n for n in r["colleges"].split("; ") if n]
+        assert int(r["p4_college"]) == len(names), r["metro"]
+    assert rows["Austin-Round Rock-San Marcos"]["colleges"] == "Texas"

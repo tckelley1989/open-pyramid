@@ -109,11 +109,13 @@ culture_max = 2.0
 commercial_culture_exponent = 0.5
 
 [competition]
-# Other major-league teams (NFL, MLB, NBA, NHL) in the metro, from data/metro_sports.csv,
+# Other major-league teams (NFL, MLB, NBA, NHL) and Power Four college programs in the
+# metro, from data/metro_sports.csv,
 # compete for fans' attention and sponsors' money. Attendance and commercial income are
 # scaled by ((1 + ref_teams) / (1 + teams))^gamma, so a metro with ref_teams is neutral.
 ref_teams = 2
 gamma = 0.25
+college_weight = 1.0             # a Power Four college football program counts as this many pro teams
 
 [performance]
 attendance_form_weight = 0.5
