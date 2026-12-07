@@ -268,3 +268,63 @@ def test_travel_forecast_validates(start, change):
         travel_forecast(fresh(start), {**CHARTER, **change})
     with pytest.raises(ValueError):
         REGISTRY["travel_policy"].forecast(fresh(start), {**CHARTER, **change})
+
+
+def owner_money_rule(g, ambition):
+    """The forecast rule, written out: squad budget + fixed costs + travel at the current
+    policy - expected revenue - cash on hand, never below zero."""
+    from dataclasses import replace
+    from pyramid.finance import annual_fixed_costs_cents
+    from pyramid.world import expected_revenue_cents
+    club = replace(g.world.clubs[g.club_id], ambition=ambition)
+    p = club.travel_policy
+    policy = {} if p is None else {"bus_max_miles": p.bus_max_miles, "far_mode": p.far_mode,
+                                   "hotel": p.hotel, "day_before_miles": p.day_before_miles}
+    need = (squad_budget_cents(club, g.world)
+            + sum(annual_fixed_costs_cents(club, g.world).values())
+            + travel_forecast(g, policy)["travel_cents"]
+            - expected_revenue_cents(club, g.world) - max(club.cash_cents, 0))
+    return max(0, need)
+
+
+def test_budget_forecast_on_july_1(start):
+    """Bug 3: on July 1 this season's ledger is empty, so the forecast asked for the whole
+    squad budget. It now uses expected revenue and cash, so it is well below that."""
+    g = fresh(start)
+    assert g.day == date(2030, 7, 1) and not g.season.started
+    for ambition in (0.0, 0.5, 1.0):
+        f = budget_forecast(g, {"ambition": ambition})
+        assert f["owner_money_cents"] < f["squad_budget_cents"]
+        assert f["owner_money_cents"] == owner_money_rule(g, ambition)
+
+
+def test_budget_forecast_after_promotion_uses_new_tier(at_point):
+    """Bug 3: after a move the forecast used the old tier's revenue from the ledger."""
+    from dataclasses import replace
+    from pyramid.world import expected_revenue_cents
+    g = fresh(at_point)
+    promoted = [(c, t) for c, t, _ in g.season.result.movement.promoted
+                if g.world.clubs[c].cash_cents >= 0]
+    cid, new_tier = next((c, t) for c, t in promoted if t == 1)
+    g.club_id = cid                          # forecast for a club promoted to Tier 1 this June
+    club = g.world.clubs[cid]
+    assert club.tier == new_tier == 1
+    assert expected_revenue_cents(club, g.world) != expected_revenue_cents(
+        replace(club, tier=2), g.world)
+    for ambition in (0.0, 1.0):
+        f = budget_forecast(g, {"ambition": ambition})
+        assert f["squad_budget_cents"] == squad_budget_cents(replace(club, ambition=ambition),
+                                                             g.world)
+        assert f["owner_money_cents"] == owner_money_rule(g, ambition)
+
+
+def test_budget_forecast_more_cash_needs_less(at_point):
+    g = fresh(at_point)
+    club = g.world.clubs[g.club_id]
+    club.cash_cents = 0
+    need = budget_forecast(g, {"ambition": 1.0})["owner_money_cents"]
+    assert need > 0
+    club.cash_cents = need // 2
+    assert budget_forecast(g, {"ambition": 1.0})["owner_money_cents"] == need - need // 2
+    club.cash_cents = need
+    assert budget_forecast(g, {"ambition": 1.0})["owner_money_cents"] == 0

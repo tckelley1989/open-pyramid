@@ -13,8 +13,8 @@ from numbers import Real
 from typing import TYPE_CHECKING, Callable
 
 from pyramid.finance import (
-    Cat,
     TravelPolicy,
+    annual_fixed_costs_cents,
     great_circle_miles,
     plan_for,
     time_zone,
@@ -23,6 +23,7 @@ from pyramid.finance import (
 )
 from pyramid.players import squad_budget_cents
 from pyramid.schedule import _season_date
+from pyramid.world import expected_revenue_cents
 
 if TYPE_CHECKING:
     from pyramid.game import Game
@@ -81,31 +82,30 @@ def _number(choice: dict, key: str, lo: float, hi: float | None = None) -> float
 
 # --- season budget ----------------------------------------------------------------------------
 
-def _season_money(game: Game) -> tuple[int, int]:
-    """This season's revenue and its costs other than wages, for your club, from the ledger
-    (transfers and owner equity left out)."""
-    cid = game.club_id
-    revenue = costs = 0
-    for e in game.ledger[game.season.ledger_start:]:
-        if e.account != cid or e.cat in (Cat.TRANSFER, Cat.OWNER_EQUITY):
-            continue
-        if e.cents > 0:
-            revenue += e.cents
-        elif e.cat != Cat.SQUAD:
-            costs -= e.cents
-    return revenue, costs
+def _policy_choice(club: Club) -> dict:
+    """A club's travel policy as a decision choice ({} = the tier default)."""
+    p = club.travel_policy
+    if p is None:
+        return {}
+    return {"bus_max_miles": p.bus_max_miles, "far_mode": p.far_mode, "hotel": p.hotel,
+            "day_before_miles": p.day_before_miles}
 
 
 def budget_forecast(game: Game, choice: dict) -> dict:
-    """The squad budget an ambition buys next season, and the owner money it is likely to
-    need at this season's revenue and other costs."""
+    """The squad budget an ambition buys, and an estimate of the owner money it needs, from
+    the club as it stands (after movement, next season's tier): squad budget + fixed costs
+    + travel under the current policy - expected revenue - cash on hand, never below zero."""
     _budget_validate(game, choice)
     club = _club(game)
     if not _in_league(club, game.world):
         return {"squad_budget_cents": 0, "owner_money_cents": 0}
-    squad = squad_budget_cents(replace(club, ambition=choice["ambition"]), game.world)
-    revenue, costs = _season_money(game)
-    return {"squad_budget_cents": squad, "owner_money_cents": max(0, squad + costs - revenue)}
+    world = game.world
+    planned = replace(club, ambition=choice["ambition"])
+    squad = squad_budget_cents(planned, world)
+    need = (squad + sum(annual_fixed_costs_cents(planned, world).values())
+            + travel_forecast(game, _policy_choice(club))["travel_cents"]
+            - expected_revenue_cents(planned, world) - max(club.cash_cents, 0))
+    return {"squad_budget_cents": squad, "owner_money_cents": max(0, need)}
 
 
 def _budget_default(game: Game) -> dict:
