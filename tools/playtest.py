@@ -1,0 +1,345 @@
+"""Play Open Pyramid from the command line, one command at a time, for AI playtesters.
+
+The game lives in a pickle file (--game, default playtest/game.pkl) between commands, and every
+command and its output are appended to a log beside it (game.pkl -> game.log.txt).
+
+    python tools/playtest.py clubs --seed 7 --tier 3
+    python tools/playtest.py new --seed 7 --club <club_id>
+    python tools/playtest.py status
+    python tools/playtest.py forecast budget 0.8
+    python tools/playtest.py decide budget 0.8          # or: decide budget auto
+    python tools/playtest.py forecast travel 300 charter premium 200
+    python tools/playtest.py decide travel 300 charter premium 200   # or: decide travel auto
+    python tools/playtest.py advance month              # decision | day | week | month | season
+    python tools/playtest.py table | squad | club <club_id> | finances | history | events
+"""
+
+from __future__ import annotations
+
+import argparse
+import contextlib
+import io
+import pickle
+import sys
+from pathlib import Path
+
+import numpy as np
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+
+from pyramid.decisions import AUTO, budget_forecast, resolve, travel_forecast  # noqa: E402
+from pyramid.finance import Cat  # noqa: E402
+from pyramid.game import UNITS, Game, advance, decide, new_game  # noqa: E402
+from pyramid.players import POSITIONS, best_xi, squad_budget_cents, squad_of  # noqa: E402
+from pyramid.report import REVENUE_CATS, season_of  # noqa: E402
+from pyramid.world import CENTS_PER_DOLLAR, load_world  # noqa: E402
+
+DATA = ROOT / "data"
+START_YEAR = 2030
+
+
+def usd(cents: int) -> str:
+    return f"${cents / CENTS_PER_DOLLAR:,.0f}"
+
+
+def name(g: Game, cid: str) -> str:
+    i = g.world.clubs[cid].identity
+    return i.name if i else cid
+
+
+def live_league(g: Game, cid: str) -> tuple[tuple[int, str], list] | None:
+    """((tier, division), this season's table so far) for the league cid played in, or None."""
+    st = g.season
+    if not st.started:
+        return None
+    for key, ids in st.gate.leagues.items():
+        if cid in ids:
+            rows = [st.gate.rows[c] for c in ids]
+            rows.sort(key=lambda r: (-r.points, -(r.goals_for - r.goals_against), -r.goals_for,
+                                     r.club_id))
+            return key, rows
+    return None
+
+
+def live_rows(g: Game, cid: str) -> list | None:
+    found = live_league(g, cid)
+    return found[1] if found else None
+
+
+def league_of(g: Game, cid: str):
+    return next((lg for lg in g.world.leagues if cid in lg.club_ids), None)
+
+
+def load(path: Path) -> Game:
+    if not path.exists():
+        sys.exit(f"no game at {path}: run `new` first")
+    with path.open("rb") as f:
+        return pickle.load(f)
+
+
+def store(g: Game, path: Path) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("wb") as f:
+        pickle.dump(g, f, protocol=pickle.HIGHEST_PROTOCOL)
+
+
+# --- views --------------------------------------------------------------------------------------
+
+def show_table(g: Game, cid: str) -> None:
+    found = live_league(g, cid)
+    if found is None:
+        lg = league_of(g, cid)
+        if lg is None:
+            print("Not in a league (Tier 4 pool).")
+            return
+        print(f"Tier {lg.tier} {lg.division} table")
+        print("  (no games played yet this season)")
+        return
+    (tier, division), rows = found
+    print(f"Tier {tier} {division} table (this season)")
+    if not rows:
+        print("  (no games played yet this season)")
+        return
+    print(f"  {'Pos':>3} {'Club':32} {'P':>3} {'W':>3} {'D':>3} {'L':>3} {'GD':>4} {'Pts':>4}")
+    for i, r in enumerate(rows, 1):
+        mark = " <" if r.club_id == g.club_id else ""
+        print(f"  {i:>3} {name(g, r.club_id)[:32]:32} {r.played:>3} {r.won:>3} {r.drawn:>3} "
+              f"{r.lost:>3} {r.goals_for - r.goals_against:>4} {r.points:>4}{mark}")
+
+
+def show_status(g: Game) -> None:
+    c = g.world.clubs[g.club_id]
+    print(f"{g.day:%A %d %B %Y}  |  season {g.world.season_year}")
+    print(f"You own {name(g, g.club_id)} ({c.market}, {c.state}), Tier {c.tier} {c.division}")
+    print(f"Cash {usd(c.cash_cents)}  |  owner ambition {c.ambition:.2f}  |  attack {c.attack:.1f}"
+          f"  defense {c.defense:.1f}  edge {c.edge:+.1f}  morale {c.morale:+.2f}")
+    if league_of(g, g.club_id):
+        print(f"Squad budget {usd(squad_budget_cents(c, g.world))}")
+        rows = live_rows(g, g.club_id)
+        if rows and rows[0].played:
+            pos = next(i for i, r in enumerate(rows, 1) if r.club_id == g.club_id)
+            r = rows[pos - 1]
+            print(f"League position {pos} of {len(rows)}, {r.points} pts from {r.played} games")
+        elif g.history and g.history[-1].position:
+            h = g.history[-1]
+            print(f"Last season: finished {h.position} of {h.league_size} in Tier {h.tier}")
+    tp = c.travel_policy
+    print("Travel policy: " + ("Auto (tier default)" if tp is None else
+          f"bus up to {tp.bus_max_miles:.0f} mi, else {tp.far_mode}; {tp.hotel} hotel; "
+          f"night before beyond {tp.day_before_miles:.0f} mi"))
+    upcoming = sorted((f for fs in g.season.fixtures_left.values() for f in fs
+                       if g.club_id in (f.home_id, f.away_id)), key=lambda f: f.date)
+    if upcoming:
+        f = upcoming[0]
+        print(f"Next match {f.date:%a %d %b}: {name(g, f.home_id)} v {name(g, f.away_id)}")
+    for p in g.pending:
+        wait = "  << the clock is waiting for you" if p.due <= g.day else ""
+        print(f"DECISION NEEDED: {p.decision_id}, due {p.due}{wait}")
+        if p.decision_id == "season_budget":
+            lo, hi = p.context["range"]
+            for label, fc in p.context["forecast"].items():
+                print(f"  ambition {label:7}: squad budget {usd(fc['squad_budget_cents'])}, owner "
+                      f"money likely needed {usd(fc['owner_money_cents'])}")
+            print(f"  choose with: decide budget <{lo}-{hi}> | decide budget auto")
+
+
+def show_squad(g: Game, cid: str) -> None:
+    c = g.world.clubs[cid]
+    squad = squad_of(cid, g.world)
+    if not squad:
+        print("No players: the club is in the Tier 4 pool.")
+        return
+    xi = {p.player_id for p in best_xi(c, g.world)} if league_of(g, cid) else set()
+    print(f"{'XI':2} {'Player':10} {'Pos':3} {'Age':>3} {'Abil':>5} {'HG':>3} {'Wage':>12} {'To':>5}")
+    for p in sorted(squad, key=lambda p: (POSITIONS.index(p.position), -p.ability)):
+        print(f"{'*' if p.player_id in xi else '':2} {p.player_id:10} {p.position:3} {p.age:>3} "
+              f"{p.ability:>5.0f} {'y' if p.home_grown else '':>3} {usd(p.wage_cents):>12} "
+              f"{p.contract_end:>5}")
+    print(f"Wage bill {usd(sum(p.wage_cents for p in squad))}")
+
+
+def show_club(g: Game, cid: str) -> None:
+    if cid not in g.world.clubs:
+        sys.exit(f"no club {cid!r}")
+    c, i = g.world.clubs[cid], g.world.clubs[cid].identity
+    print(f"{name(g, cid)}  [{cid}]")
+    if i:
+        print(f"  {i.nickname}, founded {i.founded}, plays at {i.ground}")
+    print(f"  {c.market}, {c.state} (metro pop {c.metro_pop:,}, {c.pro_teams} other pro teams)"
+          f"  Tier {c.tier} {c.division}")
+    print(f"  attack {c.attack:.1f} defense {c.defense:.1f} edge {c.edge:+.1f} cash {usd(c.cash_cents)}"
+          f" ambition {c.ambition:.2f}")
+    if league_of(g, cid):
+        print(f"  squad budget {usd(squad_budget_cents(c, g.world))}")
+    show_squad(g, cid)
+
+
+def show_finances(g: Game) -> None:
+    year, money = g.world.season_year, {}
+    for e in g.ledger:
+        if e.account == g.club_id and season_of(e.day, g.world) == year:
+            money[e.cat] = money.get(e.cat, 0) + e.cents
+    print(f"Season {year} so far, by ledger category:")
+    for cat, cents in sorted(money.items(), key=lambda kv: -kv[1]):
+        print(f"  {cat.value:22} {usd(cents):>14}")
+    rev = sum(v for k, v in money.items() if k in REVENUE_CATS and v > 0)
+    owner = money.get(Cat.OWNER_EQUITY, 0)
+    print(f"  revenue {usd(rev)}, owner money in {usd(owner)}, "
+          f"net excluding owner money {usd(sum(money.values()) - owner)}")
+    for h in g.history[-5:]:
+        print(f"  {h.season_year}: revenue {usd(h.revenue_cents)}, owner money {usd(h.owner_cents)}, "
+              f"profit {usd(h.profit_cents)}, end cash {usd(h.end_cash_cents)}")
+
+
+def show_history(g: Game) -> None:
+    if not g.history:
+        print("No finished seasons yet.")
+    for h in g.history:
+        champ = name(g, h.champion_id) if h.champion_id else "-"
+        place = (f"finished {h.position}/{h.league_size}" if h.position
+                 else "in the Tier 4 pool (no league games)")
+        print(f"{h.season_year}: Tier {h.tier} {h.division}, {place}"
+              f"{' (CHAMPIONS)' if h.title else ''}{', ' + h.movement if h.movement else ''}; "
+              f"Tier 1 champion {champ}")
+
+
+def print_events(events) -> None:
+    for e in events:
+        if e.kind == "season_end":
+            print(f"{e.day}  == {e.text} ==")
+        else:
+            print(f"{e.day}  {e.text}")
+
+
+# --- commands -----------------------------------------------------------------------------------
+
+def cmd_clubs(a) -> None:
+    world = load_world(DATA, START_YEAR, np.random.default_rng(a.seed))
+    for lg in sorted(world.leagues, key=lambda lg: (lg.tier, lg.division)):
+        if a.tier and lg.tier != a.tier:
+            continue
+        print(f"Tier {lg.tier} {lg.division}")
+        for cid in sorted(lg.club_ids, key=lambda c: world.clubs[c].identity.name):
+            c = world.clubs[cid]
+            print(f"  {cid:8} {c.identity.name[:34]:34} {c.market}, {c.state}  pop {c.metro_pop:>10,}"
+                  f"  cash {usd(c.cash_cents):>12}  ambition {c.ambition:.2f}")
+
+
+def cmd_new(a, path: Path) -> None:
+    g = new_game(DATA, a.seed, START_YEAR, a.club)
+    store(g, path)
+    show_status(g)
+
+
+def parse_travel(args: list[str]) -> dict:
+    if args == ["auto"]:
+        return dict(AUTO)
+    if len(args) != 4:
+        sys.exit("travel needs: <bus_max_miles> <commercial|charter> <budget|standard|premium> "
+                 "<day_before_miles>, or auto")
+    return {"bus_max_miles": float(args[0]), "far_mode": args[1], "hotel": args[2],
+            "day_before_miles": float(args[3])}
+
+
+def parse_budget(args: list[str]) -> dict:
+    if args == ["auto"]:
+        return dict(AUTO)
+    if len(args) != 1:
+        sys.exit("budget needs one ambition between 0 and 1, or auto")
+    return {"ambition": float(args[0])}
+
+
+def cmd_forecast(a, g: Game) -> None:
+    if a.what == "budget":
+        fc = budget_forecast(g, resolve(g, "season_budget", parse_budget(a.args)))
+        print(f"squad budget {usd(fc['squad_budget_cents'])}, owner money likely needed "
+              f"{usd(fc['owner_money_cents'])}")
+    else:
+        choice = parse_travel(a.args)
+        fc = travel_forecast(g, {} if choice == AUTO else choice)
+        print(f"league away travel bill {usd(fc['travel_cents'])} over {fc['away_games']} trips, "
+              f"average fatigue penalty {fc['avg_penalty']:.2f} ability points")
+
+
+def cmd_decide(a, g: Game) -> None:
+    decision = {"budget": "season_budget", "travel": "travel_policy"}[a.what]
+    choice = parse_budget(a.args) if a.what == "budget" else parse_travel(a.args)
+    try:
+        decide(g, decision, choice)
+    except ValueError as err:
+        sys.exit(f"refused: {err}")
+    print(f"{decision}: done.")
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--game", type=Path, default=ROOT / "playtest" / "game.pkl")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    p = sub.add_parser("clubs"); p.add_argument("--seed", type=int, required=True)
+    p.add_argument("--tier", type=int, default=0)
+    p = sub.add_parser("new"); p.add_argument("--seed", type=int, required=True)
+    p.add_argument("--club", required=True)
+    for c in ("status", "table", "squad", "finances", "history", "events"):
+        sub.add_parser(c)
+    p = sub.add_parser("club"); p.add_argument("club_id")
+    p = sub.add_parser("advance"); p.add_argument("unit", choices=UNITS)
+    for c in ("forecast", "decide"):
+        p = sub.add_parser(c); p.add_argument("what", choices=["budget", "travel"])
+        p.add_argument("args", nargs="+")
+    a = ap.parse_args()
+
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out):
+        try:
+            run(a)
+        except SystemExit as stop:
+            if stop.code not in (None, 0):
+                print(stop.code)
+        except (ValueError, KeyError, OSError, pickle.UnpicklingError) as err:
+            print(f"error: {type(err).__name__}: {err}")
+    text = out.getvalue()
+    sys.stdout.write(text)
+    log = a.game.with_suffix(".log.txt")
+    log.parent.mkdir(parents=True, exist_ok=True)
+    with log.open("a") as f:
+        f.write(f"$ {' '.join(sys.argv[1:])}\n{text}\n")
+
+
+def run(a) -> None:
+    if a.cmd == "clubs":
+        return cmd_clubs(a)
+    if a.cmd == "new":
+        return cmd_new(a, a.game)
+    g = load(a.game)
+    if a.cmd == "status":
+        show_status(g)
+    elif a.cmd == "table":
+        show_table(g, g.club_id)
+    elif a.cmd == "squad":
+        show_squad(g, g.club_id)
+    elif a.cmd == "club":
+        show_club(g, a.club_id)
+    elif a.cmd == "finances":
+        show_finances(g)
+    elif a.cmd == "history":
+        show_history(g)
+    elif a.cmd == "events":
+        print_events(getattr(g, "_last_events", []))
+    elif a.cmd == "forecast":
+        cmd_forecast(a, g)
+    elif a.cmd == "decide":
+        cmd_decide(a, g)
+        store(g, a.game)
+        show_status(g)
+    elif a.cmd == "advance":
+        events = advance(g, a.unit)
+        g._last_events = events
+        print_events(events)
+        store(g, a.game)
+        print()
+        show_status(g)
+
+
+if __name__ == "__main__":
+    main()

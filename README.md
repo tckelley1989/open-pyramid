@@ -56,6 +56,10 @@ CLAUDE.md   rules for AI-assisted sessions
 | `python tools/calibrate.py` | 2 seeds x 30 seasons against the calibration targets in `tools/calibration_targets.toml` (about 45 s); `--quick` for 10 seasons, `--seeds 42 7 11 --seasons 50` for the full check |
 | `python run.py --seed 42 --seasons 10` | Print ten seasons and write `out/` |
 | `python tools/build_sandbox.py` | Rebuild the sandbox's pre-run worlds into `sandbox/worlds/` |
+| `python tools/playtest.py -h` | Play from the command line, one command at a time, for AI playtesters; the game lives in a pickle file and every command is logged |
+| `python tools/bots.py` | Scripted owner strategies (max and min budget, bus everywhere, luxury travel, push when close) on identical copies of the same clubs; prints a Markdown comparison |
+
+AI playtest reports go in `playtest/reports/`, one per persona.
 
 Every pull request runs the tests and a quick calibration on GitHub (`.github/workflows/ci.yml`); the calibration table appears in the run's summary.
 
