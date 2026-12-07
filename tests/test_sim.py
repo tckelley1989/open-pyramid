@@ -122,7 +122,7 @@ def test_club_money_adds_up(run):
     for cid, m in money.items():
         entries = [e for e in ledger if e.account == cid and season_of(e.day, world) == 2030]
         assert m["profit"] + m["owner"] == sum(e.cents for e in entries)
-        assert m["revenue"] >= 0 and m["owner"] >= 0
+        assert m["revenue"] >= 0                 # owner money can be negative: dividends
 
 
 def test_print_season(run, capsys):

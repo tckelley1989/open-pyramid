@@ -45,13 +45,14 @@ def season_tiers(result: SeasonResult, world: World) -> dict[str, int]:
 
 def club_season_money(result: SeasonResult, world: World,
                       ledger: list[Entry]) -> dict[str, dict[str, int]]:
-    """Per club for the season: revenue, owner equity and profit (all entries but equity)."""
+    """Per club for the season: revenue, owner money (equity in less dividends out) and profit
+    (all entries but owner money)."""
     money: dict[str, dict[str, int]] = defaultdict(lambda: {"revenue": 0, "owner": 0, "profit": 0})
     for e in ledger:
         if e.account == LEAGUE or season_of(e.day, world) != result.season_year:
             continue
         m = money[e.account]
-        if e.cat == Cat.OWNER_EQUITY:
+        if e.cat in (Cat.OWNER_EQUITY, Cat.OWNER_DIVIDEND):
             m["owner"] += e.cents
             continue
         m["profit"] += e.cents
@@ -195,14 +196,17 @@ def _write_sqlite(path: Path, world: World) -> None:
         con.execute("""CREATE TABLE clubs (club_id TEXT PRIMARY KEY, name TEXT, short TEXT,
             nickname TEXT, ground TEXT, founded INTEGER, market TEXT, state TEXT, metro TEXT,
             metro_pop INTEGER, lat REAL, lon REAL, tier INTEGER, division TEXT,
-            market_share REAL, culture REAL, standing REAL, ambition REAL, cash_cents INTEGER,
+            market_share REAL, culture REAL, standing REAL, owner_type TEXT, owner_wealth_cents INTEGER,
+            owner_figure_cents INTEGER, cash_cents INTEGER,
             attack REAL, defense REAL, morale REAL)""")
         rows = []
         for cid, c in sorted(world.clubs.items()):
             i = c.identity
             rows.append((cid, i and i.name, i and i.short, i and i.nickname, i and i.ground,
                          i and i.founded, c.market, c.state, c.metro, c.metro_pop, c.lat, c.lon,
-                         c.tier, c.division, c.market_share, c.culture, c.standing, c.ambition,
+                         c.tier, c.division, c.market_share, c.culture, c.standing,
+                         c.owner and c.owner.owner_type, c.owner and c.owner.wealth_cents,
+                         c.owner and c.owner.figure_cents,
                          c.cash_cents, c.attack, c.defense, c.morale))
         con.executemany(f"INSERT INTO clubs VALUES ({','.join('?' * len(rows[0]))})", rows)
         con.execute("CREATE TABLE leagues (tier INTEGER, division TEXT, club_id TEXT)")

@@ -305,17 +305,25 @@ def screen_home(g: Game) -> None:
 
 
 def _budget_widget(g: Game, point) -> None:
-    lo, hi = point.context["range"]
-    current = point.context["current"]["ambition"]
-    a = st.slider("Owner ambition", float(lo), float(hi), float(current), key="ambition")
-    f = REGISTRY["season_budget"].forecast(g, {"ambition": a})
+    ctx = point.context
+    lo, hi = ctx["range_usd"]
+    owner = ctx["owner"]
+    st.write(f"Owner: {owner['type'].replace('_', ' ')}, wealth {dollars(owner['wealth_cents'])}. "
+             f"Its usual stance: {dollars(ctx['stance_figure_cents'])} "
+             "(+ invests, - takes a dividend).")
+    figure = st.number_input("Owner figure for next season ($)", min_value=float(lo),
+                             max_value=float(hi),
+                             value=min(max(ctx["stance_figure_cents"] / CENTS_PER_DOLLAR, lo), hi),
+                             step=100_000.0, key="owner_figure")
+    f = REGISTRY["season_budget"].forecast(g, {"owner_figure_usd": figure})
     c1, c2 = st.columns(2)
     c1.metric("Squad budget next season", dollars(f["squad_budget_cents"]))
     c2.metric("Owner money likely needed", dollars(f["owner_money_cents"]))
     b1, b2 = st.columns(2)
-    b1.button("Confirm", on_click=act_decide, args=("season_budget", {"ambition": a}),
+    b1.button("Confirm", on_click=act_decide, args=("season_budget", {"owner_figure_usd": figure}),
               type="primary", key="confirm_budget")
-    b2.button("Auto", on_click=act_decide, args=("season_budget", dict(AUTO)), key="auto_budget")
+    b2.button("Auto (owner's stance)", on_click=act_decide, args=("season_budget", dict(AUTO)),
+              key="auto_budget")
 
 
 def _travel_widget(g: Game) -> None:
@@ -425,8 +433,10 @@ def screen_club(g: Game) -> None:
     cols[3].metric("Morale", f"{club.morale:+.2f}")
     cols[4].metric("Cash", dollars(club.cash_cents))
     if in_league(g, cid):
-        st.write(f"Squad budget {dollars(squad_budget_cents(club, g.world))}, "
-                 f"owner ambition {club.ambition:.2f}")
+        o = club.owner
+        st.write(f"Squad budget {dollars(squad_budget_cents(club, g.world))}; owner: "
+                 f"{o.owner_type.replace('_', ' ')}, wealth {dollars(o.wealth_cents)}, "
+                 f"this season's figure {dollars(o.figure_cents)}")
     squad = squad_of(cid, g.world)
     if squad:
         xi = {p.player_id for p in best_xi(club, g.world)} if in_league(g, cid) else set()
@@ -448,8 +458,9 @@ def screen_finances(g: Game) -> None:
         if e.account == g.club_id and season_of(e.day, g.world) == year:
             money[e.cat.value] = money.get(e.cat.value, 0) + e.cents
     revenue = sum(v for k, v in money.items() if Cat(k) in REVENUE_CATS and v > 0)
-    owner = money.get(Cat.OWNER_EQUITY.value, 0)
-    costs = -sum(v for k, v in money.items() if v < 0)
+    owner_cats = {Cat.OWNER_EQUITY.value, Cat.OWNER_DIVIDEND.value}
+    owner = sum(v for k, v in money.items() if k in owner_cats)
+    costs = -sum(v for k, v in money.items() if v < 0 and k not in owner_cats)
     st.subheader(f"Season {year} so far")
     cols = st.columns(3)
     cols[0].metric("Revenue", dollars(revenue))

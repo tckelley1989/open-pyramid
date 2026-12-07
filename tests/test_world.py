@@ -120,7 +120,9 @@ def test_creation_defaults(world):
     for c in world.clubs.values():
         assert c.identity is not None
         assert c.standing == 0.0 and c.morale == 0.0
-        assert 0.0 <= c.ambition <= 1.0
+        assert c.owner.owner_type in world.config["owners"]["types"]
+        assert type(c.owner.wealth_cents) is int and c.owner.wealth_cents > 0
+        assert c.owner.chosen_cents is None
 
 
 def test_same_seed_gives_identical_clubs(data_dir, world):
@@ -129,30 +131,39 @@ def test_same_seed_gives_identical_clubs(data_dir, world):
     assert again.leagues == world.leagues
 
 
-def test_different_seed_changes_ambition(data_dir, world):
+def test_different_seed_changes_owners(data_dir, world):
     other = load_world(data_dir, START_YEAR, np.random.default_rng(SEED + 1))
-    assert [c.ambition for c in other.clubs.values()] != [
-        c.ambition for c in world.clubs.values()
-    ]
+    assert [c.owner for c in other.clubs.values()] != [c.owner for c in world.clubs.values()]
 
 
-def test_ambition_mean_matches_beta(data_dir, tmp_path):
-    # Ambition is drawn before the off-screen history, so worlds without history test it
-    # just as well, in a fraction of the time.
+def test_owner_draws_match_config(data_dir, tmp_path):
+    """Types follow each tier's shares (the pool uses Tier 3's) and wealth is lognormal around
+    each type's median. Owners are drawn before the off-screen history, so worlds without
+    history test them just as well, in a fraction of the time."""
     import shutil
+    from collections import Counter
     quick = tmp_path / "data"
     shutil.copytree(data_dir, quick)
     cfg = (quick / "config.toml").read_text()
     years = load_world(data_dir, START_YEAR, np.random.default_rng(SEED)).config["world"]["history_years"]
     (quick / "config.toml").write_text(cfg.replace(f"history_years = {years}", "history_years = 0", 1))
-    a, b = load_world(quick, START_YEAR, np.random.default_rng(SEED)).config["owners"]["ambition_beta"]
-    draws = [
-        c.ambition
-        for s in range(40)
-        for c in load_world(quick, START_YEAR, np.random.default_rng(s)).clubs.values()
-    ]
-    sd = (a * b / ((a + b) ** 2 * (a + b + 1))) ** 0.5
-    assert abs(mean(draws) - a / (a + b)) < 5 * sd / len(draws) ** 0.5
+    worlds = [load_world(quick, START_YEAR, np.random.default_rng(s)) for s in range(40)]
+    o = worlds[0].config["owners"]
+    counts = {t: Counter() for t in (1, 2, 3)}
+    log_wealth = {t: [] for t in o["types"]}
+    for w in worlds:
+        for c in w.clubs.values():
+            counts[min(c.tier, 3)][c.owner.owner_type] += 1
+            log_wealth[c.owner.owner_type].append(np.log(c.owner.wealth_cents / 100 / 1e6))
+            assert c.owner.patience == o["patience"][o["types"].index(c.owner.owner_type)]
+    for tier, shares in zip((1, 2, 3), o["type_shares"]):
+        n = sum(counts[tier].values())
+        for kind, p in zip(o["types"], shares):
+            assert abs(counts[tier][kind] / n - p) < 5 * (p * (1 - p) / n) ** 0.5 + 1e-9
+    for kind, median, sd in zip(o["types"], o["wealth_median_musd"], o["wealth_sd_ln"]):
+        x = log_wealth[kind]
+        assert abs(mean(x) - np.log(median)) < 5 * sd / len(x) ** 0.5
+        assert abs(np.std(x) - sd) < 0.15 * sd
 
 
 # --- market model and cash ------------------------------------------------------

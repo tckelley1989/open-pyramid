@@ -55,14 +55,17 @@ def test_invariant_14_auto_game(data_dir, seed, tier):
             decide(game, point.decision_id, dict(AUTO))
             decided += 1
     assert hashes == GOLDEN["hashes"][seed]
-    assert decided >= GOLDEN["seasons"] - 1          # a budget point every June it was in a league
+    in_league = sum(h.new_tier < game.world.config["tier4"]["tier"] for h in game.history)
+    assert decided == in_league          # a budget point every June the club is in a league
 
 
 # --- invariant 16 ------------------------------------------------------------------------------
 
 BAD_CHOICES = {
-    "season_budget": [{"ambition": -0.01}, {"ambition": 1.01}, {"ambition": "high"},
-                      {"ambition": True}, {}, {"ambition": 0.5, "extra": 1}, "0.5"],
+    "season_budget": [{"owner_figure_usd": -1e15}, {"owner_figure_usd": 1e15},
+                      {"owner_figure_usd": "high"}, {"owner_figure_usd": True},
+                      {"owner_figure_usd": float("nan")}, {"ambition": 0.5},
+                      {"owner_figure_usd": 0, "extra": 1}, "0.5"],
     "travel_policy": [
         {"bus_max_miles": -1, "far_mode": "charter", "hotel": "standard", "day_before_miles": 200},
         {"bus_max_miles": 300, "far_mode": "charter", "hotel": "standard", "day_before_miles": -5},
@@ -74,7 +77,8 @@ BAD_CHOICES = {
     ],
 }
 GOOD_CHOICES = {
-    "season_budget": [{"ambition": 0.0}, {"ambition": 1.0}, {"ambition": 0.37}],
+    "season_budget": [{}, {"owner_figure_usd": 0}, {"owner_figure_usd": 1_000_000},
+                      {"owner_figure_usd": -1.5}],
     "travel_policy": [{}, {"bus_max_miles": 0, "far_mode": "charter", "hotel": "premium",
                            "day_before_miles": 0},
                       {"bus_max_miles": 5000, "far_mode": "commercial", "hotel": "budget",
@@ -172,3 +176,59 @@ def test_invariant_15(data_dir, tmp_path):
     assert {c: x.cash_cents for c, x in resumed.world.clubs.items()} == \
         {c: x.cash_cents for c, x in game.world.clubs.items()}
     assert [s.label for s in list_saves(path)] == ["budget point", "mid-season"]
+
+
+# --- invariant 20 ------------------------------------------------------------------------------
+
+def _owner_flows(ledger):
+    from collections import Counter
+    from pyramid.finance import Cat
+    flows = Counter()
+    for e in ledger:
+        if e.cat in (Cat.OWNER_EQUITY, Cat.OWNER_DIVIDEND):
+            flows[e.account] += e.cents
+    return flows
+
+
+@pytest.mark.parametrize("seed", [1, 2])
+def test_invariant_20(data_dir, seed):
+    """Owner money is traced: every owner's wealth change = -(owner equity in) + (dividends
+    out), every season, to the cent: the July 1 figure and every automatic cover alike."""
+    from pyramid.finance import Cat
+    rng = np.random.default_rng(seed)
+    world = load_world(data_dir, 2030, rng)
+    kinds = set()
+    for _ in range(3):
+        start = {cid: c.owner.wealth_cents for cid, c in world.clubs.items()}
+        ledger = []
+        run_season(world, ledger, rng)
+        flows = _owner_flows(ledger)
+        for cid, c in world.clubs.items():
+            assert type(c.owner.wealth_cents) is int
+            assert c.owner.wealth_cents - start[cid] == -flows[cid], cid
+        kinds |= {(e.cat, e.memo) for e in ledger if e.cat in (Cat.OWNER_EQUITY, Cat.OWNER_DIVIDEND)}
+    assert {m for _, m in kinds} == {"owner investment", "owner dividend", "owner cover"}
+
+
+def test_invariant_20_your_figure(data_dir):
+    """The same through a Game where you invest one season and take a dividend the next.
+    A Game drops each finished season's ledger, so the count is the season summaries' owner
+    money plus what the current ledger holds: together they cover every entry."""
+    from pyramid.finance import Cat
+    rng = np.random.default_rng(3)
+    club_id = next(lg.club_ids[0] for lg in load_world(data_dir, 2030, rng).leagues if lg.tier == 2)
+    game = new_game(data_dir, 3, 2030, club_id)
+    you = game.world.clubs[club_id]
+    start = you.owner.wealth_cents
+    for usd in (5_000_000.0, -1_000_000.0):
+        while not game.pending:
+            advance(game, "decision")
+        lo, hi = game.pending[0].context["range_usd"]
+        decide(game, "season_budget", {"owner_figure_usd": max(lo, min(hi, usd))})
+        advance(game, "season")
+        advance(game, "day")                     # July 1: the chosen figure posts
+        posted = [e for e in game.ledger if e.account == club_id and e.memo in
+                  ("owner investment", "owner dividend")]
+        assert posted and posted[-1].cat == (Cat.OWNER_EQUITY if usd > 0 else Cat.OWNER_DIVIDEND)
+    counted = sum(h.owner_cents for h in game.history) + _owner_flows(game.ledger)[club_id]
+    assert you.owner.wealth_cents - start == -counted

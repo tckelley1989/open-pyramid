@@ -39,7 +39,9 @@ def test_first_day_starts_the_season(fresh):
     assert sum(len(v) for v in st.fixtures_left.values()) == 1952
     pool = g.world.config["media"]["pool"] * 100
     assert g.ledger[0].account == LEAGUE and g.ledger[0].cents == pool
-    assert g.ledger[1].cat == Cat.COMMERCIAL         # July 1 monthly income follows
+    owner = [e for e in g.ledger[1:] if e.cat in (Cat.OWNER_EQUITY, Cat.OWNER_DIVIDEND)]
+    assert owner and g.ledger[1:len(owner) + 1] == owner   # owner figures post next (BM.1)
+    assert g.ledger[len(owner) + 1].cat == Cat.COMMERCIAL  # then July 1 monthly income
     assert g.day == date(2030, 7, 2)
 
 

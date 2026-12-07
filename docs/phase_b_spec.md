@@ -89,6 +89,7 @@ Decisions live in a registry, `pyramid/decisions.py`, so each later wave adds en
 The interface shows each choice's forecast before you confirm: the squad budget, owner money needed at last season's revenue, and the travel bill and average fatigue penalty over this season's away schedule.
 
 **Implementation decisions (step B0.2).**
+*Superseded in BM.1: the season budget now takes the owner figure in dollars and `Club.ambition` is gone (see BM implementation decisions).*
 - **Where choices live.** Your travel policy is `Club.travel_policy` (`finance.TravelPolicy`: bus_max_miles, far_mode, hotel, day_before_miles), `None` meaning the tier default. `finance.plan_for(miles, club, world)` gives the plan, and both `away_trip` and `match.away_penalty` use it. The season budget sets `Club.ambition`.
 - **Auto.** `decide(game, id, {"auto": true})` applies the decision's default. Season budget on Auto keeps the club's current ambition (the drawn one, unless you changed it). Travel on Auto is no policy, so it follows the tier default through promotion and relegation. `new_game` sets every standing decision to Auto. With everything on Auto a game matches the Phase A hashes (invariant 14, for clubs in each tier).
 - **Registry.** `DecisionType` adds three fields to the spec's: `forecast(game, choice)` for the interface, `point(game)` to raise a point before `game.day` runs, and `standing`. Travel policy is standing (cadence `"standing"`), raises no point and can be decided any time; other decisions need a pending point.
@@ -358,12 +359,26 @@ Club screen: owner type, wealth and confidence; coach and his quality band; each
 
 | Step | Work |
 |---|---|
-| BM.1 | Owners: types, wealth, the owner figure, dividends, the new budget formula, the budget decision in dollars; fixed costs at elasticity 1.0 and the new Tier 2 and 3 levels; invariant 20 |
+| BM.1 | Owners: types, wealth, the owner figure, dividends, the new budget formula, the budget decision in dollars; fixed costs at elasticity 1.0 and the new Tier 2 and 3 levels; invariant 20 (done) |
 | BM.2 | Players: home metro, preferences, names |
 | BM.3 | The market: offers, choice, rounds, fill, locked wages; the abroad offer replaces the drain; invariants 17, 18, 21 |
 | BM.4 | Keeping, selling and releasing; invariant 19 |
 | BM.5 | Owner goals, fan expectation, the head coach, confidence and firing; the season objective and fire-coach decisions |
 | BM.6 | Interface (Club and Window screens), playtest CLI, regenerated hashes, full recalibration, a bots run and a playtest round |
+
+### BM implementation decisions
+
+**Step BM.1 (owners, the owner figure, the budget formula).**
+- **Owner.** `pyramid/owners.py`: `Owner(owner_type, wealth_cents, patience, figure_cents, chosen_cents)` on `Club.owner`. Drawn in `load_world` in club_id order, where ambition used to be: a type with `rng.choice` on the tier's `type_shares` row (Tier 4 pool clubs use the Tier 3 row), then wealth = median × exp(sd × N(0, 1)), in integer cents. Patience comes from the type (used from BM.5).
+- **Stance figures (AI owners and Auto).** Billionaire: `invest_share` × max(wealth, 0). Consortium: 0. Fan-owned: 0, with `fan_surplus` × expected revenue held back from the squad budget (kept as cash, not paid out). Private equity: −`pe_take` × expected revenue, at most the club's cash. Pool clubs: 0.
+- **When.** `season.roll_over` sets next season's figures after the new year and market shares and before the window, so the window's budgets include them; your decided figure (`chosen_cents`) is used instead of the stance and then cleared. The figures post on the season's first day (July 1), after the media deposit: `OWNER_EQUITY` if positive, `OWNER_DIVIDEND` (new category) if negative, with the dividend capped again at the club's cash. World creation sets the stance figures uncapped for the off-screen history windows, where nothing posts and wealth doesn't move, then sets season 1's figures, capped at opening cash.
+- **Wealth.** `finance.post` moves the club owner's wealth by −cents whenever it posts `OWNER_EQUITY` or `OWNER_DIVIDEND`, so the July 1 figure and automatic cover (still `OWNER_EQUITY`, memo "owner cover") are traced in one place. Wealth can go negative. Reports count owner money as equity in less dividends out, and leave both out of profit and costs.
+- **Squad budget.** `world.squad_budget_cents` = expected revenue − fixed costs (`finance.annual_fixed_costs_cents`) − league away travel under the club's plan (`finance.expected_travel_cents`: one trip to every other club in its league) + the owner figure (− the fan-owned surplus), at least `squad_size` × the tier's minimum wage. The Phase A window, including the wage-settle step, is unchanged until BM.3, so wage bills still equal the budget.
+- **Fixed costs.** `cost_elasticity` 1.0 in every tier. Tier 2 refs: ops $1.65M, academy $0.45M, stadium $0.60M, admin $1.65M; Tier 3: $0.46M, $0.14M, $0.21M, $0.42M, each the old level scaled so the four sum to 40% of the tier reference revenue (Tier 2 $4.35M, Tier 3 $1.23M). Tier 1 is unchanged, at 34% of its reference revenue by `tier_reference_revenue_cents` (the ruling's 29% must come from a different revenue measure). Check from ruling 2: on seed 42 the lowest-revenue Tier 3 club ($1.58M) clears its floor squad, fixed costs and travel by $0.35M.
+- **Season budget decision.** Choice `{"owner_figure_usd": x}`, or `{}` for the owner type's stance, which is what Auto applies, so an all-Auto game still equals `run_season` (invariant 14). Validate: a finite number from −(club cash) to +(owner wealth), both at zero if negative. The point's context shows the owner's type and wealth, its stance figure, the range and forecasts at the stance and both ends. The forecast's owner money likely needed = max(figure, 0) + max(0, squad budget + fixed costs + travel under the current policy − expected revenue − max(cash + figure, 0)): the investment plus any cover on top. Cover only appears when the floor squad costs more than the club earns.
+- **Retired.** `Club.ambition`, `[owners] ambition_beta` and `overspend_share`, `[decisions] ambition_range`, `tiers.csv squad_pct`. `world.sqlite` stores owner type, wealth and figure instead of ambition. The bots' strategies now invest one season's expected revenue (max_budget) or take all cash as a dividend (min_budget), and pick consortium-owned clubs.
+- **Invariant 20.** Over three seasons on two seeds, every owner's wealth change = −(equity in + dividends out, as posted), to the cent, with investment, dividend and cover all occurring; and the same for your club through a Game that invests one season and takes a dividend the next.
+- **Hashes.** `tests/data/phase_a_hashes.json` is regenerated: owners replace the ambition draw, so every rng draw after it moves, and budgets, fixed costs and owner money all change.
 
 ### Rulings (December 7)
 

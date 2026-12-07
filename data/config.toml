@@ -25,11 +25,16 @@ founded_center_large = 1905
 founded_sd = 15                  # years
 
 [owners]
-# Owner ambition: 0 to 1, drawn once per club from Beta(a, b). Squad budget =
-# base revenue x (tier squad share + ambition x tier overspend share). Owner equity
-# covers the resulting losses.
-ambition_beta = [1.0, 1.0]
-overspend_share = [0.50, 0.90, 0.35]   # Tier 1, 2, 3
+# Owners (docs/phase_b_spec.md, BM: Owners). Drawn once per club at world creation, in club_id
+# order: a type by the club's tier (the Tier 4 pool uses Tier 3's row), then wealth.
+types = ["billionaire", "consortium", "fan_owned", "private_equity"]
+type_shares = [[0.30, 0.40, 0.05, 0.25], [0.15, 0.40, 0.20, 0.25], [0.05, 0.40, 0.40, 0.15]]  # by tier
+wealth_median_musd = [2000, 150, 20, 400]   # lognormal median, $M, by type
+wealth_sd_ln = [0.8, 0.6, 0.5, 0.6]         # sd of ln(wealth), by type
+patience = [0.3, 0.6, 0.9, 0.5]             # by type (used from BM.5)
+invest_share = 0.02          # billionaire: owner figure = this x wealth each season
+fan_surplus = 0.02           # fan-owned: surplus kept back from the budget, share of revenue
+pe_take = 0.08               # private equity: dividend = this x expected revenue, at most cash
 
 [media]
 pool = 600_000_000
@@ -215,7 +220,6 @@ profit_clubs = 5                 # most and least profitable clubs shown each se
 [decisions]
 # Phase B owner decisions (docs/phase_b_spec.md, The two B0 decisions).
 season_budget_due = "06-15"      # the clock will not run this day until you decide
-ambition_range = [0.0, 1.0]
 far_modes = ["commercial", "charter"]   # travel policy: the mode beyond the bus limit
 
 [app]

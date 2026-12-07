@@ -19,6 +19,7 @@ from pyramid.identity import Identity, make_identity
 
 if TYPE_CHECKING:
     from pyramid.finance import TravelPolicy
+    from pyramid.owners import Owner
 
 # Unit conversions, not tunable constants.
 CENTS_PER_DOLLAR = 100
@@ -56,7 +57,6 @@ class TierRef:
     other_beta: float
     other_min_pct: float
     other_max_pct: float
-    squad_pct: float
     ops_ref_cents: int
     academy_ref_cents: int
     stadium_fixed_ref_cents: int
@@ -95,7 +95,6 @@ class Club:
     market_share: float      # recomputed after movement
     culture: float           # seeded from culture_seed, fixed in Phase A
     standing: float          # performance momentum, -1 to +1
-    ambition: float          # owner's appetite to overspend, 0 to 1, fixed in Phase A
     identity: Identity | None
     cash_cents: int
     attack: float = 0.0      # team rating in ability units, set by module 4
@@ -104,6 +103,7 @@ class Club:
     edge: float = 0.0        # operations and chemistry, ability points; module 4 redraws it
     pro_teams: int = 0       # NFL, MLB, NBA and NHL teams in the metro (metro_sports.csv)
     college_programs: int = 0   # Power Four college football programs in the metro
+    owner: Owner | None = None   # BM: type, wealth, the season's owner figure
     travel_policy: TravelPolicy | None = None   # Phase B owner's policy; None = tier default
 
 
@@ -176,13 +176,13 @@ def _read_pro_teams(data_dir: Path) -> dict[str, tuple[int, int]]:
 
 
 def load_world(data_dir: Path, start_year: int, rng: Generator) -> World:
-    """Build and validate the World from the data files; draws each owner's ambition."""
+    """Build and validate the World from the data files; draws each club's owner."""
     config = load_config(data_dir)
     tiers = load_tiers(data_dir)
     rows = _read_clubs(data_dir)
     pro_teams = _read_pro_teams(data_dir)
 
-    beta_a, beta_b = config["owners"]["ambition_beta"]
+    from pyramid.owners import draw_owner, set_owner_figures  # owners imports this module
 
     clubs: dict[str, Club] = {}
     for row in rows:  # club_id order, so the draws are reproducible
@@ -199,12 +199,12 @@ def load_world(data_dir: Path, start_year: int, rng: Generator) -> World:
             market_share=float(row["market_share"]),
             culture=float(row["culture_seed"]),
             standing=0.0,
-            ambition=float(rng.beta(beta_a, beta_b)),
             identity=None,
             cash_cents=0,
             pro_teams=pro_teams.get(row["metro"], (0, 0))[0],
             college_programs=pro_teams.get(row["metro"], (0, 0))[1],
         )
+        club.owner = draw_owner(club.tier, config, rng)
         if club.club_id in clubs:
             raise ValueError(f"Duplicate club_id {club.club_id!r} in clubs.csv")
         clubs[club.club_id] = club
@@ -237,6 +237,8 @@ def load_world(data_dir: Path, start_year: int, rng: Generator) -> World:
     # Off-screen history: the pool is generated history_years before season 1 and run
     # through that many windows, so season 1 starts from a settled talent pool.
     from pyramid import players as _players  # module 4 imports this module
+    # Owners' intended figures shape the history windows' budgets; nothing posts.
+    set_owner_figures(world, cap_at_cash=False)
     history = config["world"]["history_years"]
     world.season_year = start_year - history
     world.players = _players.generate_pool(world, rng)
@@ -255,6 +257,7 @@ def load_world(data_dir: Path, start_year: int, rng: Generator) -> World:
         if club.tier != pool_tier:
             club.cash_cents = opening_cash_cents(club, world)
     world.league_cash_cents = 0
+    set_owner_figures(world)      # season 1's figures, a dividend at most the opening cash
     return world
 
 
@@ -435,11 +438,19 @@ def expected_revenue_cents(club: Club, world: World) -> int:
 
 
 def squad_budget_cents(club: Club, world: World) -> int:
-    """Expected revenue x (tier squad share + ambition x tier overspend share)."""
-    t = world.tiers[club.tier]
-    overspend = world.config["owners"]["overspend_share"][club.tier - 1]
+    """Expected revenue - fixed costs - league away travel + the owner figure (a fan-owned
+    club also holds back fan_surplus x revenue), never below squad_size x the tier's
+    minimum wage."""
+    from pyramid.finance import annual_fixed_costs_cents, expected_travel_cents
     revenue = expected_revenue_cents(club, world)
-    return round(revenue * (t.squad_pct + club.ambition * overspend))
+    figure = club.owner.figure_cents if club.owner else 0
+    surplus = (world.config["owners"]["fan_surplus"] * revenue
+               if club.owner and club.owner.owner_type == "fan_owned" else 0)
+    budget = (revenue - sum(annual_fixed_costs_cents(club, world).values())
+              - expected_travel_cents(club, world) + figure - surplus)
+    floor = (world.config["players"]["squad_size"]
+             * world.config["transfers"]["min_wage_usd"][club.tier - 1] * CENTS_PER_DOLLAR)
+    return round(max(budget, floor))
 
 
 def opening_cash_cents(club: Club, world: World) -> int:

@@ -6,6 +6,7 @@ import numpy as np
 import pytest
 
 from pyramid.decisions import AUTO, REGISTRY, budget_forecast, travel_forecast
+from pyramid.owners import stance_figure_cents
 from pyramid.finance import Cat, TravelPolicy, TripPlan, away_trip, default_plan, plan_for
 from pyramid.game import advance, decide, new_game
 from pyramid.match import away_penalty
@@ -63,7 +64,7 @@ def test_decide_rejects_unknown_and_unasked(start):
     with pytest.raises(ValueError, match="unknown decision"):
         decide(g, "stadium", {})
     with pytest.raises(ValueError, match="no season_budget decision is waiting"):
-        decide(g, "season_budget", {"ambition": 0.5})
+        decide(g, "season_budget", {"owner_figure_usd": 0})
     with pytest.raises(ValueError, match="Auto"):
         decide(g, "travel_policy", {"auto": True, "hotel": "premium"})
 
@@ -142,9 +143,13 @@ def test_budget_point_raised_day_after_settlement(at_point):
     (p,) = g.pending
     assert p.decision_id == "season_budget" and p.due == date(2031, 6, 15)
     club = g.world.clubs[g.club_id]
-    assert p.context["current"] == {"ambition": club.ambition}
+    assert p.context["owner"] == {"type": club.owner.owner_type,
+                                  "wealth_cents": club.owner.wealth_cents}
+    assert p.context["stance_figure_cents"] == stance_figure_cents(club, g.world)
+    lo, hi = p.context["range_usd"]
+    assert lo == -max(club.cash_cents, 0) / 100 and hi == max(club.owner.wealth_cents, 0) / 100
     f = p.context["forecast"]
-    assert f["min"]["squad_budget_cents"] <= f["current"]["squad_budget_cents"] <= f["max"]["squad_budget_cents"]
+    assert f["min"]["squad_budget_cents"] <= f["stance"]["squad_budget_cents"] <= f["max"]["squad_budget_cents"]
     assert all(v["owner_money_cents"] >= 0 for v in f.values())
 
 
@@ -153,7 +158,7 @@ def test_budget_blocks_its_due_day(at_point):
     events = advance(g, "season")
     assert g.day == date(2031, 6, 15) and not any(e.kind == "season_end" for e in events)
     assert advance(g, "day") == [] and g.day == date(2031, 6, 15)
-    decide(g, "season_budget", {"ambition": 0.2})
+    decide(g, "season_budget", {"owner_figure_usd": 0})
     assert g.pending == []
     events = advance(g, "season")
     assert events[-1].kind == "season_end" and g.day == date(2031, 7, 1)
@@ -166,25 +171,40 @@ def test_budget_is_not_raised_twice(at_point):
     assert g.pending == [] and g.season.raised == ["season_budget"]
 
 
-def test_budget_choice_sets_ambition_and_the_window_follows(at_point):
-    for ambition in (0.0, 1.0):
-        g = fresh(at_point)
-        decide(g, "season_budget", {"ambition": ambition})
-        club = g.world.clubs[g.club_id]
-        assert club.ambition == ambition
-        advance(g, "season")
-        bill = sum(p.wage_cents for p in squad_of(g.club_id, g.world))
-        budget = squad_budget_cents(club, g.world)
-        assert budget == budget_forecast(g, {"ambition": ambition})["squad_budget_cents"]
-        assert bill >= budget        # equal, unless minimum wages force it above
-
-
-def test_budget_auto_keeps_drawn_ambition(at_point):
+@pytest.mark.parametrize("usd", [2_000_000.0, 0.0, -500_000.0])
+def test_budget_figure_sets_next_season(at_point, usd):
+    """The figure is stored for next season, shapes the window's budget at the rollover and
+    posts on July 1 as owner investment or a dividend."""
     g = fresh(at_point)
-    before = g.world.clubs[g.club_id].ambition
+    club = g.world.clubs[g.club_id]
+    club.cash_cents = max(club.cash_cents, 1_000_000_00)
+    decide(g, "season_budget", {"owner_figure_usd": usd})
+    assert club.owner.chosen_cents == round(usd * 100)
+    advance(g, "season")
+    assert club.owner.chosen_cents is None
+    if usd >= 0:
+        assert club.owner.figure_cents == round(usd * 100)
+    else:                                                 # a dividend is capped at cash
+        assert round(usd * 100) <= club.owner.figure_cents < 0
+    bill = sum(p.wage_cents for p in squad_of(g.club_id, g.world))
+    assert bill >= squad_budget_cents(club, g.world)      # Phase A wage settle: equal or floor
+    n = len(g.ledger)
+    advance(g, "day")
+    posted = [e for e in g.ledger[n:] if e.account == g.club_id
+              and e.cat in (Cat.OWNER_EQUITY, Cat.OWNER_DIVIDEND)]
+    if usd == 0:
+        assert not posted
+    else:
+        (e,) = posted
+        assert e.cat == (Cat.OWNER_EQUITY if usd > 0 else Cat.OWNER_DIVIDEND)
+        assert e.cents == club.owner.figure_cents
+
+
+def test_budget_auto_follows_the_owner_stance(at_point):
+    g = fresh(at_point)
     decide(g, "season_budget", dict(AUTO))
-    assert g.world.clubs[g.club_id].ambition == before
-    assert g.decisions["season_budget"] == AUTO
+    club = g.world.clubs[g.club_id]
+    assert club.owner.chosen_cents is None and g.decisions["season_budget"] == AUTO
 
 
 # --- advance --------------------------------------------------------------------------------------------
@@ -237,7 +257,7 @@ def test_non_finite_choices_are_refused(at_point, bad):
     """Bug 1: NaN and inf failed both range comparisons and were stored, bricking the game."""
     g = fresh(at_point)
     with pytest.raises(ValueError, match="finite"):
-        decide(g, "season_budget", {"ambition": bad})
+        decide(g, "season_budget", {"owner_figure_usd": bad})
     assert [p.decision_id for p in g.pending] == ["season_budget"]
     assert "season_budget" not in g.decisions
     for key in ("bus_max_miles", "day_before_miles"):
@@ -250,10 +270,11 @@ def test_non_finite_choices_are_refused(at_point, bad):
     assert events[-1].kind == "season_end"
 
 
-@pytest.mark.parametrize("choice", [{"ambition": -0.1}, {"ambition": 1.5}, {"ambition": "max"},
-                                    {"ambition": float("nan")}, {}])
+@pytest.mark.parametrize("choice", [{"owner_figure_usd": -1e15}, {"owner_figure_usd": 1e15},
+                                    {"owner_figure_usd": "max"}, {"owner_figure_usd": float("nan")},
+                                    {"ambition": 0.5}, {"owner_figure_usd": 0, "x": 1}])
 def test_budget_forecast_validates(at_point, choice):
-    """Bug 2: a negative ambition forecast a negative budget instead of being refused."""
+    """Bug 2: forecasts ran on choices decide would refuse instead of rejecting them."""
     with pytest.raises(ValueError):
         budget_forecast(fresh(at_point), choice)
     with pytest.raises(ValueError):
@@ -270,32 +291,37 @@ def test_travel_forecast_validates(start, change):
         REGISTRY["travel_policy"].forecast(fresh(start), {**CHARTER, **change})
 
 
-def owner_money_rule(g, ambition):
-    """The forecast rule, written out: squad budget + fixed costs + travel at the current
-    policy - expected revenue - cash on hand, never below zero."""
+def owner_money_rule(g, usd):
+    """The forecast rule, written out: the figure if it invests, plus the cover on top: squad
+    budget + fixed costs + travel at the current policy - expected revenue - cash after the
+    figure, never below zero."""
     from dataclasses import replace
     from pyramid.finance import annual_fixed_costs_cents
     from pyramid.world import expected_revenue_cents
-    club = replace(g.world.clubs[g.club_id], ambition=ambition)
+    club = g.world.clubs[g.club_id]
+    figure = max(round(usd * 100), -max(club.cash_cents, 0))
+    planned = replace(club, owner=replace(club.owner, figure_cents=figure))
     p = club.travel_policy
     policy = {} if p is None else {"bus_max_miles": p.bus_max_miles, "far_mode": p.far_mode,
                                    "hotel": p.hotel, "day_before_miles": p.day_before_miles}
-    need = (squad_budget_cents(club, g.world)
-            + sum(annual_fixed_costs_cents(club, g.world).values())
-            + travel_forecast(g, policy)["travel_cents"]
-            - expected_revenue_cents(club, g.world) - max(club.cash_cents, 0))
-    return max(0, need)
+    cover = (squad_budget_cents(planned, g.world)
+             + sum(annual_fixed_costs_cents(planned, g.world).values())
+             + travel_forecast(g, policy)["travel_cents"]
+             - expected_revenue_cents(planned, g.world) - max(club.cash_cents + figure, 0))
+    return max(figure, 0) + max(0, cover)
 
 
 def test_budget_forecast_on_july_1(start):
     """Bug 3: on July 1 this season's ledger is empty, so the forecast asked for the whole
-    squad budget. It now uses expected revenue and cash, so it is well below that."""
+    squad budget. It uses expected revenue and cash, so it is well below that."""
     g = fresh(start)
     assert g.day == date(2030, 7, 1) and not g.season.started
-    for ambition in (0.0, 0.5, 1.0):
-        f = budget_forecast(g, {"ambition": ambition})
+    for usd in (0.0, 1_000_000.0):
+        f = budget_forecast(g, {"owner_figure_usd": usd})
         assert f["owner_money_cents"] < f["squad_budget_cents"]
-        assert f["owner_money_cents"] == owner_money_rule(g, ambition)
+        assert f["owner_money_cents"] == owner_money_rule(g, usd)
+    assert budget_forecast(g, {})["owner_figure_cents"] == stance_figure_cents(
+        g.world.clubs[g.club_id], g.world)
 
 
 def test_budget_forecast_after_promotion_uses_new_tier(at_point):
@@ -311,20 +337,32 @@ def test_budget_forecast_after_promotion_uses_new_tier(at_point):
     assert club.tier == new_tier == 1
     assert expected_revenue_cents(club, g.world) != expected_revenue_cents(
         replace(club, tier=2), g.world)
-    for ambition in (0.0, 1.0):
-        f = budget_forecast(g, {"ambition": ambition})
-        assert f["squad_budget_cents"] == squad_budget_cents(replace(club, ambition=ambition),
-                                                             g.world)
-        assert f["owner_money_cents"] == owner_money_rule(g, ambition)
+    for usd in (0.0, 3_000_000.0):
+        f = budget_forecast(g, {"owner_figure_usd": usd})
+        planned = replace(club, owner=replace(club.owner, figure_cents=round(usd * 100)))
+        assert f["squad_budget_cents"] == squad_budget_cents(planned, g.world)
+        assert f["owner_money_cents"] == owner_money_rule(g, usd)
 
 
-def test_budget_forecast_more_cash_needs_less(at_point):
+def test_budget_forecast_more_cash_needs_less(at_point, monkeypatch):
+    """When even the floor squad costs more than the club earns, the season needs cover, and
+    cash on hand pays for it dollar for dollar. No real club is that poor at the starting
+    cost levels, so expected revenue is cut to a sliver for this test."""
+    import pyramid.decisions as D
+    import pyramid.world as W
+    from pyramid.finance import annual_fixed_costs_cents, expected_travel_cents
     g = fresh(at_point)
     club = g.world.clubs[g.club_id]
+    for module in (D, W):
+        monkeypatch.setattr(module, "expected_revenue_cents", lambda c, w: 100_000_00)
+    margin = (100_000_00 - sum(annual_fixed_costs_cents(club, g.world).values())
+              - expected_travel_cents(club, g.world))
+    floor = squad_budget_cents(club, g.world)
+    assert margin < floor
     club.cash_cents = 0
-    need = budget_forecast(g, {"ambition": 1.0})["owner_money_cents"]
-    assert need > 0
+    need = budget_forecast(g, {"owner_figure_usd": 0})["owner_money_cents"]
+    assert need == floor - margin > 0
     club.cash_cents = need // 2
-    assert budget_forecast(g, {"ambition": 1.0})["owner_money_cents"] == need - need // 2
+    assert budget_forecast(g, {"owner_figure_usd": 0})["owner_money_cents"] == need - need // 2
     club.cash_cents = need
-    assert budget_forecast(g, {"ambition": 1.0})["owner_money_cents"] == 0
+    assert budget_forecast(g, {"owner_figure_usd": 0})["owner_money_cents"] == 0
