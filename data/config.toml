@@ -74,6 +74,11 @@ contract_years = [1, 4]
 import_age = [24, 30]            # imports are generated at a uniform age in this range
 
 [transfers]
+# Domestic transfers (window step 4b): richer clubs buy contracted players from poorer ones.
+transfer_min_edge = 8            # ability points a target must beat the buyer's weakest starter there by
+transfer_fee_multiple = 3.0      # fee = this x the player's asking wage at the buying club
+transfer_budget_share = 0.5      # a club's fees in one window may not exceed this x its squad budget
+max_buys_per_window = 5          # purchases per club per window
 window = "07-01"
 min_wage_usd = [90_000, 40_000, 20_000]   # Tier 1, 2, 3
 world_wage_ref_usd = 1_000_000   # world wage at ability 150
@@ -160,5 +165,33 @@ min = -1.0
 max = 1.0
 
 [tier4]
-generated_pool_clubs = 8
-promoted_per_season = 4
+generated_pool_clubs = 8         # rows of data/pool_clubs.csv
+promoted_per_season = 4          # one per Tier 3 region where possible
+tier = 4
+division = "Pool"
+
+[movement]
+# Who goes up and down each season (docs/phase_a_spec.md, module 7).
+title_playoff_clubs = 8          # Tier 1 top 8 play the title playoff
+t1_relegated = 2                 # 19th and 20th go down; the club above them plays the Tier 2 winner
+t2_promoted_per_conference = 1   # conference winners go up
+t2_playoff_positions = [2, 5]    # 2nd-5th in each conference play the Tier 2 playoff
+t2_relegated_per_conference = 2
+t3_promoted_per_division = 1     # division winners go up
+t3_relegated_per_division = 1    # bottom club drops into the Tier 4 pool
+
+[playoffs]
+# Month-day of each playoff match, after the league ends on May 10.
+title_qf_leg1 = "05-14"
+title_qf_leg2 = "05-18"
+title_sf = "05-22"
+title_final = "05-27"
+t2_sf = "05-14"
+t2_conference_final = "05-18"
+t2_final = "05-22"
+promotion_leg1 = "05-25"         # Tier 2 playoff winner at home
+promotion_leg2 = "05-29"         # Tier 1's 18th at home
+
+[report]
+lower_league_top = 3             # clubs shown from each Tier 2 and Tier 3 table
+profit_clubs = 5                 # most and least profitable clubs shown each season

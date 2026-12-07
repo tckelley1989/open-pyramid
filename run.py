@@ -1,11 +1,15 @@
 """Command-line entry point.
 
     python run.py --seed 42 --seasons 10 --start 2030
-
-Built in step 8 of docs/phase_a_spec.md. Until then it only parses arguments.
 """
 import argparse
 from pathlib import Path
+
+import numpy as np
+
+from pyramid.report import print_season, write_outputs
+from pyramid.sim import run_season
+from pyramid.world import load_config, load_world
 
 
 def main() -> None:
@@ -16,7 +20,18 @@ def main() -> None:
     ap.add_argument("--data", type=Path, default=Path("data"))
     ap.add_argument("--out", type=Path, default=Path("out"))
     args = ap.parse_args()
-    raise SystemExit("Not built yet: see step 8 in docs/phase_a_spec.md.")
+
+    start = args.start or load_config(args.data)["world"]["default_start_year"]
+    rng = np.random.default_rng(args.seed)
+    world = load_world(args.data, start, rng)
+    ledger = []
+    results = []
+    for _ in range(args.seasons):
+        result = run_season(world, ledger, rng)
+        print_season(result, world, ledger)
+        results.append(result)
+    write_outputs(results, world, ledger, args.out)
+    print(f"Wrote {args.out}/standings.csv, fixtures.csv, ledger_summary.csv and world.sqlite")
 
 
 if __name__ == "__main__":

@@ -54,7 +54,21 @@ def test_media_shares_sum_to_one(data_dir):
     assert abs(sum(m["tier1_split"].values()) - 1) < 1e-9
 
 
+def test_pool_clubs_file(data_dir):
+    cfg = tomllib.load(open(data_dir / "config.toml", "rb"))
+    pool = rows(data_dir, "pool_clubs.csv")
+    assert len(pool) == cfg["tier4"]["generated_pool_clubs"]
+    states = {r["state"] for r in rows(data_dir, "state_divisions.csv")}
+    league_metros = {c["metro"] for c in rows(data_dir, "clubs.csv")}
+    lo, hi = cfg["market"]["culture_min"], cfg["market"]["culture_max"]
+    for c in pool:
+        assert c["tier"] == str(cfg["tier4"]["tier"]) and c["division"] == cfg["tier4"]["division"]
+        assert c["state"] in states and c["metro"] not in league_metros, c["club_id"]
+        assert lo <= float(c["culture_seed"]) <= hi and int(c["metro_pop"]) > 0
+        assert 24 < float(c["lat"]) < 50 and -125 < float(c["lon"]) < -66
+
+
 def test_every_market_has_place_words(data_dir):
     names = tomllib.load(open(data_dir / "names.toml", "rb"))
-    for c in rows(data_dir, "clubs.csv"):
+    for c in rows(data_dir, "clubs.csv") + rows(data_dir, "pool_clubs.csv"):
         assert f'{c["market"]}|{c["state"]}' in names["places"], c["market"]

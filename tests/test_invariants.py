@@ -12,8 +12,9 @@ import pytest
 from pyramid.finance import LEAGUE, Cat
 from pyramid.players import squad_budget_cents, squad_of, transfer_window
 from pyramid.schedule import build_schedule
-from pyramid.world import load_world
-from season_helper import mini_season
+from pyramid.sim import result_hash, run_season
+from pyramid.world import load_world, validate_world
+from season_helper import full_season, mini_season
 
 MEDIA_CATS = {Cat.MEDIA, Cat.MERIT, Cat.BROADCAST, Cat.PARACHUTE, Cat.GRASSROOTS}
 
@@ -105,24 +106,93 @@ def test_invariant_04(schedules):
         assert max(per_date.values()) == 1
 
 
-def test_invariant_05():
+@pytest.fixture(scope="module")
+def full_seasons(data_dir):
+    """Three complete seasons (ticks, tables, playoffs, movement, settlement, rollover) on
+    each of two seeds, with a snapshot of the world after each."""
+    out = []
+    for seed in (3, 4):
+        world = load_world(data_dir, 2030, np.random.default_rng(seed))
+        rng = np.random.default_rng(seed + 20)
+        for _ in range(3):
+            result = full_season(world, rng)
+            out.append((result, copy.deepcopy(world)))
+    return out
+
+
+def test_invariant_01_full_season(full_seasons):
+    """Ledger matches cash over a full season on the daily clock, rollover window included."""
+    for result, world in full_seasons:
+        sums = Counter()
+        for e in result["ledger"]:
+            sums[e.account] += e.cents
+        for cid, club in world.clubs.items():
+            assert club.cash_cents - result["start_cash"][cid] == sums[cid], cid
+        assert world.league_cash_cents - result["start_league"] == sums[LEAGUE]
+
+
+def test_invariant_02_full_settlement(full_seasons):
+    """After settlement the league account is empty: the pool paid out exactly."""
+    for result, world in full_seasons:
+        assert result["after_settlement"]["league_cash"] == 0
+        league = [e for e in result["ledger"] if e.account == LEAGUE]
+        deposits = sum(e.cents for e in league if e.cents > 0)
+        payouts = sum(e.cents for e in result["ledger"]
+                      if e.account != LEAGUE and e.cat in MEDIA_CATS)
+        assert deposits == payouts == world.config["media"]["pool"] * 100
+        assert any(e.cat == Cat.MERIT for e in result["ledger"])
+        assert any(e.cat == Cat.GRASSROOTS for e in result["ledger"])
+
+
+def test_invariant_05(full_seasons):
     """Tables add up: W + D + L = games; total points = 3 x decisive matches + 2 x draws."""
-    pytest.fail("Invariant 5 not implemented yet (module: season).")
+    for result, _ in full_seasons:
+        for (tier, division), table in result["tables"].items():
+            games = [f for f in result["played"] if (f.tier, f.division) == (tier, division)]
+            draws = sum(f.home_goals == f.away_goals for f in games)
+            decisive = len(games) - draws
+            assert len(games) == len(table) * (len(table) - 1)
+            for r in table:
+                assert r.won + r.drawn + r.lost == r.played == 2 * (len(table) - 1)
+                assert r.points == 3 * r.won + r.drawn
+            assert sum(r.points for r in table) == 3 * decisive + 2 * draws
+            assert sum(r.goals_for for r in table) == sum(r.goals_against for r in table)
+            points = [r.points for r in table]
+            assert points == sorted(points, reverse=True)
 
 
-def test_invariant_06():
+def test_invariant_06(full_seasons):
     """Tiers keep their size: 20 / 36 / 64 after movement; conferences 18; divisions 16."""
-    pytest.fail("Invariant 6 not implemented yet (module: season).")
+    for result, world in full_seasons:
+        for tier, division, ids in result["after_settlement"]["leagues"]:
+            assert len(ids) == world.config["pyramid"]["league_sizes"][tier - 1]
+        sizes = Counter()
+        for tier, _, ids in result["after_settlement"]["leagues"]:
+            sizes[tier] += len(ids)
+        assert dict(sizes) == {1: 20, 2: 36, 3: 64}
+        assert len(result["after_settlement"]["pool"]) == world.config["tier4"]["generated_pool_clubs"]
 
 
-def test_invariant_07():
+def test_invariant_07(full_seasons):
     """Movement balances: clubs promoted between two tiers = clubs relegated between them."""
-    pytest.fail("Invariant 7 not implemented yet (module: season).")
+    for result, _ in full_seasons:
+        mv = result["movement"]
+        up = Counter(tier for _, tier, _ in mv.promoted)          # arrived in `tier` from below
+        down = Counter(tier - 1 for _, tier, _ in mv.relegated)   # left `tier - 1` downward
+        assert up == down
+        assert set(up) == {1, 2, 3}
+        assert not {c for c, _, _ in mv.promoted} & {c for c, _, _ in mv.relegated}
 
 
-def test_invariant_08():
+def test_invariant_08(full_seasons):
     """No club in two places: every club in exactly one league or the Tier 4 pool."""
-    pytest.fail("Invariant 8 not implemented yet (module: season).")
+    for result, world in full_seasons:
+        validate_world(world)
+        placed = Counter(c for lg in world.leagues for c in lg.club_ids)
+        placed.update(world.tier4_pool)
+        assert set(placed) == set(world.clubs) and set(placed.values()) == {1}
+        for cid in world.tier4_pool:
+            assert not squad_of(cid, world)
 
 
 @pytest.fixture(scope="module")
@@ -161,9 +231,19 @@ def test_invariant_09(windows):
                 assert lo <= club.attack <= hi and lo <= club.defense <= hi
 
 
-def test_invariant_10():
+def _hashes(data_dir, seed, seasons):
+    rng = np.random.default_rng(seed)
+    world = load_world(data_dir, 2030, rng)
+    ledger = []
+    return [result_hash(run_season(world, ledger, rng)) for _ in range(seasons)]
+
+
+def test_invariant_10(data_dir):
     """Same seed, same world: two runs with one seed produce identical result hashes."""
-    pytest.fail("Invariant 10 not implemented yet (module: sim).")
+    first = _hashes(data_dir, 7, 2)
+    assert first == _hashes(data_dir, 7, 2)
+    assert len(set(first)) == 2
+    assert _hashes(data_dir, 8, 1)[0] != first[0]
 
 
 def test_invariant_11(windows):
@@ -196,3 +276,6 @@ def test_invariant_12(windows):
                 assert bill == max(budget, floor * len(squad))
 
 
+def test_invariant_13():
+    """Domestic fees net to zero: fees paid = fees received each window; bought players sit at their buyer."""
+    pytest.fail("Invariant 13 not implemented yet (module: players, domestic_transfers).")

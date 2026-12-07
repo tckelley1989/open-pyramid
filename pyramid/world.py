@@ -117,6 +117,8 @@ class World:
     players: dict = field(default_factory=dict)   # player_id -> Player (module 4)
     next_player_id: int = 1      # running counter, so a player id is never reused
     league_cash_cents: int = 0   # the "league" account that holds the media pool
+    parachutes: dict = field(default_factory=dict)   # club_id -> remaining parachute rates
+    state_divisions: dict = field(default_factory=dict)  # state -> (tier2 conference, tier3 region)
     rating_offset: dict = field(default_factory=dict)   # tier -> mean attack - mean defense (module 4)
 
 
@@ -142,8 +144,18 @@ def load_tiers(data_dir: Path) -> dict[int, TierRef]:
 
 
 def _read_clubs(data_dir: Path) -> list[dict[str, str]]:
-    with open(Path(data_dir) / "clubs.csv", newline="") as f:
-        return sorted(csv.DictReader(f), key=lambda r: r["club_id"])
+    """clubs.csv then pool_clubs.csv (the Tier 4 pool), each in club_id order."""
+    rows = []
+    for name in ("clubs.csv", "pool_clubs.csv"):
+        with open(Path(data_dir) / name, newline="") as f:
+            rows += sorted(csv.DictReader(f), key=lambda r: r["club_id"])
+    return rows
+
+
+def load_state_divisions(data_dir: Path) -> dict[str, tuple[str, str]]:
+    """state_divisions.csv: state -> (Tier 2 conference, Tier 3 region)."""
+    with open(Path(data_dir) / "state_divisions.csv", newline="") as f:
+        return {r["state"]: (r["tier2_conference"], r["tier3_region"]) for r in csv.DictReader(f)}
 
 
 def load_world(data_dir: Path, start_year: int, rng: Generator) -> World:
@@ -186,13 +198,19 @@ def load_world(data_dir: Path, start_year: int, rng: Generator) -> World:
             ids = [cid for cid, c in clubs.items() if c.tier == tier and c.division == division]
             leagues.append(League(tier=tier, division=division, club_ids=ids))
 
+    pool_tier = config["tier4"]["tier"]
+    pool = sorted(cid for cid, c in clubs.items() if c.tier == pool_tier)
+    if len(pool) != config["tier4"]["generated_pool_clubs"]:
+        raise ValueError(f"pool_clubs.csv has {len(pool)} clubs, config expects "
+                         f"{config['tier4']['generated_pool_clubs']}")
     world = World(
         season_year=start_year,
         clubs=clubs,
         leagues=leagues,
         config=config,
         tiers=tiers,
-        tier4_pool=[],
+        tier4_pool=pool,
+        state_divisions=load_state_divisions(data_dir),
     )
     validate_world(world)
 
@@ -207,9 +225,15 @@ def load_world(data_dir: Path, start_year: int, rng: Generator) -> World:
         world.season_year += 1
         _players.transfer_window(world, [], rng)   # history's money is not kept
     _players.rate_clubs(world)
+    # Generated pool clubs start at the weakest Tier 3 attack and defense, for the lottery.
+    bottom = [c for c in clubs.values() if c.tier == len(config["pyramid"]["divisions"])]
+    for cid in pool:
+        clubs[cid].attack = min(c.attack for c in bottom)
+        clubs[cid].defense = min(c.defense for c in bottom)
 
     for club in clubs.values():
-        club.cash_cents = opening_cash_cents(club, world)
+        if club.tier != pool_tier:
+            club.cash_cents = opening_cash_cents(club, world)
     world.league_cash_cents = 0
     return world
 
@@ -267,6 +291,14 @@ def validate_world(world: World) -> None:
                     f"club {cid} is Tier {club.tier} {club.division} "
                     f"but listed in Tier {lg.tier} {lg.division}"
                 )
+
+    pool_cfg = world.config["tier4"]
+    for cid in world.tier4_pool:
+        club = world.clubs.get(cid)
+        if club is None:
+            errors.append(f"Tier 4 pool lists unknown club {cid!r}")
+        elif (club.tier, club.division) != (pool_cfg["tier"], pool_cfg["division"]):
+            errors.append(f"pool club {cid} is Tier {club.tier} {club.division}")
 
     placements = Counter(cid for lg in world.leagues for cid in lg.club_ids)
     placements.update(world.tier4_pool)

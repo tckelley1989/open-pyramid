@@ -112,6 +112,11 @@ class World:
     tiers: dict[int, TierRef]   # rows of tiers.csv
     tier4_pool: list[str]
     players: dict[str, Player]   # every player at home: at clubs and free agents
+    next_player_id: int          # running counter, so a player id is never reused
+    league_cash_cents: int       # the "league" account that holds the media pool
+    rating_offset: dict[int, float]   # tier -> mean attack - mean defense (module 4)
+    parachutes: dict[str, list[float]]   # club -> parachute rates still to pay (module 7)
+    state_divisions: dict[str, tuple[str, str]]   # state -> (conference, region)
 
 def load_world(data_dir: Path, start_year: int, rng: Generator) -> World: ...
 def validate_world(world: World) -> None: ...   # raises on any shape error
@@ -219,6 +224,7 @@ def world_wage_cents(ability: int, cfg: dict) -> int: ...
 def develop(players: dict[str, Player], rng: Generator, cfg: dict) -> None: ...   # age, grow, decline, retire
 def youth_intake(world: World, rng: Generator) -> list[Player]: ...
 def foreign_drain(world: World, ledger: list[Entry], rng: Generator) -> list[str]: ...  # ids sold abroad
+def domestic_transfers(world: World, ledger: list[Entry], rng: Generator) -> list[tuple[str, str, str]]: ...  # (player, seller, buyer)
 def transfer_window(world: World, ledger: list[Entry], rng: Generator) -> None: ...
 def best_xi(club: Club, world: World) -> list[Player]: ...
 def team_rating(xi: list[Player], cfg: dict) -> TeamRating: ...
@@ -237,6 +243,13 @@ def rate_clubs(world: World) -> None: ...                                       
 2. **Youth intake.** New 17-year-olds enter the free-agent pool, enough to keep the pool near `pool_ratio` × roster spots. Their potential comes from the same exponential tail.
 3. **Expiry.** Players whose contract ended become free agents.
 4. **Foreign drain.** Every home-grown player at or above `drain_min_ability` gets a world offer at his world wage. He stays only for at least world wage ÷ `home_preference`. His club keeps him if that is no more than `max_wage_share` of its squad budget; otherwise he is sold abroad and the club books a fee of `sale_fee_multiple` × world wage (`TRANSFER` income). A free agent above the threshold leaves unless a club with an open slot at his position could pay it.
+4b. **Domestic transfers.** Clubs act in rounds, in order of squad budget (highest first, ties by club_id), one purchase per club per round, until a round has no purchase or every club has made `max_buys_per_window`. On its turn a club looks at every player under contract at a club with a smaller squad budget and picks the one with the largest edge, where edge = perceived ability − the ability of the club's weakest starter at his position. It buys him if:
+   - the edge is at least `transfer_min_edge`;
+   - his asking wage at the buyer is no more than `max_wage_share` of its budget, and the buyer can still cover its squad at asking wages;
+   - the fee, `transfer_fee_multiple` × his asking wage at the buyer, keeps the club's fees this window within `transfer_budget_share` × its squad budget;
+   - the player agrees: the buyer is in the same or a higher tier, or its asking wage is at least his current wage.
+
+   The fee posts twice as `TRANSFER`: out of the buyer's cash and into the seller's. The player's contract restarts at the buyer for 1 to 4 years. The buyer releases the lowest-ability player at that position to the free-agent pool, so its squad stays at 25; the seller fills the hole in the domestic market. Imports can be bought and sold the same way. This is how talent rises: without it, a club can only add players into open places, so rich clubs with full squads stop buying, and good young players stay at the small clubs that signed them.
 5. **Domestic market.** Clubs fill their squads in rounds. Each round, every club with an open slot, in order of remaining budget per open slot (highest first, ties by club_id), signs the best free agent it can see at a position it needs, if his asking wage is no more than `max_wage_share` of its budget and it can still pay the minimum wage for its other open slots. Asking wage = max(the club's minimum wage, world wage ÷ `home_preference`). A club sees ability with scouting error: perceived ability = ability + Normal(0, `scout_sd`), drawn once per club and player each window. Contracts run 1 to 4 years.
 6. **Imports.** Instead of a domestic player, a club may sign an import of any ability at world wage × `import_premium`, up to its tier's `import_slots` (6, 3 and 1). Imports are generated on signing, so the world's supply is unlimited but the slots are not.
 7. **Fill.** A club that cannot afford anyone signs the best free agents willing to take its minimum wage. Every club ends the window with a full squad of 25.
@@ -249,7 +262,7 @@ def rate_clubs(world: World) -> None: ...                                       
 **Implementation decisions (step 5).**
 
 - **World creation.** `load_world` generates the pool `[world].history_years` (20) years before season 1, runs `opening_market` (steps 5 to 8 only), then runs 20 full transfer windows off-screen, then `rate_clubs`, then sets opening cash. The off-screen history lets aging, intake and drain settle the pool, which a freshly generated pool overstates: without it, home-grown players of 140+ fell from 34 to 8 over the first 15 seasons. History's money is discarded; the world's year counter starts at the start year. Player ids come from `World.next_player_id`, a running counter, so an id is never reused.
-- **Pool clubs.** Tier 4 pool clubs sit out the window and keep their players.
+- **Pool clubs.** Tier 4 pool clubs sit out the window. A club that drops into the pool releases its squad (module 7).
 - **Market accounting.** During the market every contracted player counts at his asking wage for his club. Step 8 scales the squad's asking wages up or down to exactly the budget, never below the minimum wage, so a relegated club's bill also equals its new budget.
 - **Needs.** A club shops for open starting-XI places (the formation) before bench places.
 - **Imports.** On each pick with an import slot left, the club works out the best import it can afford: the highest ability whose world wage × `import_premium` fits under `max_wage_share` of budget and the minimums for its other open slots. It signs that import, at the starting position where its best domestic option is weakest, if the import beats the best domestic free agent it can see and afford. Imports are `import_age` years old, with potential equal to ability.
@@ -403,6 +416,15 @@ def roll_over(world: World, ledger: list[Entry], rng: Generator) -> None: ...   
 
 **Settlement and rollover.** On June 1 the pass pays Tier 1 merit and broadcast shares, starts parachute payments for relegated clubs, records the season's results, then advances the year, runs the transfer window (module 4), re-rates every club and builds the next schedule.
 
+**Implementation decisions (step 7).**
+- **Pool data.** The eight generated pool clubs live in `data/pool_clubs.csv` (tier 4, division `Pool`, market share 0; populations approximate). They load at the weakest Tier 3 rating, with no opening cash and no players. `World.tier4_pool` lists every tier 4 club.
+- **World fields.** `World.state_divisions` (state → conference, region) is read from `state_divisions.csv`; `World.parachutes` (club id → remaining rates) holds queued parachute payments.
+- **Playoffs.** The playoff functions play their own fixtures (dates from `[playoffs]`) and return them in `PlayoffResult.fixtures`; they post no money. The Tier 2 final host is the better league position, then points, goal difference, goals, then a seeded draw. The Tier 1 vs Tier 2 tie has the Tier 2 club host leg 1 and Tier 1's 18th host leg 2; `PlayoffResult.winner_id` is the tie winner. Movement counts live in `[movement]`.
+- **Lottery.** One pool club per Tier 3 region in config order, weighted by (attack + defense) / 2, then any remaining picks from the whole pool. It draws before this season's Tier 3 relegations join the pool.
+- **Standing.** 0.6 × finish + 0.4 × old, where finish is the table score, +0.5 if promoted, −0.5 if relegated.
+- **Settlement.** Parachutes are paid the June after relegation as rate × the Tier 1 equal share, and stop when the club returns to Tier 1. The merit pot is what remains in the league account after broadcast, grassroots and parachutes, split 20..1 in exact cents; broadcast is equal. The grassroots share goes equally to pool clubs. The league account ends at exactly 0.
+- **Rollover.** `roll_over` advances the year, recomputes market shares (pool clubs weigh 0) and runs the transfer window, which re-rates clubs. `sim.py` builds the next schedule.
+
 ## The simulation loop
 
 One daily clock drives everything, the same tick structure Phase B and C will extend. Each day runs its events in a fixed order so results never depend on dictionary ordering.
@@ -431,6 +453,12 @@ It also writes `out/standings.csv`, `out/fixtures.csv` and `out/ledger_summary.c
 
 **Speed target.** Ten seasons in under 30 seconds on a laptop. Phase A plays about 2,000 matches and 40,000 ledger entries a season, well within that.
 
+**Implementation decisions (step 8).**
+- **The loop.** `run_season` builds the season's schedule, deposits the media pool on July 1, then runs each day in order: monthly income (1st), weekly costs (Monday), the day's league matches in fixture-id order (play, home gate, away trip), owner cover. On the first `[playoffs]` date it builds the final tables with `standings` and plays both playoffs; playoff matches post no gate, travel or morale. On June 1 (after that day's monthly income) it runs `move_clubs` then `settle_media`. After June 30 it calls `roll_over`. One generator drives world creation and every season.
+- **Gate inputs.** Before each home match the gate uses the league position by points, goal difference, goals and then club id (no draw, so it never consumes the rng), and form against this season's tier average points per game to date. Same-day results count from the next day.
+- **SeasonResult.** Holds the tables, both playoff results (`"title"`, `"promotion"`), movement and the league fixtures played, plus the end state after rollover: every club's cash, league cash, the count and sum of the season's ledger entries and a digest of every player's club, ability, potential, wage and contract. `result_hash` is a SHA-256 of all of it, for invariant 10.
+- **Reports.** Revenue counts positive matchday, media, merit, broadcast, parachute, grassroots, commercial, other and transfer entries; profit is every entry but owner equity. A ledger entry belongs to the season its date falls in, and a club to the tier of the table it played in that season (else Tier 4). `[report]` sets how many lower-league clubs and profit rows to show. `standings.csv` adds each mover's new tier and division; `fixtures.csv` includes playoff matches with a competition column; `ledger_summary.csv` sums by season, account and category; `world.sqlite` holds meta, clubs, leagues and players at the end of the run.
+
 ## Tests
 
 Invariant tests must pass on every run; they catch the quiet mistakes AI-written code makes. Calibration checks run over 50 seasons and must land inside their ranges before the Phase A gate.
@@ -451,6 +479,7 @@ Invariant tests must pass on every run; they catch the quiet mistakes AI-written
 | 10 | Same seed, same world | Two runs with one seed produce identical result hashes |
 | 11 | Every player in one place | Each player is at exactly one club or in the free-agent pool; players sold abroad or retired leave the world |
 | 12 | Wage bills match budgets | After each window, every club's wage bill equals its squad budget, unless minimum wages force it above |
+| 13 | Domestic fees net to zero | Every window, domestic transfer fees paid equal fees received, to the cent; every bought player starts the next season at his buyer |
 
 ### Calibration (50 seasons, ranges)
 
@@ -465,6 +494,8 @@ Invariant tests must pass on every run; they catch the quiet mistakes AI-written
 | Expected goals, best vs worst Tier 1 side at a neutral ground | a ratio of about 3 to 1 |
 | Different Tier 1 champions per decade | 4 or more |
 | Promoted clubs relegated straight back | 30% to 50% |
+| Home-grown players of 120+ playing in Tier 1 | 70% or more |
+| Tier 1 squad budget vs team strength (Spearman) | 0.6 or more |
 | Owner cash injections | Some every season, concentrated in median and small clubs |
 
 ## Build order and the gate
@@ -473,17 +504,18 @@ Build in this order, one module per session with Claude Code, committing when it
 
 | Step | Work | Hours |
 |---|---|---|
-| 1 | Repository, `config.toml`, save clubs.csv, tiers.csv and state_divisions.csv in data/ | 4-6 |
-| 2 | `world.py` with validation and tests | 6-10 |
-| 3 | `identity.py` and `names.toml` | 6-10 |
-| 4 | `schedule.py` with invariants 3 and 4 | 8-12 |
-| 5 | `players.py`: pool, development, window, team ratings, invariants 9, 11 and 12 | 30-40 |
-| 5b | `match.py` | 4-6 |
-| 6 | `finance.py` with invariants 1 and 2 | 10-15 |
-| 7 | `season.py` with invariants 5 to 8 | 15-25 |
-| 8 | `sim.py`, `report.py`, `run.py`, invariant 10 | 8-12 |
+| 1 | Repository, `config.toml`, save clubs.csv, tiers.csv and state_divisions.csv in data/ (done) | 4-6 |
+| 2 | `world.py` with validation and tests (done) | 6-10 |
+| 3 | `identity.py` and `names.toml` (done) | 6-10 |
+| 4 | `schedule.py` with invariants 3 and 4 (done) | 8-12 |
+| 5 | `players.py`: pool, development, window, team ratings, invariants 9, 11 and 12 (done) | 30-40 |
+| 5b | `match.py` (done) | 4-6 |
+| 6 | `finance.py` with invariants 1 and 2 (done) | 10-15 |
+| 7 | `season.py` with invariants 5 to 8 (done) | 15-25 |
+| 8 | `sim.py`, `report.py`, `run.py`, invariant 10 (done) | 8-12 |
+| 8b | `players.py`: domestic transfers (window step 4b), invariant 13 | 6-10 |
 | 9 | 50-season calibration runs and tuning | 6-10 |
-| | **Total** | **97-146** |
+| | **Total** | **103-156** |
 
 **Prompt template for each step.**
 
@@ -498,7 +530,7 @@ Run pytest and show me the results.
 
 ### The Phase A gate
 
-- [ ] All twelve invariants pass for 50 seasons with three different seeds
+- [ ] All thirteen invariants pass for 50 seasons with three different seeds
 - [ ] Every calibration check lands in range
 - [ ] Ten seasons run in under 30 seconds
 - [ ] Read one full season's printout start to finish and write down what was interesting and what was flat: title races, promotion fights, a club's rise or collapse

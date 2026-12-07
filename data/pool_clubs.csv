@@ -1,0 +1,9 @@
+club_id,market,state,metro,metro_pop,lat,lon,tier,division,market_share,culture_seed
+g001,Akron,OH,Akron,698000,41.08,-81.52,4,Pool,0,0.8
+g002,Syracuse,NY,Syracuse,655000,43.05,-76.15,4,Pool,0,0.8
+g003,Wichita,KS,Wichita,650000,37.69,-97.34,4,Pool,0,0.7
+g004,Mobile,AL,Mobile,414000,30.69,-88.04,4,Pool,0,0.6
+g005,Savannah,GA,Savannah,420000,32.08,-81.09,4,Pool,0,0.8
+g006,Bakersfield,CA,Bakersfield,913000,35.37,-119.02,4,Pool,0,0.7
+g007,Worcester,MA,Worcester,980000,42.26,-71.80,4,Pool,0,0.9
+g008,Stockton,CA,Stockton-Lodi,794000,37.96,-121.29,4,Pool,0,0.7

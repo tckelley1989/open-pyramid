@@ -141,7 +141,8 @@ def test_monthly_media_adds_to_annual(world):
         if e.cat == Cat.MEDIA and e.account != LEAGUE:
             paid[e.account] += e.cents
     for cid, club in world.clubs.items():
-        assert paid[cid] == annual_media_equal_cents(club.tier, world.config)
+        expected = annual_media_equal_cents(club.tier, world.config) if club.tier <= 3 else 0
+        assert paid[cid] == expected
     assert world.league_cash_cents == 600_000_000 * 100 - sum(paid.values())
 
 
