@@ -136,13 +136,20 @@ def test_different_seed_changes_ambition(data_dir, world):
     ]
 
 
-def test_ambition_mean_matches_beta(data_dir):
-    a, b = load_world(data_dir, START_YEAR, np.random.default_rng(SEED)).config["owners"][
-        "ambition_beta"]
+def test_ambition_mean_matches_beta(data_dir, tmp_path):
+    # Ambition is drawn before the off-screen history, so worlds without history test it
+    # just as well, in a fraction of the time.
+    import shutil
+    quick = tmp_path / "data"
+    shutil.copytree(data_dir, quick)
+    cfg = (quick / "config.toml").read_text()
+    years = load_world(data_dir, START_YEAR, np.random.default_rng(SEED)).config["world"]["history_years"]
+    (quick / "config.toml").write_text(cfg.replace(f"history_years = {years}", "history_years = 0", 1))
+    a, b = load_world(quick, START_YEAR, np.random.default_rng(SEED)).config["owners"]["ambition_beta"]
     draws = [
         c.ambition
         for s in range(40)
-        for c in load_world(data_dir, START_YEAR, np.random.default_rng(s)).clubs.values()
+        for c in load_world(quick, START_YEAR, np.random.default_rng(s)).clubs.values()
     ]
     sd = (a * b / ((a + b) ** 2 * (a + b + 1))) ** 0.5
     assert abs(mean(draws) - a / (a + b)) < 5 * sd / len(draws) ** 0.5

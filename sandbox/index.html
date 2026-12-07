@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Open Pyramid Sandbox</title>
+<meta name="claude:search" content="A sandbox for a simulated alternate-history US soccer pyramid of 120 fictional clubs. Pick one of three pre-run worlds, play through 50 seasons one at a time, and watch promotion, relegation, title playoffs, club finances and squads change. Looks like a stadium scoreboard over a three-tier pyramid of club chips. Also known as a football manager world simulator or league sandbox.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday: a sports sandbox, scoreboard-direct
+   IDEA the stadium scoreboard over a printed league pyramid poster
+   PICTURE the pyramid: every club a chip in its tier, shaded by squad strength, movers marked
+   COLOUR night-pitch ink ground band, white panels; teal ramp = strength; blue up, terracotta down, amber = your club
+   TYPE Barlow Condensed 700 for scoreboard figures and titles + Inter
+   LAYOUT top band: title, controls, pyramid; then season tables beside your club; phone stacks */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1720);--ink:light-dark(#111a22,#e9eef2);--soft:light-dark(#5b6670,#9aa7b2);--line:light-dark(#d3d1cd,#2b3742);--panel:light-dark(#f1f0ed,#16212b);--band:#0f1f2b;--bandink:#e9eef2;--up:#0c5788;--upl:#6a9dcd;--down:#c55d32;--me:#de9b4b;--acc:#008a71}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.big{font-family:"Barlow Condensed",Inter,sans-serif;letter-spacing:-.01em;line-height:1.05;margin:0}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px)}
+.scroll{overflow-x:auto}
+button,input,select{font:inherit;font-size:16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#top{background:var(--band);color:var(--bandink)}
+#top .wrap{max-width:1240px;margin:0 auto;display:grid;gap:18px}
+#top h1{font-size:clamp(34px,5vw,52px)}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
+.bar label{display:grid;gap:4px;font-size:13px;color:#b9c6d0}
+.wsel{min-height:44px;padding:0 10px;border-radius:8px;border:1px solid #3b4b58;background:#16293a;color:#fff}
+.bar input{width:7.5em;padding:10px;border-radius:8px;border:1px solid #3b4b58;background:#16293a;color:#fff;min-height:44px}
+.btn{min-height:44px;padding:0 16px;border-radius:8px;border:0;background:var(--acc);color:#fff;font-weight:600;cursor:pointer}
+.btn.alt{background:#2a3d4d}
+.btn:disabled{opacity:.45;cursor:default}
+.btn:focus-visible,input:focus-visible,select:focus-visible,.chip:focus-visible{outline:3px solid var(--me);outline-offset:2px}
+#status{font-size:14px;color:#b9c6d0;min-height:1.5em}
+#status b{color:#fff}
+.pyr{display:grid;gap:14px;padding:8px 0}
+.tier{display:grid;gap:6px;justify-items:center}
+.tier h3{font-size:18px;color:#b9c6d0;font-weight:600}
+.groups{display:flex;flex-wrap:wrap;justify-content:center;gap:10px 18px;width:100%}
+.grp{display:flex;flex-wrap:wrap;gap:3px;justify-content:center}
+.t1 .grp{max-width:min(100%,520px)}
+.t2 .grp{max-width:min(100%,250px)}
+.t3 .grp{max-width:min(100%,190px)}
+.chip{width:22px;height:22px;border-radius:5px;border:2px solid transparent;cursor:pointer;padding:0;position:relative}
+.t3 .chip,.t4 .chip{width:18px;height:18px}
+.chip.up{border-color:#fff;box-shadow:0 0 0 2px var(--upl)}
+.chip.down{border:2px dashed #f5cebd}
+.chip.me{outline:3px solid var(--me);outline-offset:2px}
+.key{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:#b9c6d0;justify-content:center}
+.key span{display:inline-flex;align-items:center;gap:6px}
+.key i{display:inline-block;width:14px;height:14px;border-radius:3px}
+.ramp{display:inline-flex}.ramp i{border-radius:0}
+</style>
+<header id="top" class="band">
+ <div class="wrap">
+  <h1>Open Pyramid sandbox</h1>
+  <div class="bar">
+   <label for="world">World<select id="world" class="wsel"><option value="42">World 42</option><option value="7">World 7</option><option value="2026">World 2026</option></select></label>
+   <button id="p1" class="btn" disabled>Play a season</button>
+   <button id="p5" class="btn alt" disabled>Play 5</button>
+   <button id="back" class="btn alt" disabled>Undo</button>
+   <button id="mk" class="btn alt" disabled>Restart</button>
+  </div>
+  <div id="status">Loading the world…</div>
+  <div class="pyr" id="pyr" aria-label="The pyramid: one chip per club"></div>
+  <div class="key">
+   <span><span class="ramp"><i style="background:#d1d9a4"></i><i style="background:#4aa391"></i><i style="background:#0f5a77"></i><i style="background:#1c3457"></i></span>squad strength within its tier, weak to strong</span>
+   <span><i style="border:2px solid #fff;box-shadow:0 0 0 2px #6a9dcd"></i>just promoted</span>
+   <span><i style="border:2px dashed #f5cebd"></i>just relegated</span>
+   <span><i style="outline:3px solid #de9b4b;outline-offset:1px"></i>your club (tap any chip)</span>
+  </div>
+ </div>
+</header>
+
+<style>
+main{max-width:1240px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:clamp(20px,3vw,40px)}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}}
+h2{font-size:clamp(28px,3.4vw,38px);margin-bottom:6px}
+.sub{color:var(--soft);font-size:14px;margin:0 0 14px}
+.pick{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}
+select{min-height:44px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th{font-weight:600;color:var(--soft);text-align:right;padding:6px 6px;border-bottom:1px solid var(--line)}
+td{padding:6px 6px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+th:nth-child(2),td:nth-child(2){text-align:left;white-space:normal}
+tr.me td{background:color-mix(in srgb,var(--me) 22%,transparent)}
+tr.click{cursor:pointer}
+td .tag{font-size:13px;color:var(--soft)}
+.zone-up td:first-child{box-shadow:inset 4px 0 var(--up)}
+.zone-po td:first-child{box-shadow:inset 4px 0 var(--upl)}
+.zone-dn td:first-child{box-shadow:inset 4px 0 var(--down)}
+.note{font-size:14px;color:var(--soft);margin:8px 0 0}
+.panel{background:var(--panel);border-radius:12px;padding:16px;margin-bottom:18px}
+.moves{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;font-size:14px}
+.moves h4{margin:0 0 4px;font-size:14px}
+.moves ul{margin:0;padding-left:18px}
+.champ{font-size:15px;margin:0 0 6px}
+.champ .big{font-size:30px;display:block;color:var(--acc)}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(7.5em,1fr));gap:10px;margin:12px 0}
+.figs div{background:var(--bg);border-radius:8px;padding:8px 10px}
+.figs b{display:block;font-family:"Barlow Condensed",Inter,sans-serif;font-size:26px;line-height:1.1}
+.figs span{font-size:13px;color:var(--soft)}
+.path{display:flex;align-items:end;gap:2px;height:70px;margin:10px 0 4px}
+.path i{flex:1;max-width:22px;border-radius:3px 3px 0 0;background:var(--acc)}
+.roll{columns:2 12em;font-size:14px;margin:0;padding-left:18px}
+details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+</style>
+<main class="band">
+ <section>
+  <h2 id="sTitle">Season</h2>
+  <p class="sub" id="sSub">Play a season to see the tables.</p>
+  <div class="panel" id="champ"></div>
+  <div class="pick"><select id="lg" aria-label="League"></select></div>
+  <div class="scroll"><table id="tbl"></table></div>
+  <p class="note">Bars: blue = promoted or champion zone, light blue = playoff, terracotta = relegation.</p>
+  <div class="panel moves" id="moves" style="margin-top:16px"></div>
+  <details class="panel"><summary>Roll of champions</summary><ol class="roll" id="roll"></ol></details>
+ </section>
+ <section>
+  <h2 id="cName">Your club</h2>
+  <p class="sub" id="cSub"></p>
+  <div class="figs" id="cFigs"></div>
+  <div class="panel"><h3 style="font-size:20px">Tier by season</h3><div class="path" id="cPath"></div><p class="note" id="cHist"></p></div>
+  <details class="panel" open><summary>Best XI</summary><div class="scroll"><table id="sq"></table></div></details>
+ </section>
+</main>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const RAMP=["#d1d9a4","#8fc090","#4aa391","#188087","#0f5a77","#1c3457"];
+const S={D:null,idx:0,clubs:{},seasons:[],year:0,me:null,lg:"1|National",cache:{}};
+const yy=y=>`${y}–${String(y+1).slice(2)}`;
+function status(h){$("status").innerHTML=h}
+function lock(b){for(const id of["mk","p1","p5","back"])$(id).disabled=b;if(!b){$("p1").disabled=$("p5").disabled=S.idx>=S.D.seasons.length;$("back").disabled=S.idx===0}}
+function build(){
+ const D=S.D,st=S.idx?D.seasons[S.idx-1].state:D.state0;
+ S.seasons=D.seasons.slice(0,S.idx);S.year=D.start+S.idx;S.clubs={};
+ for(const[id,v]of Object.entries(st)){const c=D.static[id];if(!c)continue;
+  S.clubs[id]={id,...c,tier:v[0],div:v[1],att:v[2],def:v[3],edge:v[4],budget:v[5],cash:v[6],standing:v[7]}}
+ S.cut={};for(const t of[1,2,3]){const r=Object.values(S.clubs).filter(c=>c.tier===t).map(c=>(c.att+c.def)/2).sort((a,b)=>a-b);
+  S.cut[t]=[1,2,3,4,5].map(k=>r[Math.floor(k*r.length/6)])}}
+const shade=c=>{if(c.tier>3)return"#3b4b58";const v=(c.att+c.def)/2,cut=S.cut[c.tier];let i=0;while(i<5&&v>=cut[i])i++;return RAMP[i]};
+const nm=id=>S.clubs[id]?S.clubs[id].name:(S.D.static[id]?.name??id);
+const ord=n=>n+(["th","st","nd","rd"][(n%100-20)%10]||["th","st","nd","rd"][n%100]||"th");
+
+function drawPyr(){
+ const last=S.seasons[S.seasons.length-1];
+ const up=new Set(last?last.up.map(x=>x[0]):[]),dn=new Set(last?last.down.map(x=>x[0]):[]);
+ const byT={};for(const c of Object.values(S.clubs)){(byT[c.tier]??={});(byT[c.tier][c.div]??=[]).push(c)}
+ const lab={1:"Tier 1 · 20 clubs",2:"Tier 2 · East and West",3:"Tier 3 · four regions",4:"Tier 4 pool"};
+ $("pyr").innerHTML=[1,2,3,4].filter(t=>byT[t]).map(t=>`<div class="tier t${t}"><h3>${lab[t]}</h3><div class="groups">${
+  Object.keys(byT[t]).sort().map(d=>`<div class="grp" title="${esc(d)}">${byT[t][d].sort((a,b)=>(b.att+b.def)-(a.att+a.def)).map(c=>
+   `<button class="chip${up.has(c.id)?" up":""}${dn.has(c.id)?" down":""}${c.id===S.me?" me":""}" style="background:${shade(c)}" data-id="${esc(c.id)}" title="${esc(c.name)} (${esc(c.market)})" aria-label="${esc(c.name)}"></button>`).join("")}</div>`).join("")}</div></div>`).join("")}
+
+function drawSeason(){
+ const s=S.seasons[S.seasons.length-1];
+ if(!s){$("sTitle").textContent="Preseason "+yy(S.year);$("sSub").textContent="Press Play a season to kick off.";$("tbl").innerHTML="";$("lg").innerHTML="";
+  $("champ").innerHTML='<p class="champ">No season played yet. The pyramid above shows each club’s squad strength going in.</p>';$("moves").innerHTML="";$("roll").innerHTML="";return}
+ const ks=s.tables.map(t=>t.tier+"|"+t.div);if(!ks.includes(S.lg))S.lg=ks[0];
+ $("lg").innerHTML=ks.map(k=>{const[t,d]=k.split("|");return`<option value="${esc(k)}"${k===S.lg?" selected":""}>Tier ${t} ${esc(d)}</option>`}).join("");
+ $("sTitle").textContent="Season "+yy(s.year);
+ $("sSub").textContent=`${S.seasons.length} of ${S.D.seasons.length} seasons played in world ${S.D.seed}.`;
+ const tp=s.playoffs.title,pr=s.playoffs.promotion;const t1=s.tables.find(t=>t.tier===1);const top=t1.rows[0][0];
+ const tie=pr.rounds[pr.rounds.length-1][0];
+ $("champ").innerHTML=`<p class="champ">Champion<span class="big">${esc(nm(tp.winner))}</span></p>
+  <p class="note">Won the top-8 title playoff${top===tp.winner?" after topping the table":`; ${esc(nm(top))} topped the table`}. Promotion tie: ${esc(nm(tie[0]))} v ${esc(nm(tie[1]))}, won by ${esc(nm(tie[2]))}.</p>`;
+ const t=s.tables.find(x=>x.tier+"|"+x.div===S.lg);const n=t.rows.length;
+ const zone=i=>t.tier===1?(i<8?"zone-po":i>=n-3?"zone-dn":""):t.tier===2?(i===0?"zone-up":i<5?"zone-po":i>=n-2?"zone-dn":""):(i===0?"zone-up":i===n-1?"zone-dn":"");
+ $("tbl").innerHTML=`<thead><tr><th>#</th><th>Club</th><th>P</th><th>W</th><th>D</th><th>L</th><th>GD</th><th>Pts</th></tr></thead><tbody>${
+  t.rows.map((r,i)=>`<tr class="click ${zone(i)}${r[0]===S.me?" me":""}" data-id="${esc(r[0])}"><td>${i+1}</td><td>${esc(nm(r[0]))}<br><span class="tag">${esc(S.D.static[r[0]]?.market??"")}</span></td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td><td>${r[4]}</td><td>${r[5]-r[6]>0?"+":""}${r[5]-r[6]}</td><td><b>${r[7]}</b></td></tr>`).join("")}</tbody>`;
+ const li=a=>a.map(x=>`<li>${esc(nm(x[0]))} <span class="tag">to Tier ${x[1]} ${esc(x[2])}</span></li>`).join("");
+ $("moves").innerHTML=`<div><h4>Promoted</h4><ul>${li(s.up)}</ul></div><div><h4>Relegated</h4><ul>${li(s.down)}</ul></div>`;
+ $("roll").innerHTML=S.seasons.map(x=>`<li value="${x.year}">${esc(nm(x.playoffs.title.winner))}</li>`).join("")}
+
+function drawClub(){
+ const c=S.clubs[S.me];if(!c)return;
+ $("cName").textContent=c.name;
+ $("cSub").textContent=`${c.nick} · ${c.market}, ${c.st} · founded ${c.founded} · ${c.ground} · ${c.colors.join(" and ")}`;
+ const last=S.seasons[S.seasons.length-1];const f=last&&last.fin[c.id];
+ const fig=(v,l)=>`<div><b>${esc(v)}</b><span>${esc(l)}</span></div>`;
+ $("cFigs").innerHTML=[fig(c.tier>3?"Pool":"Tier "+c.tier,c.tier>3?"dormant":c.div),fig(c.tier>3?"–":"$"+c.budget+"M","squad budget"),
+  fig(Math.round(c.att)+" / "+Math.round(c.def),"attack / defense"),fig((c.edge>0?"+":"")+c.edge,"edge (ops, chemistry)"),
+  fig("$"+c.cash+"M","cash"),fig(c.pro+c.col,"rival pro + college teams"),
+  ...(f?[fig("$"+f.rev+"M","revenue last season"),fig("$"+f.owner+"M","owner put in")]:[])].join("");
+ const hist=S.seasons.map(s=>{for(const t of s.tables){const i=t.rows.findIndex(r=>r[0]===c.id);if(i>=0)return{y:s.year,t:t.tier,p:i+1}}return{y:s.year,t:4,p:0}});
+ $("cPath").innerHTML=hist.map(h=>`<i style="height:${(5-h.t)*25}%" title="${h.y}: Tier ${h.t}${h.p?", "+ord(h.p):""}"></i>`).join("")||'<span class="note">Play a season to start the history.</span>';
+ $("cHist").textContent=hist.length?hist.slice(-6).map(h=>`${h.y}: T${h.t}${h.p?" "+ord(h.p):""}`).join(" · "):"";
+ const xi=(S.idx?S.D.seasons[S.idx-1].xi:S.D.xi0)[c.id]||[];
+ $("sq").innerHTML=xi.length?`<thead><tr><th>Pos</th><th>Player</th><th>Age</th><th>Ability</th></tr></thead><tbody>${
+  xi.map(p=>`<tr><td>${esc(p[0])}</td><td style="text-align:left">${p[2]?"Home-grown":"Import"}</td><td>${p[3]}</td><td>${p[1]}</td></tr>`).join("")}</tbody>`:"<tbody><tr><td>No squad: pool clubs release their players.</td></tr></tbody>"}
+
+function drawAll(){drawPyr();drawSeason();drawClub()}
+function follow(id){if(!S.clubs[id])return;S.me=id;try{localStorage.setItem("op-me",id)}catch(e){}drawAll()}
+function go(i){S.idx=Math.max(0,Math.min(S.D.seasons.length,i));build();drawAll();lock(false);
+ const s=S.seasons[S.seasons.length-1];
+ status(s?`<b>${esc(nm(s.playoffs.title.winner))}</b> won ${yy(s.year)}. Tap any chip or table row to follow a club.`:`World <b>${S.D.seed}</b> is ready: ${S.D.seasons.length} seasons from ${yy(S.D.start)}. Your club is marked in amber.`)}
+async function load(seed){lock(true);status(`Loading world ${esc(seed)}…`);
+ try{if(!S.cache[seed]){const r=await fetch(new URL(`worlds/seed${seed}.json`,location.href));if(!r.ok)throw new Error("HTTP "+r.status);S.cache[seed]=await r.json()}
+  S.D=S.cache[seed];let me=null;try{me=localStorage.getItem("op-me")}catch(e){}
+  S.me=S.D.static[me]?me:(Object.keys(S.D.static).find(k=>S.D.static[k].market==="Omaha")||Object.keys(S.D.static)[0]);
+  go(0)}catch(err){status("Could not load the world: "+esc(err.message||err))}}
+
+$("world").onchange=e=>load(e.target.value);
+$("p1").onclick=()=>go(S.idx+1);$("p5").onclick=()=>go(S.idx+5);$("back").onclick=()=>go(S.idx-1);$("mk").onclick=()=>go(0);
+$("lg").onchange=e=>{S.lg=e.target.value;drawSeason()};
+$("pyr").onclick=e=>{const b=e.target.closest(".chip");if(b)follow(b.dataset.id)};
+$("tbl").onclick=e=>{const r=e.target.closest("tr[data-id]");if(r)follow(r.dataset.id)};
+load("42");
+}
+</script>
+</body>
+</html>

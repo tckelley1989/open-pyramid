@@ -46,6 +46,17 @@ run.py      command-line entry point
 CLAUDE.md   rules for AI-assisted sessions
 ```
 
+## Tools
+
+| Command | What it does |
+|---|---|
+| `pytest -q` | All tests, about 2 to 3 minutes |
+| `python tools/calibrate.py` | 2 seeds x 30 seasons against the calibration targets in `tools/calibration_targets.toml` (about 45 s); `--quick` for 10 seasons, `--seeds 42 7 11 --seasons 50` for the full check |
+| `python run.py --seed 42 --seasons 10` | Print ten seasons and write `out/` |
+| `python tools/build_sandbox.py` | Rebuild the sandbox's pre-run worlds into `sandbox/worlds/` |
+
+Every pull request runs the tests and a quick calibration on GitHub (`.github/workflows/ci.yml`); the calibration table appears in the run's summary.
+
 ## Phase A build order
 
 Build one step per session. Commit when its tests pass.
