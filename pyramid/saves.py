@@ -2,12 +2,17 @@
 
 Spec: docs/phase_b_spec.md, section "Saves".
 A save is a pickled Game (the numpy generator state included), so only load files you made.
+A save file for download is signed with a server key, and upload checks the signature before
+anything is unpickled.
 """
 
 from __future__ import annotations
 
+import hashlib
+import hmac
 import pickle
 import sqlite3
+import zlib
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
@@ -45,6 +50,9 @@ CREATE TABLE IF NOT EXISTS seasons (
     PRIMARY KEY (save_id, season_year)
 );
 """
+
+SAVE_MAGIC = b"OPSAVE1\n"                    # file format tag, not a tunable
+TAG_BYTES = hashlib.sha256().digest_size
 
 
 @dataclass(frozen=True)
@@ -132,3 +140,28 @@ def season_rows(path: Path, save_id: int) -> list[dict]:
     finally:
         con.close()
     return [dict(r) for r in rows]
+
+
+def _tag(key: bytes, body: bytes) -> bytes:
+    return hmac.new(key, SAVE_MAGIC + body, hashlib.sha256).digest()
+
+
+def pack_game(game: Game, key: bytes) -> bytes:
+    """The whole game as a signed save file for download."""
+    if not key:
+        raise ValueError("a save key is required")
+    body = zlib.compress(pickle.dumps(game, protocol=pickle.HIGHEST_PROTOCOL))
+    return SAVE_MAGIC + _tag(key, body) + body
+
+
+def unpack_game(data: bytes, key: bytes) -> Game:
+    """A game from a save file, refused unless this key signed it."""
+    if not key:
+        raise ValueError("a save key is required")
+    if not data.startswith(SAVE_MAGIC) or len(data) <= len(SAVE_MAGIC) + TAG_BYTES:
+        raise ValueError("not an Open Pyramid save file")
+    tag = data[len(SAVE_MAGIC):len(SAVE_MAGIC) + TAG_BYTES]
+    body = data[len(SAVE_MAGIC) + TAG_BYTES:]
+    if not hmac.compare_digest(tag, _tag(key, body)):
+        raise ValueError("this save was not made by this server")
+    return pickle.loads(zlib.decompress(body))

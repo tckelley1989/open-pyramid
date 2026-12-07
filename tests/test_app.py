@@ -155,3 +155,35 @@ def test_existing_save_file_lists(base_game, save_file):
     save_game(base_game, save_file, "earlier")
     at = app_with()
     assert at.selectbox(key="load_id").value == 1
+
+
+# --- hosted play --------------------------------------------------------------------------------
+
+@pytest.fixture
+def hosted(monkeypatch):
+    monkeypatch.setenv("OPEN_PYRAMID_SAVE_KEY", "k" * 32)
+
+
+def test_hosted_never_writes_a_save_file(point_game, save_file, hosted):
+    g = copy.deepcopy(point_game)
+    decide(g, "season_budget", dict(AUTO))
+    at = app_with(g)
+    assert not any(b.label == "Save game" for b in at.button)
+    next(b for b in at.button if b.label == "End of season").click().run()
+    assert not at.exception, at.exception
+    assert at.session_state["game"].world.season_year == 2031
+    assert not save_file.exists()
+    assert any("Download a save" in i.value for i in at.info)
+
+
+def test_hosted_ignores_an_existing_save_file(base_game, save_file, hosted):
+    save_game(base_game, save_file, "someone else's")
+    at = app_with()
+    assert not any(s.key == "load_id" for s in at.selectbox)
+
+
+def test_short_save_key_is_refused(monkeypatch):
+    monkeypatch.setenv("OPEN_PYRAMID_SAVE_KEY", "short")
+    at = AppTest.from_file(APP, default_timeout=TIMEOUT)
+    at.run()
+    assert at.exception

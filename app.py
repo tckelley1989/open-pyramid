@@ -1,6 +1,8 @@
 """The Open Pyramid interface: `streamlit run app.py`.
 
-Saves go to [app].save_file, or to $OPEN_PYRAMID_SAVE_FILE if set.
+Saves go to [app].save_file, or to $OPEN_PYRAMID_SAVE_FILE if set. Hosted play: with a save key
+in Streamlit secrets (save_key) or $OPEN_PYRAMID_SAVE_KEY, each visitor's game lives in their
+browser session and saves are signed files they download and upload; no shared save file.
 
 Spec: docs/phase_b_spec.md, section "The Streamlit interface".
 Constants: config.toml [app].
@@ -20,7 +22,7 @@ from pyramid.finance import Cat, TravelPolicy
 from pyramid.game import Game, advance, decide, new_game
 from pyramid.players import POSITIONS, best_xi, squad_budget_cents, squad_of
 from pyramid.report import REVENUE_CATS, season_of
-from pyramid.saves import autosave, list_saves, load_game, save_game
+from pyramid.saves import autosave, list_saves, load_game, pack_game, save_game, unpack_game
 from pyramid.world import CENTS_PER_DOLLAR, load_config, load_world
 
 ROOT = Path(__file__).resolve().parent
@@ -28,6 +30,26 @@ DATA = ROOT / "data"
 CFG = load_config(DATA)
 APP = CFG["app"]
 SAVE_FILE = Path(os.environ.get("OPEN_PYRAMID_SAVE_FILE", ROOT / APP["save_file"]))
+BYTES_PER_MB = 1024 * 1024
+
+
+def _save_key() -> bytes | None:
+    """The hosted-play signing key, or None for local play."""
+    key = os.environ.get("OPEN_PYRAMID_SAVE_KEY")
+    if not key:
+        try:
+            key = st.secrets.get("save_key")
+        except Exception:        # no secrets file: local play
+            key = None
+    if not key:
+        return None
+    if len(key) < APP["min_save_key_chars"]:
+        raise RuntimeError(f"save_key must be at least {APP['min_save_key_chars']} characters")
+    return key.encode()
+
+
+SAVE_KEY = _save_key()
+HOSTED = SAVE_KEY is not None
 SCREENS = ["Home", "Decisions", "League", "Club", "Finances", "History"]
 TRAVEL_FIELDS = ("bus_max_miles", "far_mode", "hotel", "day_before_miles")
 
@@ -111,15 +133,18 @@ def act_auto_seasons() -> None:
         batch = advance(g, "season")
         events += batch
         done += sum(e.kind == "season_end" for e in batch)
-        if any(e.kind == "season_end" for e in batch):
+        if not HOSTED and any(e.kind == "season_end" for e in batch):
             autosave(g, SAVE_FILE)
     _after_advance(g, events, saved=True)
 
 
 def _after_advance(g: Game, events: list, saved: bool = False) -> None:
     if not saved and any(e.kind == "season_end" for e in events):
-        autosave(g, SAVE_FILE)
-        say("info", "Season over: auto-saved.")
+        if HOSTED:
+            say("info", "Season over. Download a save from the sidebar to keep your game.")
+        else:
+            autosave(g, SAVE_FILE)
+            say("info", "Season over: auto-saved.")
     st.session_state["events"] = (events + st.session_state.get("events", []))[:APP["recent_events"]]
 
 
@@ -157,6 +182,29 @@ def act_load() -> None:
     say("success", f"Loaded save #{save_id}.")
 
 
+def act_upload() -> None:
+    upload = st.session_state.get("upload_save")
+    if upload is None:
+        return
+    data = upload.getvalue()
+    if len(data) > APP["max_upload_mb"] * BYTES_PER_MB:
+        say("error", f"That file is over {APP['max_upload_mb']} MB.")
+        return
+    try:
+        g = unpack_game(data, SAVE_KEY)
+    except ValueError as err:
+        say("error", f"Could not load: {err}.")
+        return
+    st.session_state["game"] = g
+    st.session_state["events"] = []
+    st.session_state["view_club"] = g.club_id
+    say("success", "Loaded your save.")
+
+
+def save_filename(g: Game) -> str:
+    return f"open-pyramid-{name(g, g.club_id)}-{g.day.isoformat()}.opsave".replace(" ", "-")
+
+
 def act_pick_row(key: str, ids: list[str]) -> None:
     rows = st.session_state[key]["selection"]["rows"]
     if rows:
@@ -189,6 +237,16 @@ def sidebar() -> None:
         labels = dict(choices)
         st.selectbox("Your club", [c for c, _ in choices], format_func=labels.get, key="new_club")
         st.button("Start", on_click=act_new_game, type="primary")
+    if HOSTED:
+        if g:
+            with sb.expander("Save"):
+                st.caption("Your game lives in this browser tab. Download a save to keep it.")
+                st.download_button("Download save", data=pack_game(g, SAVE_KEY),
+                                   file_name=save_filename(g), mime="application/octet-stream")
+        with sb.expander("Load"):
+            st.file_uploader("Save file", type=["opsave"], key="upload_save")
+            st.button("Load game", on_click=act_upload)
+        return
     if g:
         with sb.expander("Save"):
             st.text_input("Label", key="save_label")

@@ -225,3 +225,7 @@ default_seed = 42
 max_auto_seasons = 20             # longest multi-season run on Auto from the Home screen
 recent_events = 40                # events shown on the Home screen
 finance_seasons = 5               # past seasons on the Finances screen
+# Hosted play: with a save key in Streamlit secrets (save_key) or $OPEN_PYRAMID_SAVE_KEY, the app
+# keeps the game in the browser session and saves by signed download and upload, not SQLite.
+min_save_key_chars = 32
+max_upload_mb = 25
