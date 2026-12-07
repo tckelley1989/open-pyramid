@@ -249,3 +249,82 @@ def test_invariant_20_your_figure(data_dir):
             assert [e.cents for e in posted] == ([capped_figure] if capped_figure else [])
     counted = sum(h.owner_cents for h in game.history) + _owner_flows(game.ledger)[club_id]
     assert you.owner.wealth_cents - start == -counted
+
+
+# --- invariants 17, 18 and 21 (BM.3, the market) ------------------------------------------------
+
+@pytest.fixture(scope="module")
+def market_seasons(data_dir):
+    """Four seasons on two seeds. For each: every player's (club, wage, contract end) at the
+    season's start and on January 1, the world after its window, and the window's report."""
+    from pyramid.game import season_game
+    out = []
+    for seed in (1, 2):
+        rng = np.random.default_rng(seed)
+        world = load_world(data_dir, 2030, rng)
+        for _ in range(4):
+            snap = lambda: {pid: (p.club_id, p.wage_cents, p.contract_end)
+                            for pid, p in world.players.items()}
+            start = snap()
+            game = season_game(world, [], rng)
+            while game.day < date(world.season_year + 1, 1, 1):
+                step_day(game)
+            mid = snap()
+            while step_day(game) is None:
+                pass
+            out.append((start, mid, copy.deepcopy(world), dict(world.last_window)))
+    return out
+
+
+def test_invariant_17(market_seasons):
+    """Budget is a ceiling: after every window, each club's wage bill is at most its squad
+    budget, or the floor squad; where wages carried over from earlier contracts already
+    exceed the budget (BM.4 brings releases), the window added nothing but minimum-wage fills."""
+    from pyramid.players import squad_budget_cents, squad_of
+    over = 0
+    for start, _, world, _ in market_seasons:
+        for lg in world.leagues:
+            floor = world.config["transfers"]["min_wage_usd"][lg.tier - 1] * 100
+            for cid in lg.club_ids:
+                squad = squad_of(cid, world)
+                bill = sum(p.wage_cents for p in squad)
+                budget = squad_budget_cents(world.clubs[cid], world)
+                kept = [p for p in squad if start.get(p.player_id, (None,))[0] == cid
+                        and start[p.player_id][2] == p.contract_end]
+                carried = sum(p.wage_cents for p in kept)
+                new = [p for p in squad if p not in kept]
+                if bill > max(budget, floor * len(squad)):
+                    over += 1
+                    assert carried + floor * len(new) >= bill, cid
+                    assert all(p.wage_cents == floor for p in new), cid
+    assert over < sum(len(lg.club_ids) for lg in market_seasons[0][2].leagues)
+
+
+def test_invariant_18(market_seasons):
+    """Wages are what was agreed: a player's wage changes only when he signs a new contract
+    (nothing moves it during the season, and a player who stays under the same contract
+    through the window keeps his wage)."""
+    for start, mid, world, _ in market_seasons:
+        for pid, (club, wage, end) in start.items():
+            if pid in mid and mid[pid][0] == club:
+                assert mid[pid][1] == wage, pid
+        for pid, p in world.players.items():
+            if pid in start and start[pid][0] == p.club_id and start[pid][2] == p.contract_end:
+                assert p.wage_cents == start[pid][1], pid
+
+
+def test_invariant_21(market_seasons, data_dir):
+    """The market is deterministic and ends: the same seed gives the same signings at the same
+    wages, and no season's window reaches max_rounds."""
+    max_rounds = market_seasons[0][2].config["market"]["max_rounds"]
+    for _, _, _, report in market_seasons:
+        assert 0 < report["rounds"] < max_rounds
+    runs = []
+    for _ in range(2):
+        rng = np.random.default_rng(9)
+        world = load_world(data_dir, 2030, rng)
+        run_season(world, [], rng)
+        runs.append((world.last_window["moves"],
+                     sorted((pid, p.club_id, p.wage_cents, p.contract_end)
+                            for pid, p in world.players.items())))
+    assert runs[0] == runs[1] and runs[0][0]

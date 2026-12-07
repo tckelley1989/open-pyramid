@@ -137,9 +137,12 @@ def test_season_summaries_reconcile(data_dir):
     seasons did not add up. Over three seasons: start cash + profit + owner money = end
     cash, to the cent, where start cash is the previous season's end cash (or opening cash)."""
     world = load_world(data_dir, 2030, np.random.default_rng(SEED + 1))
-    cid = next(lg.club_ids[3] for lg in world.leagues if lg.tier == 1)
+    cid = next(lg.club_ids[3] for lg in world.leagues if lg.tier == 3)   # a star there goes abroad
     game = new_game(data_dir, SEED + 1, 2030, cid)
     start = game.world.clubs[cid].cash_cents
+    star = max((p for p in game.world.players.values() if p.club_id == cid and p.home_grown),
+               key=lambda p: p.ability)
+    star.ability = star.potential = 200        # sold abroad at the first rollover: a July fee
     while len(game.history) < 3:
         advance(game, "season")
         for p in list(game.pending):
@@ -149,4 +152,4 @@ def test_season_summaries_reconcile(data_dir):
         assert start + h.profit_cents + h.owner_cents == h.end_cash_cents, h.season_year
         window_fees += h.money.get(Cat.TRANSFER.value, 0) != 0
         start = h.end_cash_cents
-    assert window_fees            # the July windows moved this club's cash, so the check bites
+    assert window_fees            # a July window moved this club's cash, so the check bites

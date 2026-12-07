@@ -40,8 +40,23 @@ def run(seed: int, seasons: int, start: int, data: Path) -> dict:
     promoted_last: set[str] = set()
     for _ in range(seasons):
         tier_at_start = {cid: c.tier for cid, c in world.clubs.items()}
+        league_ids = {c for lg in world.leagues for c in lg.club_ids}
+        contracted = {pid: p.club_id for pid, p in world.players.items()
+                      if p.home_grown and p.club_id in league_ids}
         ledger: list = []
         res = run_season(world, ledger, rng)
+        # The window ran at the end of run_season: who moved, and how wages are spread.
+        league_ids = {c for lg in world.leagues for c in lg.club_ids}
+        stayed = [(pid, cid) for pid, cid in contracted.items()
+                  if pid in world.players and world.players[pid].club_id in league_ids]
+        m["club_change"].append(sum(world.players[pid].club_id != cid for pid, cid in stayed)
+                                / max(len(stayed), 1))
+        bills = defaultdict(list)
+        for p in world.players.values():
+            if p.club_id in league_ids:
+                bills[p.club_id].append(p.wage_cents)
+        m["top_wage_share"].append(float(np.percentile([max(w) / sum(w) for w in bills.values()], 95)))
+        m["market_rounds"].append(world.last_window.get("rounds", 0))
         for f in res.fixtures:
             goals += f.home_goals + f.away_goals
             home += f.home_goals > f.away_goals
@@ -75,7 +90,8 @@ def run(seed: int, seasons: int, start: int, data: Path) -> dict:
     decades = [len(set(champions[i:i + 10])) for i in range(0, len(champions) - 9, 10)]
     return {
         "goals_per_match": goals / games, "home_win": home / games, "draws": draw / games,
-        **{k: float(np.mean(v)) for k, v in m.items()},
+        **{k: float(np.mean(v)) for k, v in m.items() if k != "market_rounds"},
+        "market_rounds": float(max(m["market_rounds"])),
         "champions_per_decade": float(np.mean(decades)) if decades else float("nan"),
         "straight_back": float(np.mean(prom_next)) if prom_next else float("nan"),
         "playoff_t1": float(np.mean(playoff_t1)),
@@ -100,13 +116,15 @@ def main() -> int:
     print(f"### Calibration: seeds {seeds}, {a.seasons} seasons each from {a.start}\n")
     print("| Check | Target | Result | |\n|---|---|---|---|")
     misses = 0
-    pct = {"home_win", "draws", "t2_spend", "straight_back", "playoff_t1", "top_metro_titles"}
+    pct = {"home_win", "draws", "t2_spend", "straight_back", "playoff_t1", "top_metro_titles",
+           "top_wage_share", "club_change"}
     pooled = sum((r["_metro_titles"] for r in runs), Counter())
     top_metro, top_n = pooled.most_common(1)[0]
     for r in runs:   # structural bias: one metro's share of all titles across every world run
         r["top_metro_titles"] = top_n / sum(pooled.values())
     for key, t in targets.items():
-        v = float(np.nanmean([r[key] for r in runs]))
+        vals = [r[key] for r in runs]
+        v = float(np.nanmax(vals) if key == "market_rounds" else np.nanmean(vals))
         fmt = (lambda x: f"{x:.0%}") if key in pct else (lambda x: f"{x:.2f}")
         lo, hi = t.get("lo"), t.get("hi")
         ok = (lo is None or v >= lo) and (hi is None or v <= hi)

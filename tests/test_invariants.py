@@ -265,8 +265,13 @@ def test_invariant_11(windows):
 
 
 def test_invariant_12(windows):
-    """Wage bills match budgets: after each window, wage bill = squad budget unless minimum wages force it above."""
-    for world in windows:
+    """Wage bills fit budgets. Phase A settled every wage bill to exactly the squad budget; BM.3
+    removed that step (wages are locked, unspent budget stays as cash), so this now checks
+    the BM rule: every wage at least the tier minimum, and no club's bill above its budget
+    unless the floor squad or wages carried over from earlier contracts put it there
+    (invariant 17 in test_invariants_b.py checks the carried-over part window by window)."""
+    for i, world in enumerate(windows):
+        before = windows[i - 1] if i % 5 else None          # 5 snapshots per seed
         for lg in world.leagues:
             floor = world.config["transfers"]["min_wage_usd"][lg.tier - 1] * 100
             for cid in lg.club_ids:
@@ -274,43 +279,51 @@ def test_invariant_12(windows):
                 bill = sum(p.wage_cents for p in squad)
                 budget = squad_budget_cents(world.clubs[cid], world)
                 assert all(type(p.wage_cents) is int and p.wage_cents >= floor for p in squad)
-                assert bill == max(budget, floor * len(squad))
+                if before is None:          # wages from the off-screen history: no window to check
+                    continue
+                carried = sum(p.wage_cents for p in squad if p.player_id in before.players
+                              and before.players[p.player_id].club_id == cid
+                              and before.players[p.player_id].contract_end == p.contract_end)
+                new = len(squad) - sum(1 for p in squad if p.player_id in before.players
+                                       and before.players[p.player_id].club_id == cid
+                                       and before.players[p.player_id].contract_end == p.contract_end)
+                assert bill <= max(budget, floor * len(squad), carried + floor * new), cid
 
 
 @pytest.fixture(scope="module")
 def transfer_seasons(data_dir):
-    """Two seasons on the daily clock for two seeds, recording each window's domestic
-    purchases: (world after rollover, that window's TRANSFER entries, purchases)."""
-    from pyramid import players
-    real = players.domestic_transfers
+    """Two seasons on the daily clock for two seeds: (club of every player before the window,
+    world after rollover, that window's TRANSFER entries)."""
     out = []
-    with pytest.MonkeyPatch.context() as mp:
-        bought = []
-        mp.setattr(players, "domestic_transfers",
-                   lambda w, l, r: bought.append(real(w, l, r)) or bought[-1])
-        for seed in (5, 6):
-            rng = np.random.default_rng(seed)
-            world = load_world(data_dir, 2030, rng)
-            for _ in range(2):
-                bought.clear()
-                ledger = []
-                run_season(world, ledger, rng)
-                window = date(world.season_year, 7, 1)
-                entries = [e for e in ledger if e.cat == Cat.TRANSFER and e.day == window]
-                out.append((copy.deepcopy(world), entries, list(bought[0])))
+    for seed in (5, 6):
+        rng = np.random.default_rng(seed)
+        world = load_world(data_dir, 2030, rng)
+        for _ in range(2):
+            before = {pid: (p.club_id, p.contract_end) for pid, p in world.players.items()}
+            ledger = []
+            run_season(world, ledger, rng)
+            window = date(world.season_year, 7, 1)
+            entries = [e for e in ledger if e.cat == Cat.TRANSFER and e.day == window]
+            out.append((before, copy.deepcopy(world), entries))
     return out
 
 
 def test_invariant_13(transfer_seasons):
-    """Domestic fees net to zero: fees paid = fees received each window; bought players sit at their buyer."""
-    for world, entries, moves in transfer_seasons:
-        assert moves
-        domestic = [e for e in entries if "bought from" in e.memo or "sold to" in e.memo]
+    """Domestic fees net to zero: fees paid = fees received each window, and no player moves
+    straight from one club to another without a fee. BM.3 removed Phase A's step 4b, so until
+    BM.4 brings domestic sales back both sides are zero and no contracted player changes club;
+    the only window fees are abroad sales, paid in from outside."""
+    for before, world, entries in transfer_seasons:
+        domestic = [e for e in entries if "sold abroad" not in e.memo]
         paid = -sum(e.cents for e in domestic if e.cents < 0)
         received = sum(e.cents for e in domestic if e.cents > 0)
-        assert paid == received > 0
-        assert len(domestic) == 2 * len(moves)
-        for pid, seller, buyer in moves:
-            assert seller != buyer
-            assert world.players[pid].club_id == buyer
-            assert world.players[pid].contract_end >= world.season_year
+        assert paid == received
+        assert all(e.cents > 0 for e in entries if "sold abroad" in e.memo)
+        pool = set(world.tier4_pool)                        # relegated to the pool: squad released
+        for pid, p in world.players.items():
+            if pid in before and before[pid][0] is not None and p.club_id is not None:
+                old_club, old_end = before[pid]
+                if old_end >= world.season_year and old_club not in pool:
+                    assert p.club_id == old_club, pid       # still under his old contract
+
+
