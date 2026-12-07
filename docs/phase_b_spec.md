@@ -56,7 +56,7 @@ def load_game(path: Path, save_id: int) -> Game: ...
 - **step_day.** `step_day(game) -> SeasonResult | None` runs one day and moves `game.day` on. It returns the finished season's result on the last day, after the rollover, and `None` otherwise.
 - **Starting a season.** The last day runs the rollover and leaves a `SeasonState` for the new year that is not yet started. The first `step_day` of a season builds the schedule, the gate table and the media deposit before July 1's events, so the rng sequence is exactly Phase A's and `run_season` stays a thin loop.
 - **SeasonState.** Holds the fixtures left by date, the gate table, the `SeasonResult` being filled (tables, playoffs, movement, fixtures played), where the season's entries start in the ledger, and its last, playoff and settlement days.
-- **Invariant 14.** `tests/data/phase_a_hashes.json` holds the Phase A hashes for seeds 1, 2 and 3 over five seasons from 2030, recorded before the clock moved. `tests/make_golden_hashes.py` rewrites it, only after a deliberate, documented change to default-decision seasons.
+- **Invariant 14.** `tests/data/phase_a_hashes.json` holds the Phase A hashes for seeds 1, 2 and 3 over five seasons from 2030, recorded before the clock moved. `tests/make_golden_hashes.py` rewrites it, only after a deliberate, documented change to default-decision seasons. Rewritten once so far: the grassroots fund timing fix (phase_a_spec, Module 7 settlement).
 
 ### Decision points
 

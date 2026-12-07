@@ -383,10 +383,11 @@ def _split(total: int, weights: list[float]) -> list[int]:
     return parts
 
 
-def settle_media(world: World, ledger: list[Entry], tables: dict) -> None:
+def settle_media(world: World, ledger: list[Entry], tables: dict, season_pool: list[str]) -> None:
     """June 1: parachutes, Tier 1 broadcast (equal) and merit (20 shares for 1st down to 1),
-    and the grassroots fund to the Tier 4 pool. Parachutes are funded from the merit pot,
-    which takes whatever is left in the league account, so the pool pays out exactly."""
+    and the grassroots fund to season_pool, the clubs that spent the season in the Tier 4
+    pool (taken before move_clubs). Parachutes are funded from the merit pot, which takes
+    whatever is left in the league account, so the pool pays out exactly."""
     media = world.config["media"]
     day = _season_date(world.config["calendar"]["settlement_day"], world.season_year,
                        world.config["calendar"]["season_start"])
@@ -426,7 +427,7 @@ def settle_media(world: World, ledger: list[Entry], tables: dict) -> None:
     n = len(t1)
     for cid, cents in zip(t1, _split(merit, [float(n - i) for i in range(n)])):
         pay(cid, Cat.MERIT, cents, "merit")
-    pool = sorted(world.tier4_pool)
+    pool = sorted(season_pool)
     for cid, cents in zip(pool, _split(grassroots, [1.0] * len(pool))):
         pay(cid, Cat.GRASSROOTS, cents, "grassroots fund")
 

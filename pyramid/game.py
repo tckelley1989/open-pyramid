@@ -224,8 +224,9 @@ def step_day(game: Game) -> SeasonResult | None:
         result.playoffs["title"] = title_playoff(result.tables[_top_key(world)], world, rng)
         result.playoffs["promotion"] = promotion_playoffs(world, result.tables, rng)
     if day == st.settle_on:
+        season_pool = list(world.tier4_pool)          # the grassroots fund's clubs
         result.movement = move_clubs(world, result.tables, result.playoffs["promotion"], rng)
-        settle_media(world, ledger, result.tables)
+        settle_media(world, ledger, result.tables, season_pool)
 
     game.day = day + timedelta(1)
     if day != st.last_day:
