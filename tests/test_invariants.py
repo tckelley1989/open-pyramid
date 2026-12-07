@@ -8,6 +8,7 @@ from collections import Counter
 import numpy as np
 import pytest
 
+from pyramid.ratings import rate_clubs
 from pyramid.schedule import build_schedule
 from pyramid.world import load_world
 
@@ -82,9 +83,18 @@ def test_invariant_08():
     pytest.fail("Invariant 8 not implemented yet (module: season).")
 
 
-def test_invariant_09():
+def test_invariant_09(data_dir):
     """Ratings stay in range: every rating between floor and cap (5 and 15)."""
-    pytest.fail("Invariant 9 not implemented yet (module: ratings).")
+    for seed in range(10):
+        world = load_world(data_dir, 2030, np.random.default_rng(seed))
+        # Exaggerate owner spending so some clubs would fall outside the range unclamped.
+        for i, club in enumerate(world.clubs.values()):
+            club.spend_mult *= (0.01, 1.0, 100.0)[i % 3]
+        rate_clubs(world)
+        cfg = world.config["ratings"]
+        ratings = [c.rating for c in world.clubs.values()]
+        assert all(cfg["floor"] <= r <= cfg["cap"] for r in ratings)
+        assert min(ratings) == cfg["floor"] and max(ratings) == cfg["cap"]
 
 
 def test_invariant_10():
