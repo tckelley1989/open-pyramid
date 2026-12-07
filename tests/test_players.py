@@ -330,3 +330,16 @@ def test_promoted_club_keeps_squad(world):
     before = {p.player_id for p in squad_of(t2.club_id, world)}
     t2.tier = 1   # budget recomputed in the new tier, squad untouched until the window
     assert {p.player_id for p in squad_of(t2.club_id, world)} == before
+
+
+def test_edge_is_persistent_and_bounded(world):
+    """Edges are redrawn each window with the configured persistence; spread near sd."""
+    import numpy as np
+    from pyramid.players import update_edges
+    cfg = world.config["edge"]
+    before = {c: world.clubs[c].edge for c in sorted(world.clubs)}
+    update_edges(world, np.random.default_rng(5))
+    after = {c: world.clubs[c].edge for c in sorted(world.clubs)}
+    b, a = np.array(list(before.values())), np.array(list(after.values()))
+    assert np.corrcoef(b, a)[0, 1] > cfg["persistence"] - 0.25
+    assert 0.6 * cfg["sd"] < a.std() < 1.4 * cfg["sd"]

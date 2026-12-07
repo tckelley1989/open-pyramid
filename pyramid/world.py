@@ -97,6 +97,7 @@ class Club:
     attack: float = 0.0      # team rating in ability units, set by module 4
     defense: float = 0.0
     morale: float = 0.0      # travel morale, -1 to +1
+    edge: float = 0.0        # operations and chemistry, ability points; module 4 redraws it
 
 
 @dataclass
@@ -389,11 +390,24 @@ def annual_base_costs_cents(club: Club, world: World) -> int:
     return round(squad + sum(ref * scale for ref in fixed_refs))
 
 
+def expected_revenue_cents(club: Club, world: World) -> int:
+    """This season's expected revenue: base attendance and media, with ticket yield,
+    commercial and other income moved by the club's standing (module 6 ranges)."""
+    from pyramid.finance import (  # finance imports this module
+        annual_commercial_cents, annual_other_cents, ticket_yield_cents)
+    t = world.tiers[club.tier]
+    bv = base_values(club, world)
+    matchday = bv.attendance * t.league_home_games * (ticket_yield_cents(club, world)
+                                                      + t.per_cap_cents)
+    return (matchday + annual_commercial_cents(club, world) + annual_other_cents(club, world)
+            + bv.media_cents)
+
+
 def squad_budget_cents(club: Club, world: World) -> int:
-    """Base revenue x (tier squad share + ambition x tier overspend share)."""
+    """Expected revenue x (tier squad share + ambition x tier overspend share)."""
     t = world.tiers[club.tier]
     overspend = world.config["owners"]["overspend_share"][club.tier - 1]
-    revenue = base_values(club, world).revenue_cents
+    revenue = expected_revenue_cents(club, world)
     return round(revenue * (t.squad_pct + club.ambition * overspend))
 
 

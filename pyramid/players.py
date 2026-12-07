@@ -271,6 +271,127 @@ def foreign_drain(world: World, ledger: list[Entry], rng: Generator) -> list[str
     return gone
 
 
+# --- domestic transfers (step 4b) -----------------------------------------------------------
+
+def domestic_transfers(world: World, ledger: list[Entry], rng: Generator) -> list[tuple[str, str, str]]:
+    """Step 4b: richer clubs buy contracted players from clubs with smaller squad budgets.
+
+    Clubs act in rounds by squad budget (highest first, ties by club_id), one purchase per
+    club per round, up to max_buys_per_window each. A club buys the eligible player with the
+    largest edge (perceived ability - its weakest starter there, 0 for an empty starting
+    place). A player moves at most once per window. Returns (player, seller, buyer).
+    """
+    tcfg, pcfg = world.config["transfers"], world.config["players"]
+    formation, template = pcfg["formation"], pcfg["squad_template"]
+    club_ids = _league_club_ids(world)
+    in_window = set(club_ids)
+    clubs = {cid: world.clubs[cid] for cid in club_ids}
+    budgets = {cid: squad_budget_cents(clubs[cid], world) for cid in club_ids}
+    min_wage = {cid: _min_wage_cents(clubs[cid].tier, world) for cid in club_ids}
+    slots = {cid: tcfg["import_slots"][clubs[cid].tier - 1] for cid in club_ids}
+    day = _window_day(world)
+
+    squads: dict[str, list[Player]] = {cid: [] for cid in club_ids}
+    for pid in sorted(world.players):
+        p = world.players[pid]
+        if p.club_id in in_window:
+            squads[p.club_id].append(p)
+
+    def ask(p: Player, cid: str) -> int:
+        return asking_wage_cents(p, clubs[cid], world)
+
+    committed = {cid: sum(ask(p, cid) for p in squads[cid]) for cid in club_ids}
+    imports = {cid: sum(not p.home_grown for p in squads[cid]) for cid in club_ids}
+    fees = {cid: 0 for cid in club_ids}
+    buys = {cid: 0 for cid in club_ids}
+
+    # Targets: players under contract at window clubs, in player_id order.
+    targets = [p for cid in club_ids for p in squads[cid]]
+    targets.sort(key=lambda p: p.player_id)
+    index = {p.player_id: j for j, p in enumerate(targets)}
+    pos_index = {pos: i for i, pos in enumerate(POSITIONS)}
+    t_pos = np.array([pos_index[p.position] for p in targets], dtype=int)
+    t_home = np.array([p.home_grown for p in targets], dtype=bool)
+    t_wage = np.array([p.wage_cents for p in targets], dtype=float)
+    t_ab = np.array([p.ability for p in targets], dtype=float)
+    t_seller_budget = np.array([budgets[p.club_id] for p in targets], dtype=float)
+    t_seller_tier = np.array([clubs[p.club_id].tier for p in targets], dtype=int)
+    active = np.ones(len(targets), dtype=bool)
+    tiers = sorted({c.tier for c in clubs.values()})
+    t_ask = {tier: np.array([asking_wage_cents(p, next(c for c in clubs.values() if c.tier == tier),
+                                               world) for p in targets], dtype=float)
+             for tier in tiers}
+    perceived = {cid: t_ab + rng.normal(0, tcfg["scout_sd"], size=len(targets))
+                 for cid in club_ids}
+
+    def try_buy(cid: str) -> tuple[str, str, str] | None:
+        club, budget = clubs[cid], budgets[cid]
+        weakest = np.zeros(len(POSITIONS))
+        release: list[Player | None] = []
+        open_total = sum(template.values()) - len(squads[cid])
+        for i, pos in enumerate(POSITIONS):
+            at_pos = sorted((p for p in squads[cid] if p.position == pos),
+                            key=lambda p: (p.ability, p.player_id))
+            starters = sorted((p.ability for p in at_pos), reverse=True)[:formation[pos]]
+            weakest[i] = starters[-1] if len(starters) == formation[pos] else 0
+            release.append(at_pos[0] if len(at_pos) >= template[pos] else None)
+        rel_ask = np.array([ask(r, cid) if r else 0 for r in release], dtype=float)
+        rel_import = np.array([bool(r) and not r.home_grown for r in release], dtype=int)
+        open_after = np.array([open_total - (r is None) for r in release], dtype=float)
+
+        a = t_ask[club.tier]
+        fee = np.rint(tcfg["transfer_fee_multiple"] * a)
+        edge = perceived[cid] - weakest[t_pos]
+        imports_after = imports[cid] + (~t_home) - rel_import[t_pos]
+        ok = (active
+              & (t_seller_budget < budget)
+              & (edge >= tcfg["transfer_min_edge"])
+              & (a <= tcfg["max_wage_share"] * budget)
+              & (committed[cid] + a - rel_ask[t_pos] + min_wage[cid] * open_after[t_pos] <= budget)
+              & (fees[cid] + fee <= tcfg["transfer_budget_share"] * budget)
+              & ((club.tier <= t_seller_tier) | (a >= t_wage))
+              & (t_home | (imports_after <= slots[cid])))
+        if not ok.any():
+            return None
+        j = int(np.argmax(np.where(ok, edge, -np.inf)))
+        p, seller = targets[j], targets[j].club_id
+        cents = int(fee[j])
+        post(world, ledger, cid, day, Cat.TRANSFER, -cents, f"{p.player_id} bought from {seller}")
+        post(world, ledger, seller, day, Cat.TRANSFER, cents, f"{p.player_id} sold to {cid}")
+        squads[seller].remove(p)
+        committed[seller] -= ask(p, seller)
+        imports[seller] -= not p.home_grown
+        r = release[t_pos[j]]
+        if r is not None:
+            squads[cid].remove(r)
+            committed[cid] -= ask(r, cid)
+            imports[cid] -= not r.home_grown
+            r.club_id, r.wage_cents = None, 0
+            active[index[r.player_id]] = False
+        _sign(p, club, world, rng)
+        squads[cid].append(p)
+        committed[cid] += ask(p, cid)
+        imports[cid] += not p.home_grown
+        fees[cid] += cents
+        buys[cid] += 1
+        active[j] = False
+        return (p.player_id, seller, cid)
+
+    order = sorted(club_ids, key=lambda c: (-budgets[c], c))
+    moves: list[tuple[str, str, str]] = []
+    while True:
+        bought = False
+        for cid in order:
+            if buys[cid] >= tcfg["max_buys_per_window"]:
+                continue
+            move = try_buy(cid)
+            if move:
+                moves.append(move)
+                bought = True
+        if not bought or all(buys[c] >= tcfg["max_buys_per_window"] for c in order):
+            return moves
+
+
 # --- the market (steps 5 to 8) ------------------------------------------------------------
 
 def _import_ability(afford: float, min_wage: int, world: World) -> int | None:
@@ -478,13 +599,26 @@ def opening_market(world: World, rng: Generator) -> None:
     _market(world, rng)
 
 
+def update_edges(world: World, rng: Generator) -> None:
+    """Redraw every club's edge: persistence x last edge + a shock with the stationary sd."""
+    cfg = world.config["edge"]
+    rho, sd = cfg["persistence"], cfg["sd"]
+    shock_sd = sd * (1 - rho * rho) ** 0.5
+    for cid in sorted(world.clubs):
+        club = world.clubs[cid]
+        club.edge = rho * club.edge + float(rng.normal(0.0, shock_sd))
+
+
 def transfer_window(world: World, ledger: list[Entry], rng: Generator) -> None:
-    """The July 1 window: develop, intake, expiry, drain, market rounds, imports, fill, wages settle."""
+    """The July 1 window: develop, intake, expiry, drain, domestic transfers, market rounds,
+    imports, fill, wages settle."""
     develop(world.players, rng, world.config["players"])
     youth_intake(world, rng)
     _expire_contracts(world)
     foreign_drain(world, ledger, rng)
+    domestic_transfers(world, ledger, rng)
     _market(world, rng)
+    update_edges(world, rng)
     rate_clubs(world)
 
 

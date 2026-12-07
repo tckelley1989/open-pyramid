@@ -5,6 +5,7 @@ replace the matching placeholder with a real test (here or in tests/test_<module
 """
 import copy
 from collections import Counter
+from datetime import date
 
 import numpy as np
 import pytest
@@ -276,6 +277,40 @@ def test_invariant_12(windows):
                 assert bill == max(budget, floor * len(squad))
 
 
-def test_invariant_13():
+@pytest.fixture(scope="module")
+def transfer_seasons(data_dir):
+    """Two seasons on the daily clock for two seeds, recording each window's domestic
+    purchases: (world after rollover, that window's TRANSFER entries, purchases)."""
+    from pyramid import players
+    real = players.domestic_transfers
+    out = []
+    with pytest.MonkeyPatch.context() as mp:
+        bought = []
+        mp.setattr(players, "domestic_transfers",
+                   lambda w, l, r: bought.append(real(w, l, r)) or bought[-1])
+        for seed in (5, 6):
+            rng = np.random.default_rng(seed)
+            world = load_world(data_dir, 2030, rng)
+            for _ in range(2):
+                bought.clear()
+                ledger = []
+                run_season(world, ledger, rng)
+                window = date(world.season_year, 7, 1)
+                entries = [e for e in ledger if e.cat == Cat.TRANSFER and e.day == window]
+                out.append((copy.deepcopy(world), entries, list(bought[0])))
+    return out
+
+
+def test_invariant_13(transfer_seasons):
     """Domestic fees net to zero: fees paid = fees received each window; bought players sit at their buyer."""
-    pytest.fail("Invariant 13 not implemented yet (module: players, domestic_transfers).")
+    for world, entries, moves in transfer_seasons:
+        assert moves
+        domestic = [e for e in entries if "bought from" in e.memo or "sold to" in e.memo]
+        paid = -sum(e.cents for e in domestic if e.cents < 0)
+        received = sum(e.cents for e in domestic if e.cents > 0)
+        assert paid == received > 0
+        assert len(domestic) == 2 * len(moves)
+        for pid, seller, buyer in moves:
+            assert seller != buyer
+            assert world.players[pid].club_id == buyer
+            assert world.players[pid].contract_end >= world.season_year

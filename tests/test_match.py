@@ -41,6 +41,7 @@ def two_clubs(world, same_place=True):
     a, b = world.clubs[ids[0]], world.clubs[ids[1]]
     if same_place:
         b.lat, b.lon = a.lat, a.lon
+    a.edge = b.edge = 0.0   # tests that need an edge set one
     return a, b
 
 
@@ -107,14 +108,15 @@ def test_spec_worked_examples(world):
     a, b = two_clubs(world)
     a.attack = a.defense = b.attack = b.defense = 110.0
     a.morale = b.morale = 0.0
+    a.edge = b.edge = 0.0
     lh, la = expected_goals(a, b, world.config)
-    assert lh == pytest.approx(math.exp(0.46)) and la == pytest.approx(math.exp(0.20))
-    assert lh + la == pytest.approx(2.8, abs=0.05)
+    assert lh == pytest.approx(math.exp(0.44)) and la == pytest.approx(math.exp(0.18))
+    assert lh + la == pytest.approx(2.75, abs=0.05)
     a.attack = a.defense = 125.0
     b.attack = b.defense = 100.0
     lh, la = expected_goals(a, b, world.config)
-    assert lh == pytest.approx(math.exp(0.71)) and lh == pytest.approx(2.03, abs=0.01)
-    assert la == pytest.approx(math.exp(-0.05)) and la == pytest.approx(0.95, abs=0.01)
+    assert lh == pytest.approx(math.exp(0.89)) and lh == pytest.approx(2.44, abs=0.01)
+    assert la == pytest.approx(math.exp(-0.27)) and la == pytest.approx(0.76, abs=0.01)
 
 
 def test_morale_and_penalty_shift_ratings(world):
@@ -129,8 +131,8 @@ def test_morale_and_penalty_shift_ratings(world):
     assert lh / base_h == pytest.approx(math.exp(-k * w * 0.5))
     b.morale = 0.0
     lh, la = expected_goals(a, b, world.config, away_penalty=3.0)
-    assert la / base_a == pytest.approx(math.exp(-0.03))
-    assert lh / base_h == pytest.approx(math.exp(0.03))
+    assert la / base_a == pytest.approx(math.exp(-k * 3.0))
+    assert lh / base_h == pytest.approx(math.exp(k * 3.0))
 
 
 # --- play_match ------------------------------------------------------------------------------------
@@ -221,3 +223,16 @@ def test_offset_removes_attack_defense_gap(world):
     m = world.config["match"]
     lh, _ = expected_goals(a, b, world.config, offset=a.attack - b.defense)
     assert lh == pytest.approx(np.exp(m["mu"] + m["home"]))
+
+
+def test_edge_adds_to_both_ratings(world):
+    a, b = two_clubs(world)
+    a.attack = a.defense = b.attack = b.defense = 100.0
+    a.morale = b.morale = 0.0
+    a.edge = b.edge = 0.0
+    k = world.config["match"]["k"]
+    base_h, base_a = expected_goals(a, b, world.config)
+    a.edge = 5.0
+    lh, la = expected_goals(a, b, world.config)
+    assert lh / base_h == pytest.approx(math.exp(k * 5.0))
+    assert la / base_a == pytest.approx(math.exp(-k * 5.0))

@@ -31,8 +31,9 @@ def away_penalty(home: Club, away: Club, world: World) -> float:
 
 
 def match_ratings(club: Club, cfg: dict, penalty: float = 0.0) -> tuple[float, float]:
-    """(attack, defense) for one match: season ratings, minus travel penalty, plus morale."""
-    bonus = cfg["morale"]["ability_weight"] * club.morale - penalty
+    """(attack, defense) for one match: season ratings, minus travel penalty, plus morale
+    and the club's edge."""
+    bonus = cfg["morale"]["ability_weight"] * club.morale + club.edge - penalty
     return club.attack + bonus, club.defense + bonus
 
 
