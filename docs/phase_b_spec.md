@@ -320,6 +320,12 @@ confidence_step = 0.05
 objective_met = 0.15
 objective_missed = -0.25
 fire_threshold = 0.3
+
+[owner_sales]
+sale_prob_empty = 0.25
+sale_prob_frustrated = 0.15
+sale_prob_base = 0.03
+frustrated_misses = 2
 ```
 
 Removed: `[owners] ambition_beta`, `overspend_share`; `tiers.csv squad_pct` (the budget no longer takes a share of revenue). `[transfers]` keeps the world wage, fees, import slots and caps; `drain_min_ability` and `home_preference` remain only inside the reference wage and the abroad offer.
@@ -348,6 +354,7 @@ The Phase A targets stay, with two changed and five added:
 | Players changing club each window, share of domestic players | 20% to 35% | new: was 40 to 90% churn in playtests |
 | Coaches fired per season, share of clubs | 15% to 30% | new: roughly English Football League and MLS rates |
 | Clubs whose owner takes a dividend, per season | 15% to 35% | new |
+| Clubs changing owner, per season | 5% to 10% | new (Ruling 5) |
 | Ambition-0-style strippers out-earn Auto | not a target here | B1's fan base must close it; bots report it each run |
 
 ### BM decisions
@@ -368,7 +375,7 @@ Club screen: owner type, wealth and confidence; coach and his quality band; each
 | BM.2 | Players: home metro, preferences, names |
 | BM.3 | The market: offers, choice, rounds, fill, locked wages; the abroad offer replaces the drain; invariants 17, 18, 21 |
 | BM.4 | Keeping, selling and releasing; invariant 19 |
-| BM.5 | Owner goals, fan expectation, the head coach, confidence and firing; the season objective and fire-coach decisions |
+| BM.5 | Owner goals, fan expectation, the head coach, confidence and firing; the season objective and fire-coach decisions; simple club sales (Ruling 5) |
 | BM.6 | Interface (Club and Window screens), playtest CLI, regenerated hashes, full recalibration, a bots run and a playtest round |
 
 ### BM implementation decisions
@@ -410,6 +417,13 @@ Club screen: owner type, wealth and confidence; coach and his quality band; each
    - Example: a $2B owner typically commits about $100M and spends at most $20M a season; a $5.8B owner commits about $290M and spends at most $58M a season.
    - **Objective** until BM.5 makes it explicit: a billionaire in Tier 2 or 3 chases promotion, in Tier 1 the title.
    - Other owner types are unchanged. Your own figure is your choice; the forecast shows the target budget for each objective.
+
+5. **Simple club sales in BM** (from the BM.1b review). War chests run dry within about ten seasons (by season 11, 1.7 of about 13 billionaires have any left), so without turnover the long run is revenue-only. From BM.5:
+   - **When.** Each June at the rollover, before owner figures are set, every AI-owned club may be sold, drawn in club_id order: probability `sale_prob_empty` if its owner is a billionaire with an empty chest, `sale_prob_frustrated` if the owner's objective has been missed `frustrated_misses` seasons running, else `sale_prob_base`.
+   - **Buyer.** A new owner drawn exactly like a world-creation owner for the club's current tier: type by the tier's shares, fresh wealth, patience and, for a billionaire, a fresh chest. Owner confidence resets to `start_confidence`.
+   - **Money.** The club keeps its cash; no sale price moves in BM (the seller's price, bidding, debt and your own sale wait for B4). The ledger is untouched; the change is logged as an event.
+   - **Your club** is never sold.
+   - **Target.** About 5 to 10% of clubs change owner each season.
 
 ## B1 to B4 in outline
 
