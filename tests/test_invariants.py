@@ -12,6 +12,7 @@ import pytest
 from pyramid.finance import LEAGUE, Cat
 from pyramid.players import squad_budget_cents, squad_of, transfer_window
 from pyramid.schedule import build_schedule
+from pyramid.sim import result_hash, run_season
 from pyramid.world import load_world, validate_world
 from season_helper import full_season, mini_season
 
@@ -119,6 +120,17 @@ def full_seasons(data_dir):
     return out
 
 
+def test_invariant_01_full_season(full_seasons):
+    """Ledger matches cash over a full season on the daily clock, rollover window included."""
+    for result, world in full_seasons:
+        sums = Counter()
+        for e in result["ledger"]:
+            sums[e.account] += e.cents
+        for cid, club in world.clubs.items():
+            assert club.cash_cents - result["start_cash"][cid] == sums[cid], cid
+        assert world.league_cash_cents - result["start_league"] == sums[LEAGUE]
+
+
 def test_invariant_02_full_settlement(full_seasons):
     """After settlement the league account is empty: the pool paid out exactly."""
     for result, world in full_seasons:
@@ -219,9 +231,19 @@ def test_invariant_09(windows):
                 assert lo <= club.attack <= hi and lo <= club.defense <= hi
 
 
-def test_invariant_10():
+def _hashes(data_dir, seed, seasons):
+    rng = np.random.default_rng(seed)
+    world = load_world(data_dir, 2030, rng)
+    ledger = []
+    return [result_hash(run_season(world, ledger, rng)) for _ in range(seasons)]
+
+
+def test_invariant_10(data_dir):
     """Same seed, same world: two runs with one seed produce identical result hashes."""
-    pytest.fail("Invariant 10 not implemented yet (module: sim).")
+    first = _hashes(data_dir, 7, 2)
+    assert first == _hashes(data_dir, 7, 2)
+    assert len(set(first)) == 2
+    assert _hashes(data_dir, 8, 1)[0] != first[0]
 
 
 def test_invariant_11(windows):

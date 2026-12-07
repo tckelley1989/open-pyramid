@@ -1,6 +1,7 @@
-"""A stand-in for sim.py (step 8): every finance tick for one season, in date order.
+"""Season runners for the invariant tests.
 
-Form and table position come from results so far (points only; module 7 builds real tables).
+`mini_season` runs only the finance ticks (no tables or settlement); `full_season` wraps
+sim.run_season.
 """
 from collections import defaultdict
 from datetime import date, timedelta
@@ -63,31 +64,20 @@ def mini_season(world, rng, window=False, played=None):
 
 
 def full_season(world, rng):
-    """One season end to end, as sim.py will run it: ticks, tables, playoffs, movement,
-    settlement, rollover. Returns a dict of what happened."""
-    from pyramid.season import (
-        move_clubs,
-        promotion_playoffs,
-        roll_over,
-        settle_media,
-        standings,
-        title_playoff,
-    )
-    played = []
+    """One season end to end on the real daily clock (sim.run_season). Returns a dict of
+    what happened."""
+    from pyramid.sim import run_season
+    ledger = []
     start_cash = {cid: c.cash_cents for cid, c in world.clubs.items()}
     start_league = world.league_cash_cents
-    ledger = mini_season(world, rng, played=played)
-    tables = {(lg.tier, lg.division): standings(played, lg, rng) for lg in world.leagues}
-    title = title_playoff(tables[(1, "National")], world, rng)
-    promo = promotion_playoffs(world, tables, rng)
-    movement = move_clubs(world, tables, promo, rng)
-    settle_media(world, ledger, tables)
+    res = run_season(world, ledger, rng)
+    # Movement and settlement leave leagues and league cash as rollover finds them.
     after_settlement = {
         "league_cash": world.league_cash_cents,
         "leagues": [(lg.tier, lg.division, list(lg.club_ids)) for lg in world.leagues],
         "pool": list(world.tier4_pool),
     }
-    roll_over(world, ledger, rng)
-    return {"ledger": ledger, "played": played, "tables": tables, "title": title,
-            "promo": promo, "movement": movement, "start_cash": start_cash,
-            "start_league": start_league, "after_settlement": after_settlement}
+    return {"ledger": ledger, "played": res.fixtures, "tables": res.tables,
+            "title": res.playoffs["title"], "promo": res.playoffs["promotion"],
+            "movement": res.movement, "start_cash": start_cash, "start_league": start_league,
+            "after_settlement": after_settlement, "result": res}

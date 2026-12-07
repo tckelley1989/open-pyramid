@@ -186,3 +186,7 @@ t2_conference_final = "05-18"
 t2_final = "05-22"
 promotion_leg1 = "05-25"         # Tier 2 playoff winner at home
 promotion_leg2 = "05-29"         # Tier 1's 18th at home
+
+[report]
+lower_league_top = 3             # clubs shown from each Tier 2 and Tier 3 table
+profit_clubs = 5                 # most and least profitable clubs shown each season

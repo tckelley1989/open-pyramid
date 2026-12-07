@@ -445,6 +445,12 @@ It also writes `out/standings.csv`, `out/fixtures.csv` and `out/ledger_summary.c
 
 **Speed target.** Ten seasons in under 30 seconds on a laptop. Phase A plays about 2,000 matches and 40,000 ledger entries a season, well within that.
 
+**Implementation decisions (step 8).**
+- **The loop.** `run_season` builds the season's schedule, deposits the media pool on July 1, then runs each day in order: monthly income (1st), weekly costs (Monday), the day's league matches in fixture-id order (play, home gate, away trip), owner cover. On the first `[playoffs]` date it builds the final tables with `standings` and plays both playoffs; playoff matches post no gate, travel or morale. On June 1 (after that day's monthly income) it runs `move_clubs` then `settle_media`. After June 30 it calls `roll_over`. One generator drives world creation and every season.
+- **Gate inputs.** Before each home match the gate uses the league position by points, goal difference, goals and then club id (no draw, so it never consumes the rng), and form against this season's tier average points per game to date. Same-day results count from the next day.
+- **SeasonResult.** Holds the tables, both playoff results (`"title"`, `"promotion"`), movement and the league fixtures played, plus the end state after rollover: every club's cash, league cash, the count and sum of the season's ledger entries and a digest of every player's club, ability, potential, wage and contract. `result_hash` is a SHA-256 of all of it, for invariant 10.
+- **Reports.** Revenue counts positive matchday, media, merit, broadcast, parachute, grassroots, commercial, other and transfer entries; profit is every entry but owner equity. A ledger entry belongs to the season its date falls in, and a club to the tier of the table it played in that season (else Tier 4). `[report]` sets how many lower-league clubs and profit rows to show. `standings.csv` adds each mover's new tier and division; `fixtures.csv` includes playoff matches with a competition column; `ledger_summary.csv` sums by season, account and category; `world.sqlite` holds meta, clubs, leagues and players at the end of the run.
+
 ## Tests
 
 Invariant tests must pass on every run; they catch the quiet mistakes AI-written code makes. Calibration checks run over 50 seasons and must land inside their ranges before the Phase A gate.
@@ -495,7 +501,7 @@ Build in this order, one module per session with Claude Code, committing when it
 | 5b | `match.py` (done) | 4-6 |
 | 6 | `finance.py` with invariants 1 and 2 (done) | 10-15 |
 | 7 | `season.py` with invariants 5 to 8 (done) | 15-25 |
-| 8 | `sim.py`, `report.py`, `run.py`, invariant 10 | 8-12 |
+| 8 | `sim.py`, `report.py`, `run.py`, invariant 10 (done) | 8-12 |
 | 9 | 50-season calibration runs and tuning | 6-10 |
 | | **Total** | **97-146** |
 
