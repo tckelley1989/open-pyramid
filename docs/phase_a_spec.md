@@ -249,7 +249,7 @@ def rate_clubs(world: World) -> None: ...                                       
 **Implementation decisions (step 5).**
 
 - **World creation.** `load_world` generates the pool `[world].history_years` (20) years before season 1, runs `opening_market` (steps 5 to 8 only), then runs 20 full transfer windows off-screen, then `rate_clubs`, then sets opening cash. The off-screen history lets aging, intake and drain settle the pool, which a freshly generated pool overstates: without it, home-grown players of 140+ fell from 34 to 8 over the first 15 seasons. History's money is discarded; the world's year counter starts at the start year. Player ids come from `World.next_player_id`, a running counter, so an id is never reused.
-- **Pool clubs.** Tier 4 pool clubs sit out the window and keep their players.
+- **Pool clubs.** Tier 4 pool clubs sit out the window. A club that drops into the pool releases its squad (module 7).
 - **Market accounting.** During the market every contracted player counts at his asking wage for his club. Step 8 scales the squad's asking wages up or down to exactly the budget, never below the minimum wage, so a relegated club's bill also equals its new budget.
 - **Needs.** A club shops for open starting-XI places (the formation) before bench places.
 - **Imports.** On each pick with an import slot left, the club works out the best import it can afford: the highest ability whose world wage × `import_premium` fits under `max_wage_share` of budget and the minimums for its other open slots. It signs that import, at the starting position where its best domestic option is weakest, if the import beats the best domestic free agent it can see and afford. Imports are `import_age` years old, with potential equal to ability.
@@ -402,6 +402,15 @@ def roll_over(world: World, ledger: list[Entry], rng: Generator) -> None: ...   
 **Reassigning divisions.** Clubs entering Tier 2 join East or West, and clubs entering Tier 3 join a region, by `state_divisions.csv`. If a conference or division ends up over size, the club in it closest (by lat and lon) to the average location of an undersized division moves there.
 
 **Settlement and rollover.** On June 1 the pass pays Tier 1 merit and broadcast shares, starts parachute payments for relegated clubs, records the season's results, then advances the year, runs the transfer window (module 4), re-rates every club and builds the next schedule.
+
+**Implementation decisions (step 7).**
+- **Pool data.** The eight generated pool clubs live in `data/pool_clubs.csv` (tier 4, division `Pool`, market share 0; populations approximate). They load at the weakest Tier 3 rating, with no opening cash and no players. `World.tier4_pool` lists every tier 4 club.
+- **World fields.** `World.state_divisions` (state → conference, region) is read from `state_divisions.csv`; `World.parachutes` (club id → remaining rates) holds queued parachute payments.
+- **Playoffs.** The playoff functions play their own fixtures (dates from `[playoffs]`) and return them in `PlayoffResult.fixtures`; they post no money. The Tier 2 final host is the better league position, then points, goal difference, goals, then a seeded draw. The Tier 1 vs Tier 2 tie has the Tier 2 club host leg 1 and Tier 1's 18th host leg 2; `PlayoffResult.winner_id` is the tie winner. Movement counts live in `[movement]`.
+- **Lottery.** One pool club per Tier 3 region in config order, weighted by (attack + defense) / 2, then any remaining picks from the whole pool. It draws before this season's Tier 3 relegations join the pool.
+- **Standing.** 0.6 × finish + 0.4 × old, where finish is the table score, +0.5 if promoted, −0.5 if relegated.
+- **Settlement.** Parachutes are paid the June after relegation as rate × the Tier 1 equal share, and stop when the club returns to Tier 1. The merit pot is what remains in the league account after broadcast, grassroots and parachutes, split 20..1 in exact cents; broadcast is equal. The grassroots share goes equally to pool clubs. The league account ends at exactly 0.
+- **Rollover.** `roll_over` advances the year, recomputes market shares (pool clubs weigh 0) and runs the transfer window, which re-rates clubs. `sim.py` builds the next schedule.
 
 ## The simulation loop
 

@@ -135,6 +135,15 @@ colors = [
 "Virginia Beach|VA" = ["Tidewater", "Hampton Roads", "Oceanfront", "Chesapeake"]
 "Washington|DC" = ["Capital", "Potomac", "Federal City", "Anacostia"]
 "Washington|VA" = ["Loudoun", "Potomac", "Blue Ridge", "Northern Virginia"]
+# Tier 4 pool markets (data/pool_clubs.csv)
+"Akron|OH" = ["Rubber City", "Portage", "Summit", "Little Cuyahoga"]
+"Bakersfield|CA" = ["Kern River", "Golden Empire", "Oildale", "Panorama"]
+"Mobile|AL" = ["Mobile Bay", "Azalea City", "Port City", "Dauphin"]
+"Savannah|GA" = ["Forsyth", "Hostess City", "Tybee", "Savannah River"]
+"Stockton|CA" = ["Port of Stockton", "Delta", "Calaveras", "Miracle Mile"]
+"Syracuse|NY" = ["Onondaga", "Salt City", "Clinton Square", "Finger Lakes"]
+"Wichita|KS" = ["Air Capital", "Little Arkansas", "Riverside", "Delano"]
+"Worcester|MA" = ["Quinsigamond", "Wachusett", "Canal District", "Heart of the Commonwealth"]
 
 [blocklist]
 # Real professional club names (and close variants) the generator must never produce.
@@ -160,6 +169,6 @@ names = [
   "Cleveland SC", "Milwaukee Torrent", "Des Moines Menace", "Peoria City", "Minneapolis City",
   "Grand Rapids FC", "Lansing Ignite", "Dayton Dutch Lions", "Toledo Villa", "OKC Energy", "Chicago Sting",
   "Kansas City Spurs", "AV Alta", "Athletic Club Boise", "Spokane Velocity", "Sporting Cascades",
-  "Ballard FC", "San Francisco City", "Central Valley Fuego", "Reno 1868", "San Diego Loyal", "FC Tucson",
+  "Ballard FC", "Akron City", "Akron City FC", "Savannah Clovers", "Savannah Clovers FC", "San Francisco City", "Central Valley Fuego", "Reno 1868", "San Diego Loyal", "FC Tucson",
   "Los Angeles Aztecs", "Tacoma Stars", "Denver Dynamos", "Ogden City SC", "Seattle Reign", "Portland Thorns",
 ]

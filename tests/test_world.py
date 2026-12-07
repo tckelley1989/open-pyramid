@@ -41,11 +41,12 @@ def test_shape_matches_config(world):
 def test_shape_is_1x20_2x18_4x16(world):
     sizes = {t: sorted(len(lg.club_ids) for lg in world.leagues if lg.tier == t) for t in (1, 2, 3)}
     assert sizes == {1: [20], 2: [18, 18], 3: [16, 16, 16, 16]}
-    assert len(world.clubs) == 120
+    pool = world.config["tier4"]["generated_pool_clubs"]
+    assert len(world.clubs) == 120 + pool and len(world.tier4_pool) == pool
 
 
 def test_every_club_in_exactly_one_league(world):
-    placed = [cid for lg in world.leagues for cid in lg.club_ids]
+    placed = [cid for lg in world.leagues for cid in lg.club_ids] + world.tier4_pool
     assert sorted(placed) == sorted(world.clubs)
     for lg in world.leagues:
         for cid in lg.club_ids:
@@ -115,7 +116,7 @@ def test_duplicate_id_raises(world):
 
 def test_creation_defaults(world):
     assert world.season_year == START_YEAR
-    assert world.tier4_pool == []
+    assert world.tier4_pool == sorted(c for c, club in world.clubs.items() if club.tier == 4)
     for c in world.clubs.values():
         assert c.identity is not None
         assert c.standing == 0.0 and c.morale == 0.0
@@ -155,8 +156,12 @@ def test_mean_tier_attendance_near_target(world, tier, target):
     assert abs(mean(att) - target) / target < 0.15
 
 
+def league_clubs(world):
+    return [world.clubs[c] for lg in world.leagues for c in lg.club_ids]
+
+
 def test_base_values_are_int_cents(world):
-    for c in world.clubs.values():
+    for c in league_clubs(world):
         bv = base_values(c, world)
         for v in (bv.attendance, bv.ticket_yield_cents, bv.commercial_cents, bv.other_cents,
                   bv.revenue_cents):
@@ -179,9 +184,18 @@ def test_reference_club_hits_tier_references(world):
 
 
 def test_cash_is_int_and_positive(world):
-    for c in world.clubs.values():
+    for c in league_clubs(world):
         assert type(c.cash_cents) is int
         assert c.cash_cents > 0
+    assert all(world.clubs[c].cash_cents == 0 for c in world.tier4_pool)
+
+
+def test_pool_clubs_loaded(world):
+    for cid in world.tier4_pool:
+        c = world.clubs[cid]
+        assert (c.tier, c.division, c.market_share) == (4, "Pool", 0.0)
+        assert c.identity is not None and c.attack > 0 and c.defense > 0
+        assert c.state in world.state_divisions
 
 
 def test_expected_media_matches_pool(world):
@@ -193,7 +207,7 @@ def test_expected_media_matches_pool(world):
 
 def test_ticket_yield_ignores_share_and_culture(world):
     pop_ref = world.config["market"]["pop_ref"]
-    for c in world.clubs.values():
+    for c in league_clubs(world):
         t = world.tiers[c.tier]
         expected = round(t.ticket_yield_ref_cents * (c.metro_pop / pop_ref) ** t.ticket_yield_beta)
         assert base_values(c, world).ticket_yield_cents == expected

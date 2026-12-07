@@ -200,7 +200,8 @@ def test_drain_sells_unaffordable_star(world):
 
 def test_drain_keeps_affordable_and_imports(world):
     tcfg = world.config["transfers"]
-    club = max(world.clubs.values(), key=lambda c: squad_budget_cents(c, world))
+    club = max((c for c in world.clubs.values() if c.tier <= 3),
+               key=lambda c: squad_budget_cents(c, world))
     keeper = next(p for p in squad_of(club.club_id, world) if p.home_grown)
     keeper.ability = keeper.potential = tcfg["drain_min_ability"]
     imp = next(p for p in squad_of(club.club_id, world) if not p.home_grown)
@@ -253,7 +254,7 @@ def test_expired_contracts_free_players(world):
 
 def test_imports_priced_and_limited(world):
     tcfg = world.config["transfers"]
-    for c in world.clubs.values():
+    for c in (c for c in world.clubs.values() if c.tier <= 3):
         imports = [p for p in squad_of(c.club_id, world) if not p.home_grown]
         assert len(imports) <= tcfg["import_slots"][c.tier - 1]
         lo, hi = world.config["players"]["import_age"]
@@ -319,7 +320,7 @@ def test_best_xi_picks_top_by_position(world):
 
 def test_rate_clubs_sets_ratings(world):
     rate_clubs(world)
-    for c in world.clubs.values():
+    for c in (c for c in world.clubs.values() if c.tier <= 3):
         tr = team_rating(best_xi(c, world), world.config["team"])
         assert (c.attack, c.defense) == (tr.attack, tr.defense)
 
