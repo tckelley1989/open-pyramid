@@ -143,6 +143,10 @@ def show_status(g: Game) -> None:
                 print(f"  figure {label:6} {usd(fc['owner_figure_cents']):>14}: squad budget "
                       f"{usd(fc['squad_budget_cents'])}, owner money likely needed "
                       f"{usd(fc['owner_money_cents'])}")
+            targets = p.context["forecast"]["stance"].get("targets", {})
+            if targets:
+                print("  target budgets: " + ", ".join(f"{k.replace('_', ' ')} {usd(v)}"
+                                                       for k, v in targets.items()))
             print(f"  choose with: decide budget <dollars, {lo:.0f} to {hi:.0f}> | decide budget auto"
                   " (+ invests, - takes a dividend)")
 
@@ -258,6 +262,9 @@ def cmd_forecast(a, g: Game) -> None:
         fc = budget_forecast(g, resolve(g, "season_budget", parse_budget(a.args)))
         print(f"squad budget {usd(fc['squad_budget_cents'])}, owner money likely needed "
               f"{usd(fc['owner_money_cents'])}")
+        if fc.get("targets"):
+            print("target budgets: " + ", ".join(f"{k.replace('_', ' ')} {usd(v)}"
+                                                 for k, v in fc["targets"].items()))
     else:
         choice = parse_travel(a.args)
         fc = travel_forecast(g, {} if choice == AUTO else choice)

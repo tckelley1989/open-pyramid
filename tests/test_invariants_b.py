@@ -193,21 +193,33 @@ def _owner_flows(ledger):
 @pytest.mark.parametrize("seed", [1, 2])
 def test_invariant_20(data_dir, seed):
     """Owner money is traced: every owner's wealth change = -(owner equity in) + (dividends
-    out), every season, to the cent: the July 1 figure and every automatic cover alike."""
+    out), every season, to the cent: the July 1 figure and every automatic cover alike. A
+    billionaire's war chest is drawn by owner equity first, never refilled, never below 0:
+    replaying his equity entries in ledger order from the season's opening chest gives the
+    chest he ends with."""
     from pyramid.finance import Cat
     rng = np.random.default_rng(seed)
     world = load_world(data_dir, 2030, rng)
-    kinds = set()
+    kinds, chest_used = set(), 0
     for _ in range(3):
         start = {cid: c.owner.wealth_cents for cid, c in world.clubs.items()}
+        chest = {cid: c.owner.chest_cents for cid, c in world.clubs.items()}
         ledger = []
         run_season(world, ledger, rng)
         flows = _owner_flows(ledger)
+        for e in ledger:
+            if e.cat == Cat.OWNER_EQUITY and chest.get(e.account) is not None:
+                draw = min(e.cents, chest[e.account])
+                chest[e.account] -= draw
+                chest_used += draw
         for cid, c in world.clubs.items():
             assert type(c.owner.wealth_cents) is int
             assert c.owner.wealth_cents - start[cid] == -flows[cid], cid
+            assert c.owner.chest_cents == chest[cid], cid
+            assert c.owner.chest_cents is None or c.owner.chest_cents >= 0
         kinds |= {(e.cat, e.memo) for e in ledger if e.cat in (Cat.OWNER_EQUITY, Cat.OWNER_DIVIDEND)}
     assert {m for _, m in kinds} == {"owner investment", "owner dividend", "owner cover"}
+    assert chest_used > 0
 
 
 def test_invariant_20_your_figure(data_dir):
@@ -226,9 +238,14 @@ def test_invariant_20_your_figure(data_dir):
         lo, hi = game.pending[0].context["range_usd"]
         decide(game, "season_budget", {"owner_figure_usd": max(lo, min(hi, usd))})
         advance(game, "season")
+        capped_figure = you.owner.figure_cents      # the figure after the cash cap
+        n = len(game.ledger)
         advance(game, "day")                     # July 1: the chosen figure posts
-        posted = [e for e in game.ledger if e.account == club_id and e.memo in
+        posted = [e for e in game.ledger[n:] if e.account == club_id and e.memo in
                   ("owner investment", "owner dividend")]
-        assert posted and posted[-1].cat == (Cat.OWNER_EQUITY if usd > 0 else Cat.OWNER_DIVIDEND)
+        if usd > 0:
+            assert [(e.cat, e.cents) for e in posted] == [(Cat.OWNER_EQUITY, round(usd * 100))]
+        else:                                    # a dividend is capped at cash, possibly to 0
+            assert [e.cents for e in posted] == ([capped_figure] if capped_figure else [])
     counted = sum(h.owner_cents for h in game.history) + _owner_flows(game.ledger)[club_id]
     assert you.owner.wealth_cents - start == -counted

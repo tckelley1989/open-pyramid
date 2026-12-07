@@ -32,7 +32,15 @@ type_shares = [[0.30, 0.40, 0.05, 0.25], [0.15, 0.40, 0.20, 0.25], [0.05, 0.40, 
 wealth_median_musd = [2000, 150, 20, 400]   # lognormal median, $M, by type
 wealth_sd_ln = [0.8, 0.6, 0.5, 0.6]         # sd of ln(wealth), by type
 patience = [0.3, 0.6, 0.9, 0.5]             # by type (used from BM.5)
-invest_share = 0.02          # billionaire: owner figure = this x wealth each season
+# Billionaires (Ruling 4): invest toward a target budget from a war chest, within caps.
+annual_share = 0.01          # most a billionaire puts in per season, share of wealth
+chest_median = 0.05          # war chest as a share of wealth: lognormal median
+chest_sd_ln = 0.6            # sd of ln(chest share)
+chest_range = [0.02, 0.15]   # chest share clipped to this range
+revenue_cap = 1.5            # most a billionaire puts in per season, x expected revenue
+target_margin = 0.05         # aims this far above the objective's target budget
+title_rank = 2               # title or promotion target: this-highest of the other clubs' budgets
+survival_rank = 4            # survival target: this-lowest of the other clubs' budgets
 fan_surplus = 0.02           # fan-owned: surplus kept back from the budget, share of revenue
 pe_take = 0.08               # private equity: dividend = this x expected revenue, at most cash
 

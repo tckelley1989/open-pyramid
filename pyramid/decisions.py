@@ -23,7 +23,7 @@ from pyramid.finance import (
 )
 from pyramid.players import squad_budget_cents
 from pyramid.schedule import _season_date
-from pyramid.owners import capped, stance_figure_cents
+from pyramid.owners import capped, stance_figure_cents, target_budgets_cents
 from pyramid.world import CENTS_PER_DOLLAR, expected_revenue_cents
 
 if TYPE_CHECKING:
@@ -110,11 +110,14 @@ def budget_forecast(game: Game, choice: dict) -> dict:
     """The squad budget an owner figure buys next season, and an estimate of the owner money
     it needs, from the club as it stands (after movement, next season's tier): the figure if
     it invests, plus the cover likely needed on top: squad budget + fixed costs + travel
-    under the current policy - expected revenue - cash after the figure, never below zero."""
+    under the current policy - expected revenue - cash after the figure, never below zero.
+    Also the target budget for each objective (title or promotion, top half, survival), from
+    the other league clubs' budgets before investment."""
     _budget_validate(game, choice)
     club = _club(game)
     if not _in_league(club, game.world):
-        return {"owner_figure_cents": 0, "squad_budget_cents": 0, "owner_money_cents": 0}
+        return {"owner_figure_cents": 0, "squad_budget_cents": 0, "owner_money_cents": 0,
+                "targets": {}}
     world = game.world
     figure = _figure_cents(game, choice)
     planned = replace(club, owner=replace(club.owner, figure_cents=figure))
@@ -123,7 +126,8 @@ def budget_forecast(game: Game, choice: dict) -> dict:
              + travel_forecast(game, _policy_choice(club))["travel_cents"]
              - expected_revenue_cents(planned, world) - max(club.cash_cents + figure, 0))
     return {"owner_figure_cents": figure, "squad_budget_cents": squad,
-            "owner_money_cents": max(figure, 0) + max(0, cover)}
+            "owner_money_cents": max(figure, 0) + max(0, cover),
+            "targets": target_budgets_cents(club, world)}
 
 
 def _budget_default(game: Game) -> dict:
