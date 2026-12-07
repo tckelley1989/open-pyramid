@@ -1,0 +1,20 @@
+[project]
+name = "open-pyramid"
+version = "0.0.1"
+description = "An alternate-history US soccer pyramid management sim: 120 clubs, open promotion and relegation."
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = ["numpy>=1.26", "pandas>=2.1"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["pyramid"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

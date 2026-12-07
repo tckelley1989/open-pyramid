@@ -1,0 +1,152 @@
+# Word lists for the club identity generator (module 2).
+# [places] keys are "Market|ST" from clubs.csv. Words are local geography and landmarks.
+# The generator combines one place word (or the plain market name) with a suffix,
+# then checks the result against [blocklist] and against names already taken.
+
+suffixes = ["FC", "SC", "United", "Athletic", "City", "AFC", "Wanderers", "Rovers", "County", "Albion"]
+prefixes = ["Real", "Sporting", "Atlético", "Inter", "Racing", "Union"]   # used rarely, before a place word
+
+nickname_nouns = [
+  "Rivermen", "Foundrymen", "Pioneers", "Mariners", "Ironsides", "Comets", "Owls", "Herons",
+  "Millers", "Keepers", "Railers", "Stags", "Falcons", "Pilots", "Anchors", "Lanterns",
+  "Harvesters", "Bridgemen", "Quarrymen", "Ravens", "Wolves", "Foxes", "Kestrels", "Bison",
+  "Navigators", "Canaries", "Hornets", "Saints", "Tides", "Blazers", "Steelers", "Gulls",
+]
+
+ground_types = ["Park", "Field", "Stadium", "Ground", "Grounds", "Yard", "Bowl", "Commons", "Meadow", "Green"]
+
+colors = [
+  "navy", "sky blue", "royal blue", "teal", "forest green", "kelly green", "maroon", "crimson",
+  "scarlet", "orange", "amber", "gold", "black", "white", "silver", "claret", "purple", "copper",
+]
+
+founded_range = [1890, 2015]     # larger metros skew older
+
+[places]
+"Albany|NY" = ["Hudson", "Capitol", "Mohawk", "Pine Bush"]
+"Albuquerque|NM" = ["Sandia", "Rio Grande", "Mesa", "Bosque"]
+"Allentown|PA" = ["Lehigh", "Liberty Bell", "Valley", "Steelstacks"]
+"Asheville|NC" = ["Blue Ridge", "French Broad", "Pisgah", "Mountain"]
+"Atlanta|GA" = ["Peachtree", "Chattahoochee", "Piedmont", "Phoenix"]
+"Austin|TX" = ["Colorado River", "Capitol", "Hill Country", "Barton"]
+"Baltimore|MD" = ["Harbor", "Chesapeake", "Patapsco", "Fells Point"]
+"Birmingham|AL" = ["Vulcan", "Red Mountain", "Magic City", "Jones Valley"]
+"Boise|ID" = ["Treasure Valley", "Snake River", "Foothills", "Gem"]
+"Boston|MA" = ["Charles", "Bay State", "Back Bay", "Commonwealth"]
+"Buffalo|NY" = ["Niagara", "Erie", "Queen City", "Canalside"]
+"Burlington|VT" = ["Champlain", "Green Mountain", "Winooski", "Lakeside"]
+"Charleston|SC" = ["Lowcountry", "Ashley", "Cooper River", "Palmetto"]
+"Charlotte|NC" = ["Queen City", "Catawba", "Uptown", "Piedmont"]
+"Chattanooga|TN" = ["Lookout", "Tennessee River", "Signal Mountain", "Scenic City"]
+"Chicago|IL" = ["Lakeshore", "Calumet", "Prairie", "Westside"]
+"Cincinnati|OH" = ["Queen City", "Ohio River", "Mill Creek", "Over-the-Rhine"]
+"Cleveland|OH" = ["Cuyahoga", "Lake Erie", "Forest City", "Flats"]
+"Colorado Springs|CO" = ["Pikes Peak", "Garden of the Gods", "Front Range", "Monument"]
+"Columbus|OH" = ["Scioto", "Olentangy", "Arch City", "Capital"]
+"Corpus Christi|TX" = ["Coastal Bend", "Bayfront", "Padre", "Gulf"]
+"Dallas|TX" = ["Trinity", "Prairie", "Lone Star", "White Rock"]
+"Dayton|OH" = ["Great Miami", "Gem City", "Wright", "Miami Valley"]
+"Denver|CO" = ["Mile High", "Platte", "Front Range", "Cherry Creek"]
+"Des Moines|IA" = ["Raccoon River", "Capital City", "Prairie", "Riverfront"]
+"Detroit|MI" = ["Motor City", "Belle Isle", "Rouge", "Corktown"]
+"El Paso|TX" = ["Franklin Mountain", "Sun City", "Rio Grande", "Pass"]
+"Eugene|OR" = ["Willamette", "McKenzie", "Spencer Butte", "Emerald"]
+"Flint|MI" = ["Flint River", "Vehicle City", "Genesee", "Carriage"]
+"Fort Wayne|IN" = ["Three Rivers", "Summit City", "Maumee", "St. Marys"]
+"Fresno|CA" = ["San Joaquin", "Sierra", "Central Valley", "Raisin"]
+"Grand Rapids|MI" = ["Grand River", "Furniture City", "Riverbank", "Heritage Hill"]
+"Greenville|SC" = ["Reedy", "Upstate", "Falls Park", "Blue Ridge"]
+"Harrisburg|PA" = ["Susquehanna", "Capitol", "City Island", "Keystone"]
+"Hartford|CT" = ["Connecticut River", "Charter Oak", "Insurance City", "Capitol"]
+"High Point|NC" = ["Triad", "Piedmont", "Furniture", "Deep River"]
+"Houston|TX" = ["Bayou", "Gulf Coast", "Space City", "Buffalo Bayou"]
+"Indianapolis|IN" = ["Crossroads", "White River", "Circle City", "Monument"]
+"Jacksonville|FL" = ["St. Johns", "First Coast", "Riverside", "Ortega"]
+"Kansas City|KS" = ["Wyandotte", "Kaw", "Prairie", "Strawberry Hill"]
+"Kansas City|MO" = ["Westport", "Missouri River", "Union Station", "Plaza"]
+"Knoxville|TN" = ["Smoky Mountain", "Holston", "Marble City", "Volunteer"]
+"Lansing|MI" = ["Capital", "Red Cedar", "Grand River", "Old Town"]
+"Las Vegas|NV" = ["Mojave", "Silver State", "Red Rock", "Desert"]
+"Lexington|KY" = ["Bluegrass", "Thoroughbred", "Horse Country", "Limestone"]
+"Little Rock|AR" = ["Arkansas River", "Natural State", "Pinnacle", "Riverfront"]
+"Los Angeles|CA" = ["Pacific", "Arroyo", "Basin", "Sunset", "Angeles", "Harbor", "Valley"]
+"Louisville|KY" = ["Falls City", "Ohio Falls", "Derby", "Highlands"]
+"Madison|WI" = ["Isthmus", "Mendota", "Capital", "Four Lakes"]
+"Memphis|TN" = ["Bluff City", "Delta", "Beale", "Mississippi"]
+"Miami|FL" = ["Biscayne", "Everglades", "Coral", "Atlantic", "Magic City"]
+"Milwaukee|WI" = ["Brew City", "Lakefront", "Menomonee", "Cream City"]
+"Minneapolis|MN" = ["Mississippi", "North Star", "Lakes", "Mill City"]
+"Naples|FL" = ["Gulf Shore", "Collier", "Everglades", "Paradise Coast"]
+"Nashville|TN" = ["Cumberland", "Music City", "Bellevue", "Germantown"]
+"New Orleans|LA" = ["Crescent City", "Bayou", "Delta", "Lakefront"]
+"New York|NJ" = ["Meadowlands", "Hudson", "Palisades", "Passaic", "Garden State"]
+"New York|NY" = ["Empire", "Hudson", "Harbor", "Five Boroughs", "Gotham", "Sound", "Bronx River", "Atlantic"]
+"Oakland|CA" = ["East Bay", "Lake Merritt", "Bayside", "Estuary"]
+"Ogden|UT" = ["Wasatch", "Weber", "Junction City", "Peaks"]
+"Oklahoma City|OK" = ["Red Earth", "Bricktown", "Prairie", "Sooner"]
+"Omaha|NE" = ["Gateway", "Missouri Valley", "Platte", "River City"]
+"Orange County|CA" = ["Saddleback", "Coastal", "Orange Coast", "Santa Ana"]
+"Orlando|FL" = ["Lake Eola", "Central Florida", "Citrus", "Sunshine"]
+"Oxnard|CA" = ["Channel Islands", "Ventura", "Santa Clara Valley", "Port Hueneme"]
+"Peoria|IL" = ["Illinois River", "River City", "Heartland", "Riverfront"]
+"Philadelphia|PA" = ["Schuylkill", "Delaware", "Keystone", "Liberty", "Penn"]
+"Phoenix|AZ" = ["Valley of the Sun", "Camelback", "Sonoran", "Salt River"]
+"Pittsburgh|PA" = ["Three Rivers", "Allegheny", "Monongahela", "Steel City"]
+"Port St. Lucie|FL" = ["Treasure Coast", "St. Lucie", "Indian River", "Savanna"]
+"Portland|ME" = ["Casco Bay", "Old Port", "Pine Tree", "Fore River"]
+"Portland|OR" = ["Willamette", "Rose City", "Columbia", "Cascade"]
+"Portsmouth|NH" = ["Piscataqua", "Seacoast", "Granite State", "Strawbery Banke"]
+"Providence|RI" = ["Narragansett", "Ocean State", "Blackstone", "Federal Hill"]
+"Raleigh|NC" = ["City of Oaks", "Neuse", "Triangle", "Capital"]
+"Reading|PA" = ["Schuylkill", "Pagoda", "Berks", "Penn"]
+"Reno|NV" = ["Truckee", "Biggest Little", "Sierra", "High Desert"]
+"Richmond|VA" = ["James River", "River City", "Fan", "Capitol"]
+"Riverside|CA" = ["Inland Empire", "Santa Ana River", "Mission", "Citrus"]
+"Rochester|NY" = ["Genesee", "Flower City", "Lilac", "Erie Canal"]
+"Sacramento|CA" = ["River City", "American River", "Delta", "Capital"]
+"Salt Lake City|UT" = ["Wasatch", "Great Salt Lake", "Beehive", "Jordan River"]
+"San Antonio|TX" = ["Alamo City", "River Walk", "Mission", "Hill Country"]
+"San Diego|CA" = ["Harbor", "Mission Bay", "Point Loma", "Pacific"]
+"San Francisco|CA" = ["Golden Gate", "Bay", "Presidio", "Mission"]
+"San Jose|CA" = ["Silicon Valley", "Guadalupe", "Santa Clara", "Valley"]
+"Sarasota|FL" = ["Suncoast", "Sarasota Bay", "Gulf", "Myakka"]
+"Seaside|CA" = ["Monterey Bay", "Salinas Valley", "Pacific Grove", "Cannery"]
+"Seattle|WA" = ["Puget Sound", "Emerald City", "Rainier", "Cascade", "Salish", "Duwamish"]
+"Spokane|WA" = ["Inland Northwest", "Lilac City", "Spokane Falls", "Riverside"]
+"St. Louis|MO" = ["Gateway", "Mississippi", "Forest Park", "Mound City"]
+"Statesboro|GA" = ["Bulloch", "Ogeechee", "Southeast Georgia", "Coastal Plain"]
+"Tampa Bay|FL" = ["Suncoast", "Gulf", "Hillsborough", "Bayshore"]
+"Toledo|OH" = ["Glass City", "Maumee", "Lake Erie", "Old West End"]
+"Tucson|AZ" = ["Old Pueblo", "Sonoran", "Santa Catalina", "Saguaro"]
+"Tulsa|OK" = ["Arkansas River", "Oil Capital", "Green Country", "Riverside"]
+"Virginia Beach|VA" = ["Tidewater", "Hampton Roads", "Oceanfront", "Chesapeake"]
+"Washington|DC" = ["Capital", "Potomac", "Federal City", "Anacostia"]
+"Washington|VA" = ["Loudoun", "Potomac", "Blue Ridge", "Northern Virginia"]
+
+[blocklist]
+# Real professional club names (and close variants) the generator must never produce.
+names = [
+  "LA Galaxy", "LAFC", "Los Angeles FC", "New York City FC", "New York Red Bulls", "Inter Miami",
+  "Atlanta United", "Seattle Sounders", "Portland Timbers", "Chicago Fire", "Philadelphia Union",
+  "D.C. United", "DC United", "New England Revolution", "Houston Dynamo", "FC Dallas", "Columbus Crew",
+  "Sporting Kansas City", "FC Cincinnati", "Charlotte FC", "St. Louis City", "San Diego FC",
+  "Nashville SC", "Orlando City", "Louisville City", "Detroit City", "Indy Eleven", "Pittsburgh Riverhounds",
+  "Tampa Bay Rowdies", "Charleston Battery", "Birmingham Legion", "Hartford Athletic", "Rhode Island FC",
+  "Brooklyn FC", "Miami FC", "Sporting Club Jacksonville", "Lexington SC", "New York Cosmos",
+  "Richmond Kickers", "Chattanooga FC", "Austin FC", "Minnesota United", "Colorado Rapids",
+  "Real Salt Lake", "San Jose Earthquakes", "Sacramento Republic", "Phoenix Rising", "San Antonio FC",
+  "New Mexico United", "El Paso Locomotive", "Colorado Springs Switchbacks", "Las Vegas Lights",
+  "Oakland Roots", "Orange County SC", "Monterey Bay FC", "FC Tulsa", "Union Omaha", "Forward Madison",
+  "Westchester SC", "Hearts of Pine", "Loudoun United", "Reading United", "Penn FC", "Rochester Rhinos",
+  "FC Buffalo", "Baltimore Bays", "Vermont Green", "Long Island Rough Riders", "Lehigh Valley United",
+  "Seacoast United", "Boston City FC", "Philadelphia Lone Star", "Virginia Beach United",
+  "Charlotte Independence", "Greenville Triumph", "One Knoxville", "Chattanooga Red Wolves", "FC Naples",
+  "Sarasota Paradise", "Fort Lauderdale United", "Port St. Lucie SC", "Tormenta", "Carolina Core",
+  "North Carolina FC", "Asheville City", "Memphis 901", "New Orleans Jesters", "Atlanta Silverbacks",
+  "Little Rock Rangers", "Fort Wayne FC", "Corpus Christi FC", "Rodeo SC", "Flint City Bucks",
+  "Cleveland SC", "Milwaukee Torrent", "Des Moines Menace", "Peoria City", "Minneapolis City",
+  "Grand Rapids FC", "Lansing Ignite", "Dayton Dutch Lions", "Toledo Villa", "OKC Energy", "Chicago Sting",
+  "Kansas City Spurs", "AV Alta", "Athletic Club Boise", "Spokane Velocity", "Sporting Cascades",
+  "Ballard FC", "San Francisco City", "Central Valley Fuego", "Reno 1868", "San Diego Loyal", "FC Tucson",
+  "Los Angeles Aztecs", "Tacoma Stars", "Denver Dynamos", "Ogden City SC", "Seattle Reign", "Portland Thorns",
+]

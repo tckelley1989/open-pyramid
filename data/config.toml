@@ -1,0 +1,98 @@
+# Open Pyramid: every tunable constant lives here. No magic numbers in code.
+# Money in this file is in US dollars; the loader converts to integer cents.
+
+[world]
+default_start_year = 2030
+spend_mult_sigma = 0.15          # lognormal sigma for each club's owner spending multiplier
+opening_cash_months = 3          # opening cash = this many months of projected costs
+
+[media]
+pool = 600_000_000
+tier_shares = [0.75, 0.15, 0.07, 0.03]   # Tier 1, 2, 3, Tier 4 grassroots fund
+tier1_split = { equal = 0.50, merit = 0.25, broadcast = 0.25 }
+parachute = "one_year_40"        # or "two_year_55_45"
+parachute_rates = { one_year_40 = [0.40], two_year_55_45 = [0.55, 0.45] }
+monthly_payments = 12
+
+[match]
+mu = 0.20                        # baseline log goal rate
+home = 0.26                      # home advantage (log scale)
+k = 0.04                         # log goal change per rating point
+neutral_rating = 10
+
+[knockout]
+penalty_base = 0.5
+penalty_slope = 0.02             # per rating point of difference
+penalty_min = 0.4
+penalty_max = 0.6
+
+[ratings]
+base = 10
+slope = 4
+floor = 5
+cap = 15
+
+[market]
+pop_ref = 2_000_000
+share_exponent = 0.5
+tier_weights = [3, 2, 1]
+culture_min = 0.5
+culture_max = 2.0
+commercial_culture_exponent = 0.5
+
+[performance]
+attendance_form_weight = 0.5
+attendance_table_weight = 0.5
+form_matches = 5
+standing_last_season = 0.6
+standing_carryover = 0.4
+promoted_finish_score = 0.5
+relegated_finish_score = -0.5
+
+[finance]
+matchday_cost_share = 0.25
+weeks_per_year = 52
+
+[calendar]
+season_start = "07-01"
+league_start = "07-15"
+break_start = "12-15"
+break_end = "02-07"
+league_end = "05-10"
+settlement_day = "06-01"
+midweek_day = "Wednesday"
+tier1_midweek_rounds = 3
+
+[travel]
+travelers = 30
+bus_mph = 50
+bus_per_rt_mile = 8
+commercial_fare_base = 150       # per traveler per leg
+commercial_fare_per_mile = 0.20  # per traveler per one-way mile
+commercial_overhead_hours = 3.5
+commercial_mph = 450
+charter_overhead_hours = 1.0
+charter_mph = 480
+hotel_prices = { budget = 110, standard = 160, premium = 280 }
+mode_fatigue = { bus = 1.0, commercial = 0.7, charter = 0.4 }
+rest_factor = [1.0, 0.5, 0.25]   # by nights before the match: 0, 1, 2
+zone_factor = [1.0, 0.5, 0.0]
+match_day_surcharge = 2.0        # added fatigue for a match-day trip over the threshold
+match_day_surcharge_hours = 4
+fatigue_to_rating = 0.08
+fatigue_penalty_cap = 1.0
+comfort_mode = { bus = 0, commercial = 1, charter = 2 }
+comfort_hotel = { budget = 0, standard = 1, premium = 2 }
+comfort_expectation = [3, 2, 1]  # Tier 1, 2, 3
+time_zone_longitudes = [-87.5, -101.0, -114.5]   # Eastern | Central | Mountain | Pacific boundaries
+
+[morale]
+step_per_comfort = 0.03
+weekly_decay = 0.10
+rating_weight = 0.5
+min = -1.0
+max = 1.0
+
+[tier4]
+generated_pool_clubs = 8
+promoted_per_season = 4
