@@ -98,6 +98,7 @@ class Club:
     defense: float = 0.0
     morale: float = 0.0      # travel morale, -1 to +1
     edge: float = 0.0        # operations and chemistry, ability points; module 4 redraws it
+    pro_teams: int = 0       # NFL, MLB, NBA and NHL teams in the metro (metro_sports.csv)
 
 
 @dataclass
@@ -159,11 +160,20 @@ def load_state_divisions(data_dir: Path) -> dict[str, tuple[str, str]]:
         return {r["state"]: (r["tier2_conference"], r["tier3_region"]) for r in csv.DictReader(f)}
 
 
+def _read_pro_teams(data_dir: Path) -> dict[str, int]:
+    """metro -> NFL + MLB + NBA + NHL teams, from data/metro_sports.csv."""
+    path = Path(data_dir) / "metro_sports.csv"
+    with open(path, newline="") as f:
+        return {r["metro"]: sum(int(r[k]) for k in ("nfl", "mlb", "nba", "nhl"))
+                for r in csv.DictReader(f)}
+
+
 def load_world(data_dir: Path, start_year: int, rng: Generator) -> World:
     """Build and validate the World from the data files; draws each owner's ambition."""
     config = load_config(data_dir)
     tiers = load_tiers(data_dir)
     rows = _read_clubs(data_dir)
+    pro_teams = _read_pro_teams(data_dir)
 
     beta_a, beta_b = config["owners"]["ambition_beta"]
 
@@ -185,6 +195,7 @@ def load_world(data_dir: Path, start_year: int, rng: Generator) -> World:
             ambition=float(rng.beta(beta_a, beta_b)),
             identity=None,
             cash_cents=0,
+            pro_teams=pro_teams.get(row["metro"], 0),
         )
         if club.club_id in clubs:
             raise ValueError(f"Duplicate club_id {club.club_id!r} in clubs.csv")
@@ -330,14 +341,22 @@ def _market_line(
     return ref * (metro_pop / pop_ref) ** beta * share * culture**culture_exp
 
 
+def attention_factor(pro_teams: int, config: dict) -> float:
+    """Share of fans' attention left by other major-league teams: 1.0 at ref_teams."""
+    comp = config["competition"]
+    return ((1 + comp["ref_teams"]) / (1 + pro_teams)) ** comp["gamma"]
+
+
 def _base_values(
-    t: TierRef, metro_pop: float, share: float, culture: float, config: dict
+    t: TierRef, metro_pop: float, share: float, culture: float, config: dict,
+    attention: float = 1.0,
 ) -> BaseValues:
     market = config["market"]
     pop_ref = market["pop_ref"]
     com_exp = market["commercial_culture_exponent"]
     attendance = round(
         _market_line(t.attendance_ref, metro_pop, t.attendance_beta, share, culture, 1, pop_ref)
+        * attention
     )
     ticket_yield = round(
         # Ticket yield: no market share and no culture term.
@@ -347,6 +366,7 @@ def _base_values(
     commercial = round(
         _market_line(t.commercial_ref_cents, metro_pop, t.commercial_beta, share, culture, com_exp,
                      pop_ref)
+        * attention
     )
     other = round(
         _market_line(t.other_ref_cents, metro_pop, t.other_beta, share, culture, com_exp, pop_ref)
@@ -369,7 +389,8 @@ def _base_values(
 def base_values(club: Club, world: World) -> BaseValues:
     """The market model: ref x (metro_pop / pop_ref)^beta x share x culture (exponents per line)."""
     return _base_values(
-        world.tiers[club.tier], club.metro_pop, club.market_share, club.culture, world.config
+        world.tiers[club.tier], club.metro_pop, club.market_share, club.culture, world.config,
+        attention_factor(club.pro_teams, world.config),
     )
 
 
