@@ -33,7 +33,7 @@ def club_row(c, w) -> list:
 
 
 def xi_all(w) -> dict:
-    return {c.club_id: [[p.position, p.ability, int(p.home_grown), p.age] for p in best_xi(c, w)]
+    return {c.club_id: [[p.position, p.ability, int(p.home_grown), p.age, p.name] for p in best_xi(c, w)]
             for c in w.clubs.values() if c.tier <= 3 and c.identity}
 
 

@@ -87,3 +87,17 @@ def test_metro_sports_covers_every_metro(data_dir):
         names = [n for n in r["colleges"].split("; ") if n]
         assert int(r["p4_college"]) == len(names), r["metro"]
     assert rows["Austin-Round Rock-San Marcos"]["colleges"] == "Texas"
+
+
+def test_player_name_lists():
+    """BM.2: four non-empty name lists without repeats, and a real-player blocklist."""
+    import tomllib
+    from pathlib import Path
+    names = tomllib.loads((Path(__file__).resolve().parent.parent / "data" / "names.toml").read_text())
+    lists = names["player_names"]
+    assert set(lists) == {"domestic_first", "domestic_last", "import_first", "import_last"}
+    for key, words in lists.items():
+        assert len(words) >= 50 and len(words) == len(set(words)), key
+        assert all(isinstance(w, str) and w.strip() == w and w for w in words), key
+    players = names["blocklist"]["players"]
+    assert players and all(isinstance(n, str) and n for n in players)

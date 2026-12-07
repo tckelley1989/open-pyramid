@@ -444,7 +444,8 @@ def screen_club(g: Game) -> None:
     if squad:
         xi = {p.player_id for p in best_xi(club, g.world)} if in_league(g, cid) else set()
         st.dataframe(pd.DataFrame(
-            [{"XI": "*" if p.player_id in xi else "", "Player": p.player_id, "Pos": p.position,
+            [{"XI": "*" if p.player_id in xi else "", "Player": p.name or p.player_id,
+              "Home": (p.home_metro or "abroad").split("-")[0], "Pos": p.position,
               "Age": p.age, "Ability": p.ability, "Home-grown": p.home_grown,
               "Wage": dollars(p.wage_cents), "Contract to": p.contract_end} for p in
              sorted(squad, key=lambda p: (POSITIONS.index(p.position),

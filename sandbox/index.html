@@ -197,7 +197,7 @@ function drawClub(){
  $("cHist").textContent=hist.length?hist.slice(-6).map(h=>`${h.y}: T${h.t}${h.p?" "+ord(h.p):""}`).join(" · "):"";
  const xi=(S.idx?S.D.seasons[S.idx-1].xi:S.D.xi0)[c.id]||[];
  $("sq").innerHTML=xi.length?`<thead><tr><th>Pos</th><th>Player</th><th>Age</th><th>Ability</th></tr></thead><tbody>${
-  xi.map(p=>`<tr><td>${esc(p[0])}</td><td style="text-align:left">${p[2]?"Home-grown":"Import"}</td><td>${p[3]}</td><td>${p[1]}</td></tr>`).join("")}</tbody>`:"<tbody><tr><td>No squad: pool clubs release their players.</td></tr></tbody>"}
+  xi.map(p=>`<tr><td>${esc(p[0])}</td><td style="text-align:left">${p[4]?esc(p[4])+" · ":""}${p[2]?"Home-grown":"Import"}</td><td>${p[3]}</td><td>${p[1]}</td></tr>`).join("")}</tbody>`:"<tbody><tr><td>No squad: pool clubs release their players.</td></tr></tbody>"}
 
 function drawAll(){drawPyr();drawSeason();drawClub()}
 function follow(id){if(!S.clubs[id])return;S.me=id;try{localStorage.setItem("op-me",id)}catch(e){}drawAll()}

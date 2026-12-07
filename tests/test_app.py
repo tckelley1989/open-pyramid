@@ -187,3 +187,10 @@ def test_short_save_key_is_refused(monkeypatch):
     at = AppTest.from_file(APP, default_timeout=TIMEOUT)
     at.run()
     assert at.exception
+
+
+def test_club_screen_shows_player_names(base_game):
+    from pyramid.players import squad_of
+    at = go(app_with(base_game), "Club")
+    shown = set(at.dataframe[0].value["Player"])
+    assert shown == {p.name for p in squad_of(base_game.club_id, base_game.world)}

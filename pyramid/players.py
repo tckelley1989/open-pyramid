@@ -15,6 +15,7 @@ import numpy as np
 from numpy.random import Generator
 
 from pyramid.finance import Cat, post
+from pyramid.identity import is_blocked_player, load_names
 from pyramid.world import CENTS_PER_DOLLAR
 from pyramid.world import squad_budget_cents as _squad_budget_cents
 
@@ -24,6 +25,15 @@ if TYPE_CHECKING:
 
 POSITIONS = ("GK", "DF", "MF", "FW")
 PLAYER_ID_FORMAT = "p{:06d}"
+
+
+@dataclass(frozen=True)
+class Preferences:
+    """Weights a player puts on a move, summing to 1 (BM.2; used from BM.3)."""
+    money: float          # weight on wage
+    time: float           # weight on playing time
+    market: float         # weight on market size and tier
+    home: float           # weight on being near home
 
 
 @dataclass
@@ -37,6 +47,9 @@ class Player:
     club_id: str | None      # a club_id; None = free agent
     wage_cents: int          # annual
     contract_end: int        # last season year of the contract
+    name: str = ""           # generated (BM.2), unique among living players
+    home_metro: str | None = None   # domestic players: a metro drawn by population; imports None
+    pref: Preferences | None = None # what the player weighs when choosing a club (used from BM.3)
 
 
 @dataclass(frozen=True)
@@ -51,6 +64,42 @@ def _new_id(world: World) -> str:
     pid = PLAYER_ID_FORMAT.format(world.next_player_id)
     world.next_player_id += 1
     return pid
+
+
+def _metros(world: World) -> tuple[list[str], np.ndarray]:
+    """Every club metro (sorted) and its share of their combined population."""
+    pops = {c.metro: c.metro_pop for c in world.clubs.values()}
+    names = sorted(pops)
+    weights = np.array([pops[m] for m in names], dtype=float)
+    return names, weights / weights.sum()
+
+
+def _taken_names(world: World) -> set[str]:
+    return {p.name for p in world.players.values() if p.name}
+
+
+def _draw_name(home_grown: bool, rng: Generator, taken: set[str]) -> str:
+    """First + last from the domestic or import lists; redrawn while blocked (a real player
+    or club in [blocklist]) or already held by a living player."""
+    lists = load_names()["player_names"]
+    first, last = (("domestic_first", "domestic_last") if home_grown
+                   else ("import_first", "import_last"))
+    while True:
+        name = f"{lists[first][int(rng.integers(len(lists[first])))]} " \
+               f"{lists[last][int(rng.integers(len(lists[last])))]}"
+        if name not in taken and not is_blocked_player(name):
+            taken.add(name)
+            return name
+
+
+def _give_identity(p: Player, world: World, rng: Generator, taken: set[str],
+                   metros: tuple[list[str], np.ndarray] | None = None) -> None:
+    """A new player's home metro (domestic only), preferences and name, in that order."""
+    if p.home_grown:
+        names, weights = metros or _metros(world)
+        p.home_metro = names[int(rng.choice(len(names), p=weights))]
+    p.pref = Preferences(*(float(x) for x in rng.dirichlet(world.config["market_pref"]["dirichlet"])))
+    p.name = _draw_name(p.home_grown, rng, taken)
 
 
 def _league_club_ids(world: World) -> list[str]:
@@ -138,6 +187,9 @@ def generate_pool(world: World, rng: Generator) -> dict[str, Player]:
             ability=int(abilities[i]), potential=int(potentials[i]), home_grown=True,
             club_id=None, wage_cents=0, contract_end=world.season_year - 1,
         )
+    taken, metros = _taken_names(world), _metros(world)
+    for pid in sorted(pool):
+        _give_identity(pool[pid], world, rng, taken, metros)
     return pool
 
 
@@ -198,6 +250,7 @@ def youth_intake(world: World, rng: Generator) -> list[Player]:
     ages = np.full(n, cfg["age_min"])
     abilities = _ability_at_age(potentials, ages, cfg)
     new: list[Player] = []
+    taken, metros = _taken_names(world), _metros(world)
     i = 0
     for pos in POSITIONS:
         for _ in range(counts[pos]):
@@ -205,6 +258,7 @@ def youth_intake(world: World, rng: Generator) -> list[Player]:
             p = Player(player_id=pid, position=pos, age=int(ages[i]), ability=int(abilities[i]),
                        potential=int(potentials[i]), home_grown=True, club_id=None,
                        wage_cents=0, contract_end=world.season_year - 1)
+            _give_identity(p, world, rng, taken, metros)
             world.players[pid] = p
             new.append(p)
             i += 1
@@ -428,6 +482,7 @@ def _make_import(ability: int, position: str, world: World, rng: Generator) -> P
     p = Player(player_id=pid, position=position, age=int(rng.integers(lo, hi + 1)),
                ability=ability, potential=ability, home_grown=False, club_id=None,
                wage_cents=0, contract_end=world.season_year - 1)
+    _give_identity(p, world, rng, _taken_names(world))
     world.players[pid] = p
     return p
 

@@ -145,6 +145,78 @@ colors = [
 "Wichita|KS" = ["Air Capital", "Little Arkansas", "Riverside", "Delano"]
 "Worcester|MA" = ["Quinsigamond", "Wachusett", "Canal District", "Heart of the Commonwealth"]
 
+[player_names]
+# Player names (BM.2): one first + one last name, drawn uniformly. Domestic players use the
+# domestic lists, imports the import lists. Redrawn if blocked or already held by a living player.
+domestic_first = [
+  "James", "John", "Robert", "Michael", "William", "David", "Richard", "Joseph", "Thomas", "Charles",
+  "Christopher", "Daniel", "Matthew", "Anthony", "Mark", "Donald", "Steven", "Paul", "Andrew", "Joshua",
+  "Kenneth", "Kevin", "Brian", "George", "Timothy", "Ronald", "Edward", "Jason", "Jeffrey", "Ryan",
+  "Jacob", "Gary", "Nicholas", "Eric", "Jonathan", "Stephen", "Larry", "Justin", "Scott", "Brandon",
+  "Benjamin", "Samuel", "Gregory", "Alexander", "Frank", "Patrick", "Raymond", "Jack", "Dennis", "Jerry",
+  "Tyler", "Aaron", "Jose", "Adam", "Nathan", "Henry", "Douglas", "Zachary", "Peter", "Kyle",
+  "Ethan", "Walter", "Noah", "Jeremy", "Christian", "Keith", "Roger", "Terry", "Austin", "Sean",
+  "Gerald", "Carl", "Dylan", "Harold", "Jordan", "Jesse", "Bryan", "Lawrence", "Arthur", "Gabriel",
+  "Bruce", "Logan", "Billy", "Joe", "Alan", "Juan", "Elijah", "Willie", "Albert", "Wayne",
+  "Randy", "Mason", "Vincent", "Liam", "Roy", "Bobby", "Caleb", "Bradley", "Russell", "Lucas",
+  "Owen", "Wyatt", "Hunter", "Connor", "Landon", "Carter", "Isaiah", "Evan", "Luke", "Cole",
+  "Chase", "Blake", "Garrett", "Trevor", "Colin", "Dominic", "Miles", "Marcus", "Darius", "Andre",
+  "Malik", "Jalen", "Xavier", "Devin", "Cameron", "Grant", "Spencer", "Reid", "Brooks", "Graham",
+  "Calvin", "Desmond", "Terrell", "Omar", "Mateo", "Diego", "Carlos", "Luis", "Miguel", "Rafael",
+  "Emmanuel", "Isaac", "Elias", "Silas", "Theo", "Rowan", "Declan", "Brendan", "Keegan", "Shane",
+]
+domestic_last = [
+  "Smith", "Johnson", "Williams", "Brown", "Jones", "Garcia", "Miller", "Davis", "Rodriguez", "Martinez",
+  "Hernandez", "Lopez", "Gonzalez", "Wilson", "Anderson", "Thomas", "Taylor", "Moore", "Jackson", "Martin",
+  "Lee", "Perez", "Thompson", "White", "Harris", "Sanchez", "Clark", "Ramirez", "Lewis", "Robinson",
+  "Walker", "Young", "Allen", "King", "Wright", "Scott", "Torres", "Nguyen", "Hill", "Flores",
+  "Green", "Adams", "Nelson", "Baker", "Hall", "Rivera", "Campbell", "Mitchell", "Carter", "Roberts",
+  "Gomez", "Phillips", "Evans", "Turner", "Diaz", "Parker", "Cruz", "Edwards", "Collins", "Reyes",
+  "Stewart", "Morris", "Morales", "Murphy", "Cook", "Rogers", "Gutierrez", "Ortiz", "Morgan", "Cooper",
+  "Peterson", "Bailey", "Reed", "Kelly", "Howard", "Ramos", "Kim", "Cox", "Ward", "Richardson",
+  "Watson", "Brooks", "Chavez", "Wood", "James", "Bennett", "Gray", "Mendoza", "Ruiz", "Hughes",
+  "Price", "Alvarez", "Castillo", "Sanders", "Patel", "Myers", "Long", "Ross", "Foster", "Jimenez",
+  "Powell", "Jenkins", "Perry", "Russell", "Sullivan", "Bell", "Coleman", "Butler", "Henderson", "Barnes",
+  "Gonzales", "Fisher", "Vasquez", "Simmons", "Romero", "Jordan", "Patterson", "Alexander", "Hamilton", "Graham",
+  "Reynolds", "Griffin", "Wallace", "Moreno", "West", "Cole", "Hayes", "Bryant", "Herrera", "Gibson",
+  "Ellis", "Tran", "Medina", "Aguilar", "Stevens", "Murray", "Ford", "Castro", "Marshall", "Owens",
+  "Harrison", "Fernandez", "McDonald", "Woods", "Washington", "Kennedy", "Wells", "Vargas", "Henry", "Chen",
+  "Freeman", "Webb", "Tucker", "Guzman", "Burns", "Crawford", "Olson", "Simpson", "Porter", "Hunter",
+  "Gordon", "Mendez", "Silva", "Shaw", "Snyder", "Mason", "Dixon", "Munoz", "Hunt", "Hicks",
+  "Holmes", "Palmer", "Wagner", "Black", "Robertson", "Boyd", "Rose", "Stone", "Salazar", "Fox",
+  "Warren", "Mills", "Meyer", "Rice", "Schmidt", "Garza", "Daniels", "Ferguson", "Nichols", "Stephens",
+  "Soto", "Weaver", "Ryan", "Gardner", "Payne", "Grant", "Dunn", "Kelley", "Spencer", "Hawkins",
+]
+import_first = [
+  "Alejandro", "Pablo", "Sergio", "Javier", "Álvaro", "Iker", "Unai", "Marcos", "Rodrigo", "Gonzalo",
+  "João", "Pedro", "Tiago", "Rui", "Gonçalo", "Bruno", "Thiago", "Gustavo", "Felipe", "Vinícius",
+  "Antoine", "Hugo", "Théo", "Lucas", "Mathis", "Baptiste", "Clément", "Julien", "Maxime", "Bastien",
+  "Lukas", "Jonas", "Leon", "Felix", "Niklas", "Florian", "Tobias", "Moritz", "Jannik", "Maximilian",
+  "Lorenzo", "Matteo", "Alessandro", "Federico", "Riccardo", "Davide", "Simone", "Giacomo", "Nicolò", "Andrea",
+  "Daan", "Sem", "Bram", "Jesse", "Thijs", "Ruben", "Stijn", "Jens", "Wout", "Joost",
+  "Erik", "Lars", "Magnus", "Henrik", "Oskar", "Anders", "Mikkel", "Sander", "Emil", "Viktor",
+  "Kwame", "Kofi", "Yaw", "Kwabena", "Chidi", "Emeka", "Tunde", "Sekou", "Moussa", "Ibrahima",
+  "Mamadou", "Ousmane", "Abdoulaye", "Cheikh", "Babacar", "Seydou", "Adama", "Bakary", "Lamine", "Idrissa",
+  "Santiago", "Matías", "Facundo", "Nicolás", "Agustín", "Joaquín", "Valentín", "Franco", "Benjamín", "Tomás",
+]
+import_last = [
+  "García", "Fernández", "González", "Rodríguez", "López", "Martínez", "Sánchez", "Pérez", "Gómez", "Martín",
+  "Jiménez", "Ruiz", "Hernández", "Díaz", "Moreno", "Muñoz", "Álvarez", "Romero", "Navarro", "Torres",
+  "Domínguez", "Vázquez", "Ramos", "Gil", "Serrano", "Blanco", "Molina", "Morales", "Ortega", "Delgado",
+  "Ferreira", "Pereira", "Costa", "Carvalho", "Almeida", "Ribeiro", "Barbosa", "Rocha", "Teixeira", "Correia",
+  "Moreau", "Laurent", "Lefebvre", "Michel", "Garnier", "Faure", "Rousseau", "Blanchard", "Gauthier", "Perrin",
+  "Bonnet", "Mercier", "Lambert", "Fontaine", "Chevalier", "Robin", "Masson", "Girard", "Dupont", "Lemoine",
+  "Müller", "Schneider", "Fischer", "Weber", "Becker", "Hoffmann", "Schulz", "Koch", "Richter", "Klein",
+  "Wolf", "Schröder", "Neumann", "Zimmermann", "Braun", "Krüger", "Hartmann", "Lange", "Werner", "Krause",
+  "Rossi", "Russo", "Ferrari", "Esposito", "Bianchi", "Romano", "Colombo", "Ricci", "Marino", "Greco",
+  "Bruno", "Gallo", "Conti", "De Luca", "Mancini", "Fontana", "Giordano", "Rizzo", "Lombardi", "Moretti",
+  "de Jong", "Jansen", "de Vries", "van den Berg", "van Dijkhuizen", "Bakker", "Visser", "Smit", "Meijer", "de Boer",
+  "Mulder", "de Groot", "Bos", "Vos", "Peters", "Hendriks", "van Leeuwen", "Dekker", "Brouwer", "de Wit",
+  "Hansen", "Johansen", "Olsen", "Larsen", "Andersen", "Nilsen", "Pedersen", "Kristiansen", "Lindqvist", "Berg",
+  "Mensah", "Owusu", "Boateng", "Asante", "Osei", "Okafor", "Eze", "Nwosu", "Adeyemi", "Balogun",
+  "Diallo", "Traoré", "Camara", "Keita", "Coulibaly", "Sow", "Ndiaye", "Diop", "Fofana", "Sissoko",
+]
+
 [blocklist]
 # Real professional club names (and close variants) the generator must never produce.
 names = [
@@ -171,4 +243,26 @@ names = [
   "Kansas City Spurs", "AV Alta", "Athletic Club Boise", "Spokane Velocity", "Sporting Cascades",
   "Ballard FC", "Akron City", "Akron City FC", "Savannah Clovers", "Savannah Clovers FC", "San Francisco City", "Central Valley Fuego", "Reno 1868", "San Diego Loyal", "FC Tucson",
   "Los Angeles Aztecs", "Tacoma Stars", "Denver Dynamos", "Ogden City SC", "Seattle Reign", "Portland Thorns",
+]
+
+# Real players (BM.2): a generated player name must never match one of these (normalized), nor
+# any club name above.
+players = [
+  "Christian Pulisic", "Weston McKennie", "Tyler Adams", "Gio Reyna", "Giovanni Reyna", "Sergino Dest",
+  "Antonee Robinson", "Tim Weah", "Timothy Weah", "Yunus Musah", "Brenden Aaronson", "Josh Sargent",
+  "Folarin Balogun", "Ricardo Pepi", "Matt Turner", "Zack Steffen", "Chris Richards", "Miles Robinson",
+  "Walker Zimmerman", "Tim Ream", "DeAndre Yedlin", "Jordan Morris", "Paul Arriola", "Kellyn Acosta",
+  "Landon Donovan", "Clint Dempsey", "Michael Bradley", "Jozy Altidore", "Tim Howard", "Brad Friedel",
+  "Kasey Keller", "Brian McBride", "Claudio Reyna", "Eddie Pope", "Cobi Jones", "Alexi Lalas",
+  "Brad Guzan", "DaMarcus Beasley", "Carlos Bocanegra", "Steve Cherundolo", "Oguchi Onyewu", "Jermaine Jones",
+  "Geoff Cameron", "Fabian Johnson", "Bobby Wood", "Eric Wynalda", "Tab Ramos", "Marcelo Balboa",
+  "Lionel Messi", "Cristiano Ronaldo", "Kylian Mbappe", "Erling Haaland", "Harry Kane", "Kevin De Bruyne",
+  "Mohamed Salah", "Neymar", "Luka Modric", "Robert Lewandowski", "Karim Benzema", "Sergio Ramos",
+  "Sergio Busquets", "Jordi Alba", "Luis Suarez", "Gareth Bale", "Wayne Rooney", "David Beckham",
+  "Thierry Henry", "Zlatan Ibrahimovic", "Andrea Pirlo", "Frank Lampard", "Steven Gerrard", "Kaka",
+  "David Villa", "Didier Drogba", "Bastian Schweinsteiger", "Gonzalo Higuain", "Carlos Vela", "Josef Martinez",
+  "Sebastian Giovinco", "Nicolas Lodeiro", "Diego Valeri", "Bradley Wright-Phillips", "Chris Wondolowski",
+  "Vinicius Junior", "Jude Bellingham", "Bukayo Saka", "Phil Foden", "Pedri", "Gavi", "Lamine Yamal",
+  "Rodri", "Virgil van Dijk", "Alisson Becker", "Thibaut Courtois", "Manuel Neuer", "Antoine Griezmann",
+  "Paul Pogba", "N'Golo Kante", "Sadio Mane", "Riyad Mahrez", "Son Heung-min", "Romelu Lukaku",
 ]

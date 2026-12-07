@@ -308,7 +308,7 @@ def _name(world: World, cid: str) -> str:
     return identity.name if identity else cid
 
 
-def _day_events(game: Game, before_played: int, squad_before: set[str], st: SeasonState,
+def _day_events(game: Game, before_played: int, squad_before: dict[str, str], st: SeasonState,
                 day: date, result: SeasonResult | None) -> list[Event]:
     """Your club's results, movement and window changes from the day just run."""
     world, cid, events = game.world, game.club_id, []
@@ -327,11 +327,11 @@ def _day_events(game: Game, before_played: int, squad_before: set[str], st: Seas
                     events.append(Event(day, "movement", f"{kind.title()} to Tier {tier} {division}",
                                         {"kind": kind, "tier": tier, "division": division}))
     if result is not None:
-        after = {p.player_id for p in squad_of(cid, world)}
-        for pid in sorted(after - squad_before):
-            events.append(Event(day, "joined", f"{pid} joined", {"player_id": pid}))
-        for pid in sorted(squad_before - after):
-            events.append(Event(day, "left", f"{pid} left", {"player_id": pid}))
+        after = {p.player_id: p.name for p in squad_of(cid, world)}
+        for pid in sorted(after.keys() - squad_before.keys()):
+            events.append(Event(day, "joined", f"{after[pid] or pid} joined", {"player_id": pid}))
+        for pid in sorted(squad_before.keys() - after.keys()):
+            events.append(Event(day, "left", f"{squad_before[pid] or pid} left", {"player_id": pid}))
         events.append(Event(day, "season_end", f"Season {result.season_year} complete",
                             {"result": result}))
     return events
@@ -353,8 +353,8 @@ def advance(game: Game, until: str = "decision") -> list[Event]:
     while not _blocked(game):
         st, day = game.season, game.day
         before = len(st.result.fixtures) if st.started else 0
-        squad = ({p.player_id for p in squad_of(game.club_id, game.world)}
-                 if game.club_id and st.started and day == st.last_day else set())
+        squad = ({p.player_id: p.name for p in squad_of(game.club_id, game.world)}
+                 if game.club_id and st.started and day == st.last_day else {})
         result = step_day(game)
         days_run += 1
         if game.club_id:
