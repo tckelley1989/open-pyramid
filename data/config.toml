@@ -6,6 +6,11 @@ default_start_year = 2030
 spend_mult_sigma = 0.15          # lognormal sigma for each club's owner spending multiplier
 opening_cash_months = 3          # opening cash = this many months of projected costs
 
+[pyramid]
+# Shape the world loader enforces. Index 0 is Tier 1.
+divisions = [["National"], ["East", "West"], ["Central", "Northeast", "Southeast", "West"]]
+league_sizes = [20, 18, 16]      # clubs in each league of the tier
+
 [media]
 pool = 600_000_000
 tier_shares = [0.75, 0.15, 0.07, 0.03]   # Tier 1, 2, 3, Tier 4 grassroots fund
