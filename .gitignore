@@ -13,3 +13,8 @@ out/
 sandbox/worlds/
 
 saves/
+
+# playtest games and transcripts (reports and bot summaries are kept)
+playtest/**/*.pkl
+playtest/**/*.log.txt
+playtest/bots.csv
