@@ -9,6 +9,7 @@ from pyramid.world import (
     League,
     base_values,
     load_world,
+    expected_media_cents,
     tier_reference_revenue_cents,
     validate_world,
 )
@@ -164,7 +165,7 @@ def test_base_values_are_int_cents(world):
         t = world.tiers[c.tier]
         assert bv.revenue_cents == (
             bv.attendance * t.league_home_games * (bv.ticket_yield_cents + t.per_cap_cents)
-            + bv.commercial_cents + bv.other_cents
+            + bv.commercial_cents + bv.other_cents + bv.media_cents
         )
 
 
@@ -173,6 +174,7 @@ def test_reference_club_hits_tier_references(world):
         expected = (
             t.attendance_ref * t.league_home_games * (t.ticket_yield_ref_cents + t.per_cap_cents)
             + t.commercial_ref_cents + t.other_ref_cents
+            + expected_media_cents(tier, world.config)
         )
         assert tier_reference_revenue_cents(tier, world) == expected
 
@@ -181,6 +183,13 @@ def test_cash_is_int_and_positive(world):
     for c in world.clubs.values():
         assert type(c.cash_cents) is int
         assert c.cash_cents > 0
+
+
+def test_expected_media_matches_pool(world):
+    m = world.config["media"]
+    for tier, n_clubs in ((1, 20), (2, 36), (3, 64)):
+        total = expected_media_cents(tier, world.config) * n_clubs
+        assert abs(total - m["pool"] * 100 * m["tier_shares"][tier - 1]) <= n_clubs
 
 
 def test_ticket_yield_ignores_share_and_culture(world):

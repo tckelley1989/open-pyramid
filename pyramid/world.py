@@ -73,7 +73,8 @@ class BaseValues:
     ticket_yield_cents: int
     commercial_cents: int
     other_cents: int
-    revenue_cents: int
+    media_cents: int         # expected media share: tier pool / clubs in the tier
+    revenue_cents: int       # matchday + commercial + other + media
 
 
 @dataclass
@@ -172,7 +173,7 @@ def load_world(data_dir: Path, start_year: int, rng: Generator) -> World:
             raise ValueError(f"Duplicate club_id {club.club_id!r} in clubs.csv")
         clubs[club.club_id] = club
 
-    _assign_identities(clubs, rng)
+    _assign_identities(clubs, rng, Path(data_dir))
 
     leagues: list[League] = []
     for tier_index, divisions in enumerate(config["pyramid"]["divisions"]):
@@ -195,14 +196,15 @@ def load_world(data_dir: Path, start_year: int, rng: Generator) -> World:
     return world
 
 
-def _assign_identities(clubs: dict[str, Club], rng: Generator) -> None:
+def _assign_identities(clubs: dict[str, Club], rng: Generator, data_dir: Path) -> None:
     """Give every club an identity, in club_id order, unique across the world."""
     taken: set[str] = set()
     by_market: dict[str, list[Identity]] = {}
     for club in clubs.values():  # clubs is already in club_id order
         siblings = by_market.setdefault(club.market, [])
         identity = make_identity(
-            club.market, club.state, club.metro_pop, rng, taken, list(siblings)
+            club.market, club.state, club.metro_pop, rng, taken, list(siblings),
+            data_dir=data_dir,
         )
         club.identity = identity
         siblings.append(identity)
@@ -258,6 +260,18 @@ def validate_world(world: World) -> None:
         raise ValueError("Invalid world shape:\n  " + "\n  ".join(errors))
 
 
+def expected_media_cents(tier: int, config: dict) -> int:
+    """Average media income per club in a tier: pool x tier share / clubs in the tier.
+
+    Merit, broadcast and parachute money average out to this; Phase A uses it for the
+    revenue base that squad cost and cost scaling depend on.
+    """
+    media, shape = config["media"], config["pyramid"]
+    clubs_in_tier = shape["league_sizes"][tier - 1] * len(shape["divisions"][tier - 1])
+    pool_cents = media["pool"] * CENTS_PER_DOLLAR
+    return round(pool_cents * media["tier_shares"][tier - 1] / clubs_in_tier)
+
+
 def _market_line(
     ref: float, metro_pop: float, beta: float, share: float, culture: float, culture_exp: float,
     pop_ref: float,
@@ -286,14 +300,17 @@ def _base_values(
     other = round(
         _market_line(t.other_ref_cents, metro_pop, t.other_beta, share, culture, com_exp, pop_ref)
     )
+    media = expected_media_cents(t.tier, config)
     revenue = (
-        attendance * t.league_home_games * (ticket_yield + t.per_cap_cents) + commercial + other
+        attendance * t.league_home_games * (ticket_yield + t.per_cap_cents)
+        + commercial + other + media
     )
     return BaseValues(
         attendance=attendance,
         ticket_yield_cents=ticket_yield,
         commercial_cents=commercial,
         other_cents=other,
+        media_cents=media,
         revenue_cents=revenue,
     )
 

@@ -114,7 +114,7 @@ def _pick(options: list[str], rng: Generator) -> str:
 
 def make_identity(
     market: str, state: str, metro_pop: int, rng: Generator, taken: set[str],
-    market_siblings: list[Identity],
+    market_siblings: list[Identity], *, data_dir: Path = DATA_DIR,
 ) -> Identity:
     """A fictional identity for one club in a market.
 
@@ -122,8 +122,8 @@ def make_identity(
     new ones. `market_siblings` are identities of other clubs in the same market, which
     this club's suffix (or prefix), short name and colors avoid.
     """
-    names = load_names()
-    cfg = load_identity_config()
+    names = load_names(Path(data_dir))
+    cfg = load_identity_config(Path(data_dir))
     key = f"{market}|{state}"
     if key not in names["places"]:
         raise ValueError(f"names.toml [places] has no entry for {key!r}")

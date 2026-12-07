@@ -106,8 +106,9 @@ def test_nicknames_unique_while_nouns_last(worlds, names):
     n_nouns = len(names["nickname_nouns"])
     for w in worlds:
         nicks = [i.nickname for i in identities(w)]
-        assert len(set(nicks[:n_nouns])) == n_nouns
-        assert len(set(nicks)) == n_nouns
+        k = min(n_nouns, len(nicks))
+        assert len(set(nicks[:k])) == k
+        assert len(set(nicks)) == k
 
 
 def test_founded_in_range(worlds, cfg):
