@@ -264,7 +264,7 @@ For your club, the general manager follows the same rules under your owner figur
 
 ### Owner goals, fan expectations and the head coach
 
-**Objective.** Each June every owner sets the next season's objective from its type and the fans' expectation. Fan expectation = the finish implied by the club's budget rank in its league. Objectives: promotion, top half, survival, or a profit target (private equity). Your club's objective is shown; you set it in B3.
+**Objective.** Each June every owner sets the next season's objective from its type and the fans' expectation. Fan expectation = the finish implied by the club's budget rank in its league. Objectives: promotion, top half, survival, or a profit target (private equity). Your club's objective is your decision each June (see Rulings); on Auto it follows the fan expectation.
 
 **Head coach.** A new minimal entity: `quality` drawn from N(0, `coach_sd`), a contract of 2 to 3 years and a wage. Club edge keeps its AR(1) form but now reverts to the coach's quality instead of 0, so a good coach is a lasting edge and a firing resets it. B3 adds the coach's system and tactics on top.
 
@@ -347,6 +347,7 @@ The Phase A targets stay, with two changed and five added:
 ### BM decisions
 
 - **Season budget** now takes the owner figure in dollars (positive invest, negative take); the forecast shows the budget it buys and the owner money the season is likely to need, as fixed in PR #14.
+- **Season objective**: window cadence, due with the season budget; promotion, top half, survival or a profit target; Auto follows the fan expectation.
 - **Fire the coach**: event cadence, any day; Auto follows the AI owner's rule.
 
 ### Interface
@@ -357,18 +358,18 @@ Club screen: owner type, wealth and confidence; coach and his quality band; each
 
 | Step | Work |
 |---|---|
-| BM.1 | Owners: types, wealth, the owner figure, dividends, the new budget formula, the budget decision in dollars; invariant 20 |
+| BM.1 | Owners: types, wealth, the owner figure, dividends, the new budget formula, the budget decision in dollars; fixed costs at elasticity 1.0 and the new Tier 2 and 3 levels; invariant 20 |
 | BM.2 | Players: home metro, preferences, names |
 | BM.3 | The market: offers, choice, rounds, fill, locked wages; the abroad offer replaces the drain; invariants 17, 18, 21 |
 | BM.4 | Keeping, selling and releasing; invariant 19 |
-| BM.5 | Owner goals, fan expectation, the head coach, confidence and firing; the fire-coach decision |
+| BM.5 | Owner goals, fan expectation, the head coach, confidence and firing; the season objective and fire-coach decisions |
 | BM.6 | Interface (Club and Window screens), playtest CLI, regenerated hashes, full recalibration, a bots run and a playtest round |
 
-### Open points for review
+### Rulings (December 7)
 
-1. The owner-type shares and wealth figures above are placeholders; they set how much money the league has.
-2. Fixed costs are flat by tier, so many small Tier 3 clubs lose money under any budget. Should fixed costs scale with revenue, as real clubs cut staff and spend to match?
-3. Your club's objective is shown but not chosen until B3. Choose it in BM instead?
+1. **Owner wealth and type shares** stay as written as starting values. BM.6 calibrates them, together with the cost levels below, until the spending and finish targets hold.
+2. **Fixed costs scale with revenue.** They already scale at `cost_elasticity` 0.5, but at the starting levels the median Tier 3 club spends 63% of revenue on fixed costs (79% at the top of the range), plus about 10% on travel, so the 25-man minimum squad puts small clubs into loss. BM.1 sets `cost_elasticity` to 1.0 in every tier and lowers the Tier 2 and Tier 3 reference fixed costs so that fixed costs are about 40% of revenue at the tier reference (Tier 1 stays at 29%). BM.6 calibrates the levels. Check: a Tier 3 club at the bottom of the revenue range can break even at the floor squad.
+3. **You choose your objective in BM.** Each June, with the owner figure, you pick promotion, top half, survival or a profit target. It drives your owner confidence and the coach-firing suggestion. On Auto it follows the fan expectation. Add `season_objective` to the BM decisions (cadence "window", due with the season budget).
 
 ## B1 to B4 in outline
 
