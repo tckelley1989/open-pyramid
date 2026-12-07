@@ -1,0 +1,4 @@
+# For Streamlit Community Cloud; local installs use pyproject.toml.
+numpy>=1.26
+pandas>=2.1
+streamlit>=1.40

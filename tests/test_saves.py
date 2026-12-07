@@ -101,3 +101,32 @@ def test_missing_save(after_one, tmp_path):
     save_game(after_one, path, "x")
     with pytest.raises(KeyError):
         load_game(path, 99)
+
+
+# --- signed save files for hosted play ---------------------------------------------------------
+
+KEY = b"k" * 32
+
+
+def test_packed_save_continues_like_the_original(after_one):
+    from pyramid.saves import pack_game, unpack_game
+    original, loaded = copy.deepcopy(after_one), unpack_game(pack_game(after_one, KEY), KEY)
+    for g in (original, loaded):
+        advance(g, "month")
+    assert loaded.day == original.day
+    assert [(e.day, e.account, e.cat, e.cents) for e in loaded.ledger] == \
+        [(e.day, e.account, e.cat, e.cents) for e in original.ledger]
+
+
+def test_packed_save_refuses_other_keys_and_edits(after_one):
+    from pyramid.saves import pack_game, unpack_game
+    data = pack_game(after_one, KEY)
+    with pytest.raises(ValueError, match="not made by this server"):
+        unpack_game(data, b"x" * 32)
+    edited = data[:-1] + bytes([data[-1] ^ 1])
+    with pytest.raises(ValueError, match="not made by this server"):
+        unpack_game(edited, KEY)
+    with pytest.raises(ValueError, match="not an Open Pyramid save"):
+        unpack_game(b"garbage", KEY)
+    with pytest.raises(ValueError, match="save key is required"):
+        unpack_game(data, b"")

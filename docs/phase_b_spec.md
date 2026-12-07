@@ -108,6 +108,11 @@ One SQLite file holds many saves. Table `saves`: save_id, label, created (local 
 - **Auto-save.** `advance` has no save path, so the interface calls `autosave` whenever `advance` returns a season end.
 - **Invariant 15.** Seed 2 with a Tier 1 club: saves made on November 1 and at the waiting budget point, each loaded and continued on Auto, give the same two season hashes as the unbroken game, which are the Phase A hashes.
 
+**Implementation decisions (hosted play, after B0.4).**
+- **Two modes.** With no save key the app plays locally as above: one SQLite file, auto-save at every season end. With a save key (Streamlit secret `save_key`, or `$OPEN_PYRAMID_SAVE_KEY`, at least `[app].min_save_key_chars` characters) it runs hosted: each visitor's `Game` lives only in their browser session, the shared SQLite file is never read or written, and season end tells the player to download a save.
+- **Signed save files.** `pack_game(game, key)` writes `OPSAVE1` + an HMAC-SHA256 tag + the zlib-compressed pickle; `unpack_game(data, key)` checks the tag with `hmac.compare_digest` before unpickling and raises `ValueError` for a foreign key, an edited file or a non-save. A visitor can only load a file this server signed, so a hand-made pickle never reaches `pickle.loads`. Uploads over `[app].max_upload_mb` are refused. Changing the key retires every save made with the old one.
+- **Deploy.** `requirements.txt` lists numpy, pandas and streamlit for Streamlit Community Cloud, which reads it before `pyproject.toml`. Use Python 3.12.
+
 ### The Streamlit interface
 
 `app.py` at the repository root; `streamlit run app.py` opens it in the browser on your computer. The `Game` lives in `st.session_state`.

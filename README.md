@@ -95,3 +95,13 @@ Run pytest and show me the results.
 - [ ] Ten seasons run in under 30 seconds
 - [ ] Read one full season's printout and note what was interesting and what was flat
 - [ ] Decide: start Phase B, or redesign first
+
+## Hosted play (Streamlit Community Cloud)
+
+Deploy `app.py` from this repository with Python 3.12, and add a secret in the app's settings:
+
+```toml
+save_key = "a long random string, at least 32 characters"
+```
+
+With the key set, each visitor's game lives in their browser tab and they keep it by downloading a signed `.opsave` file, then uploading it later. The server keeps no saves, and it loads only files it signed. Without the key the app runs in local mode and writes `saves/open_pyramid.sqlite`, which you do not want on a shared server.
