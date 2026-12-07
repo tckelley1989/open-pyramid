@@ -6,7 +6,7 @@ Build one step per session, in the spec's build order. Phase A is done and calib
 ## Hard rules
 
 - Money is integer cents. Never a float in the ledger or in `cash_cents`.
-- Only `finance.post` changes `cash_cents`. Only `sim.py` mutates the world.
+- Only `finance.post` changes `cash_cents`. Only the clock (`sim.py` and `game.py`) mutates the world.
 - One seeded `numpy.random.Generator` is passed into every function that draws. Never `random`, never `np.random.<func>` globals, never iterate a set or dict where order affects a draw.
 - Every constant lives in `data/config.toml` or `data/tiers.csv`. No magic numbers in code. If a needed constant is missing, add it to config and say so.
 - Signatures in `pyramid/` match the spec. Do not change a signature or another module without asking.

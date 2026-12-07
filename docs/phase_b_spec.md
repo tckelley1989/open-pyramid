@@ -51,6 +51,13 @@ def load_game(path: Path, save_id: int) -> Game: ...
 
 **Equivalence rule.** With every decision left at its default, a `Game` must produce exactly the seasons `run_season` produces for the same seed: the same result hashes (invariant 14). This is the regression net for all of Phase B: any change that moves a default-decision season must be deliberate and documented.
 
+**Implementation decisions (step B0.1).**
+- **Game now, levers later.** `game.py` defines `Game` with every field above; `club_id` is `str | None` so `run_season` can drive a world with no owned club. `decisions`, `pending` and `history` start empty and are typed in B0.2 and B0.3. `season_game(world, ledger, rng, club_id=None)` makes a `Game` at the first day of the world's season; `new_game` comes in B0.2.
+- **step_day.** `step_day(game) -> SeasonResult | None` runs one day and moves `game.day` on. It returns the finished season's result on the last day, after the rollover, and `None` otherwise.
+- **Starting a season.** The last day runs the rollover and leaves a `SeasonState` for the new year that is not yet started. The first `step_day` of a season builds the schedule, the gate table and the media deposit before July 1's events, so the rng sequence is exactly Phase A's and `run_season` stays a thin loop.
+- **SeasonState.** Holds the fixtures left by date, the gate table, the `SeasonResult` being filled (tables, playoffs, movement, fixtures played), where the season's entries start in the ledger, and its last, playoff and settlement days.
+- **Invariant 14.** `tests/data/phase_a_hashes.json` holds the Phase A hashes for seeds 1, 2 and 3 over five seasons from 2030, recorded before the clock moved. `tests/make_golden_hashes.py` rewrites it, only after a deliberate, documented change to default-decision seasons.
+
 ### Decision points
 
 ```python
@@ -126,7 +133,7 @@ Advancing to the season end takes about 1.5 seconds a season on a laptop, so eve
 
 | Step | Work | Hours |
 |---|---|---|
-| B0.1 | `step_day` and `SeasonState`; `run_season` rebuilt on it; invariant 14 | 8-10 |
+| B0.1 | `step_day` and `SeasonState`; `run_season` rebuilt on it; invariant 14 (done) | 8-10 |
 | B0.2 | `Game`, `advance`, decision registry, the two decisions, invariant 16 | 6-8 |
 | B0.3 | Saves, invariant 15 | 3-5 |
 | B0.4 | Streamlit screens | 8-12 |
