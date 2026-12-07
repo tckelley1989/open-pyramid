@@ -110,13 +110,13 @@ def test_spec_worked_examples(world):
     a.morale = b.morale = 0.0
     a.edge = b.edge = 0.0
     lh, la = expected_goals(a, b, world.config)
-    assert lh == pytest.approx(math.exp(0.46)) and la == pytest.approx(math.exp(0.20))
-    assert lh + la == pytest.approx(2.8, abs=0.05)
+    assert lh == pytest.approx(math.exp(0.44)) and la == pytest.approx(math.exp(0.18))
+    assert lh + la == pytest.approx(2.75, abs=0.05)
     a.attack = a.defense = 125.0
     b.attack = b.defense = 100.0
     lh, la = expected_goals(a, b, world.config)
-    assert lh == pytest.approx(math.exp(0.91)) and lh == pytest.approx(2.48, abs=0.01)
-    assert la == pytest.approx(math.exp(-0.25)) and la == pytest.approx(0.78, abs=0.01)
+    assert lh == pytest.approx(math.exp(0.89)) and lh == pytest.approx(2.44, abs=0.01)
+    assert la == pytest.approx(math.exp(-0.27)) and la == pytest.approx(0.76, abs=0.01)
 
 
 def test_morale_and_penalty_shift_ratings(world):

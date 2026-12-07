@@ -40,7 +40,7 @@ parachute_rates = { one_year_40 = [0.40], two_year_55_45 = [0.55, 0.45] }
 monthly_payments = 12
 
 [match]
-mu = 0.20                        # baseline log goal rate
+mu = 0.18                        # baseline log goal rate
 home = 0.26                      # home advantage (log scale)
 k = 0.018                         # log goal change per ability point of attack over defense
 

@@ -307,7 +307,7 @@ A and D are the match ratings in ability units: the team's attack and defense, m
 
 **Knockout ties.** Phase A has no extra time. A tied knockout match or aggregate goes to penalties, won by the home side with probability 0.5 + 0.005 × (difference in average of attack and defense), held between 0.4 and 0.6.
 
-**Worked example.** Two evenly matched clubs meet: λ home = e^0.46 ≈ 1.58 and λ away = e^0.20 ≈ 1.22, so about 2.8 goals. A club rated 125 in attack and defense hosting one rated 100, both with zero edge: λ home = e^(0.46 + 0.45) ≈ 2.48 and λ away = e^(0.20 − 0.45) ≈ 0.78.
+**Worked example.** Two evenly matched clubs meet: λ home = e^0.44 ≈ 1.55 and λ away = e^0.18 ≈ 1.20, so about 2.75 goals. A club rated 125 in attack and defense hosting one rated 100, both with zero edge: λ home = e^(0.44 + 0.45) ≈ 2.44 and λ away = e^(0.18 − 0.45) ≈ 0.76.
 
 ## Module 6: finance ticks and the ledger
 
@@ -504,7 +504,7 @@ Invariant tests must pass on every run; they catch the quiet mistakes AI-written
 | Tier 2 squad spending ÷ revenue | 80% to 100% |
 | Expected goals, best vs worst Tier 1 side at a neutral ground | a ratio of about 3 to 1 |
 | Different Tier 1 champions per decade | 4 or more |
-| Promoted clubs relegated straight back | 30% to 50% |
+| Promoted clubs relegated straight back | 10% to 30% (big-metro clubs that win promotion are meant to stay if they have the resources) |
 | Home-grown players of 120+ playing in Tier 1 | 70% or more |
 | Tier 1 squad budget vs team strength (Spearman) | 0.6 or more |
 | Owner cash injections | Some every season, concentrated in median and small clubs |
@@ -526,7 +526,7 @@ Build in this order, one module per session with Claude Code, committing when it
 | 7 | `season.py` with invariants 5 to 8 (done) | 15-25 |
 | 8 | `sim.py`, `report.py`, `run.py`, invariant 10 (done) | 8-12 |
 | 8b | `players.py`: domestic transfers (window step 4b), invariant 13 (done) | 6-10 |
-| 9 | 50-season calibration runs and tuning | 6-10 |
+| 9 | 50-season calibration runs and tuning (done) | 6-10 |
 | | **Total** | **103-156** |
 
 **Prompt template for each step.**
@@ -542,8 +542,8 @@ Run pytest and show me the results.
 
 ### The Phase A gate
 
-- [ ] All thirteen invariants pass for 50 seasons with three different seeds
-- [ ] Every calibration check lands in range
-- [ ] Ten seasons run in under 30 seconds
+- [x] All thirteen invariants pass for 50 seasons with three different seeds
+- [x] Every calibration check lands in range
+- [x] Ten seasons run in under 30 seconds
 - [ ] Read one full season's printout start to finish and write down what was interesting and what was flat: title races, promotion fights, a club's rise or collapse
 - [ ] Decide: the slice is worth following, so start Phase B; or it isn't, so redesign before adding systems

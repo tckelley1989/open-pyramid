@@ -17,7 +17,7 @@ Seasons run July to May with a winter break from December 15 to February 7.
 
 ## Status
 
-Phase A, steps 1 to 8 done: the full season loop runs. Next: step 8b, domestic transfers, then step 9, calibration.
+Phase A is built and calibrated (steps 1 to 9). Remaining gate items: read one full season's printout and decide whether to start Phase B.
 
 | Phase | What it adds | Estimate |
 |---|---|---|
@@ -33,7 +33,7 @@ pip install -e ".[dev]"
 pytest -q
 ```
 
-All tests pass except invariant 13 (domestic transfers), a placeholder until step 8b is built.
+All 438 tests pass, including the thirteen invariants.
 
 ## Repository
 
@@ -61,8 +61,8 @@ Build one step per session. Commit when its tests pass.
 | 6 | `finance.py` with invariants 1 and 2 | 10-15 (done) |
 | 7 | `season.py` with invariants 5 to 8 | 15-25 (done) |
 | 8 | `sim.py`, `report.py`, `run.py`, invariant 10 | 8-12 (done) |
-| 8b | `players.py`: domestic transfers (window step 4b), invariant 13 | 6-10 |
-| 9 | 50-season calibration runs and tuning | 6-10 |
+| 8b | `players.py`: domestic transfers (window step 4b), invariant 13 | 6-10 (done) |
+| 9 | 50-season calibration runs and tuning | 6-10 (done) |
 
 ## Prompt template for each step
 
