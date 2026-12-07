@@ -248,3 +248,23 @@ def test_non_finite_choices_are_refused(at_point, bad):
     decide(g, "season_budget", dict(AUTO))
     events = advance(g, "season")
     assert events[-1].kind == "season_end"
+
+
+@pytest.mark.parametrize("choice", [{"ambition": -0.1}, {"ambition": 1.5}, {"ambition": "max"},
+                                    {"ambition": float("nan")}, {}])
+def test_budget_forecast_validates(at_point, choice):
+    """Bug 2: a negative ambition forecast a negative budget instead of being refused."""
+    with pytest.raises(ValueError):
+        budget_forecast(fresh(at_point), choice)
+    with pytest.raises(ValueError):
+        REGISTRY["season_budget"].forecast(fresh(at_point), choice)
+
+
+@pytest.mark.parametrize("change", [{"far_mode": "bus"}, {"hotel": "palace"},
+                                    {"bus_max_miles": -5}, {"day_before_miles": float("inf")}])
+def test_travel_forecast_validates(start, change):
+    """Bug 2: far_mode "bus" and unknown hotels were forecast instead of refused."""
+    with pytest.raises(ValueError):
+        travel_forecast(fresh(start), {**CHARTER, **change})
+    with pytest.raises(ValueError):
+        REGISTRY["travel_policy"].forecast(fresh(start), {**CHARTER, **change})

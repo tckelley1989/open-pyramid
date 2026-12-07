@@ -99,6 +99,7 @@ def _season_money(game: Game) -> tuple[int, int]:
 def budget_forecast(game: Game, choice: dict) -> dict:
     """The squad budget an ambition buys next season, and the owner money it is likely to
     need at this season's revenue and other costs."""
+    _budget_validate(game, choice)
     club = _club(game)
     if not _in_league(club, game.world):
         return {"squad_budget_cents": 0, "owner_money_cents": 0}
@@ -153,6 +154,7 @@ def _policy(choice: dict) -> TravelPolicy | None:
 def travel_forecast(game: Game, choice: dict) -> dict:
     """The travel bill and average fatigue penalty over this season's league away games
     (one at every other club in your league) under a policy ({} = the tier default)."""
+    _travel_validate(game, choice)
     world, cfg = game.world, game.world.config["travel"]
     club = replace(_club(game), travel_policy=_policy(choice))
     league = next((lg for lg in world.leagues if club.club_id in lg.club_ids), None)
