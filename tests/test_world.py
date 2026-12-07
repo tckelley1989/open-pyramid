@@ -118,8 +118,8 @@ def test_creation_defaults(world):
     assert world.tier4_pool == []
     for c in world.clubs.values():
         assert c.identity is not None
-        assert c.standing == 0.0 and c.morale == 0.0 and c.rating == 10.0
-        assert c.spend_mult > 0
+        assert c.standing == 0.0 and c.morale == 0.0
+        assert 0.0 <= c.ambition <= 1.0
 
 
 def test_same_seed_gives_identical_clubs(data_dir, world):
@@ -128,24 +128,23 @@ def test_same_seed_gives_identical_clubs(data_dir, world):
     assert again.leagues == world.leagues
 
 
-def test_different_seed_changes_spend_mult(data_dir, world):
+def test_different_seed_changes_ambition(data_dir, world):
     other = load_world(data_dir, START_YEAR, np.random.default_rng(SEED + 1))
-    assert [c.spend_mult for c in other.clubs.values()] != [
-        c.spend_mult for c in world.clubs.values()
+    assert [c.ambition for c in other.clubs.values()] != [
+        c.ambition for c in world.clubs.values()
     ]
 
 
-def test_spend_mult_mean_near_one(data_dir):
-    sigma = load_world(data_dir, START_YEAR, np.random.default_rng(SEED)).config["world"][
-        "spend_mult_sigma"
-    ]
+def test_ambition_mean_matches_beta(data_dir):
+    a, b = load_world(data_dir, START_YEAR, np.random.default_rng(SEED)).config["owners"][
+        "ambition_beta"]
     draws = [
-        c.spend_mult
+        c.ambition
         for s in range(40)
         for c in load_world(data_dir, START_YEAR, np.random.default_rng(s)).clubs.values()
     ]
-    # 4,800 draws: standard error of the mean is about sigma / sqrt(n) < 0.003.
-    assert abs(mean(draws) - 1) < 5 * sigma / len(draws) ** 0.5
+    sd = (a * b / ((a + b) ** 2 * (a + b + 1))) ** 0.5
+    assert abs(mean(draws) - a / (a + b)) < 5 * sd / len(draws) ** 0.5
 
 
 # --- market model and cash ------------------------------------------------------

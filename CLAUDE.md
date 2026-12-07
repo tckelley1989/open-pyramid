@@ -16,7 +16,7 @@ Build one module per session, in the spec's build order. Commit when its tests p
 ## Tests
 
 - `pytest` runs everything. `tests/test_data.py` checks the input files and must always pass.
-- `tests/test_invariants.py` holds ten placeholders that fail on purpose. Replace each with a real test when its module is built; never delete or skip one to get green.
+- `tests/test_invariants.py` holds the twelve invariants: real tests once their module is built, placeholders that fail on purpose until then. Replace each with a real test when its module is built; never delete or skip one to get green.
 - Run `pytest -q` and show the result at the end of every session.
 
 ## Style
