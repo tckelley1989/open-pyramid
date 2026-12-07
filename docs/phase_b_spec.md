@@ -1,14 +1,15 @@
 # Phase B specification: the owner's game
 
-Phase B turns the Phase A world into a game. You own one club; the clock stops for your decisions; you save and come back. Phase B builds in five waves, B0 to B4, each ending with something you can play. This file details B0 and outlines B1 to B4; each wave gets its full section before it is built.
+Phase B turns the Phase A world into a game. You own one club; the clock stops for your decisions; you save and come back. Phase B builds in waves B0, BM and B1 to B4, each ending with something you can play. This file details B0 and BM and outlines B1 to B4; each wave gets its full section before it is built.
 
-Phase A stays the foundation. Every Phase A module, invariant and calibration target still holds, and the other 119 clubs keep their Phase A behavior until Phase C gives them the levers too.
+Phase A stays the foundation. Its invariants still hold. BM replaces Phase A's budget formula and transfer window for all 120 clubs, after playtesting showed the Phase A money chain ran backwards; otherwise the other 119 clubs keep their Phase A behavior until Phase C gives them the levers too.
 
 ## Waves
 
 | Wave | What you get | Hours |
 |---|---|---|
 | B0 | Decision points in the clock, saves, the Streamlit interface, two first decisions (season budget, travel policy) | 25-35 |
+| BM | The market rebuilt: owners with types, wealth and goals; budget = revenue − costs − owner take; clubs compete and players choose; locked wages; a head coach owners can fire | |
 | B1 | Fan base and changing culture; ticket prices, season tickets, marketing, per-trip travel | 40-50 |
 | B2 | Sponsor offers and sponsor fit, merchandise, concessions, premium seating, stadium events, community programs, supporters' section | 45-55 |
 | B3 | The 13 operations decisions, with the player detail they act on: injuries, fitness, coach and system fit, familiarity | 55-70 |
@@ -170,11 +171,211 @@ Advancing to the season end takes about 1.5 seconds a season on a laptop, so eve
 | B0.3 | Saves, invariant 15 (done) | 3-5 |
 | B0.4 | Streamlit screens (done) | 8-12 |
 
+## BM: the market (before B1)
+
+Playtesting showed the Phase A money chain runs partly backwards: the squad budget ignores costs and owner profit, and after the window every club's wages are scaled up until the wage bill equals the budget, so money raises pay instead of buying players. BM rebuilds the chain the right way round, for every club:
+
+**revenue − costs − owner's take (or + owner's investment) = squad budget → clubs compete for players → players choose → wages are what they accept, and unspent budget stays as cash.**
+
+BM also gives owners goals and a head coach they can fire, because the owner's goals and the fans' expectations decide both who stays on the roster and who coaches it. BM changes results for all 120 clubs, so it ends with a full recalibration. Phase A's spec stays as the record of what was built; where BM replaces a Phase A rule it says so, and the Phase A section gets a one-line pointer.
+
+### Owners
+
+Each club has an owner with a type, wealth, patience and a stance. Types come from the design doc (World simulation); the multi-club group waits for Phase C.
+
+| Type | Share of clubs | Wealth, $M (lognormal median, sd of ln) | Patience | Stance each June |
+|---|---|---|---|---|
+| Billionaire | 0.15 | 2,000, 0.8 | 0.3 | Invests up to `invest_share` of wealth a season to chase the objective |
+| Local consortium | 0.40 | 150, 0.6 | 0.6 | Targets break-even: owner figure = 0, plus cover |
+| Fan-owned | 0.20 | 20, 0.5 | 0.9 | Targets a small surplus: takes nothing, invests nothing, budget = revenue − costs − `fan_surplus` × revenue |
+| Private equity | 0.25 | 400, 0.6 | 0.5 | Takes `pe_take` × expected revenue as profit; sells players at their peak |
+
+Shares and wealth are drawn per tier from `[owners]` (Tier 1 skews billionaire, Tier 3 skews fan-owned and consortium). `ambition` is retired; the drawn ambition no longer exists.
+
+**The owner figure.** One dollar amount a season: positive puts owner money into the club, negative takes profit out. It posts on July 1 as `OWNER_EQUITY` (in) or the new `OWNER_DIVIDEND` (out), and changes the owner's wealth by the same amount. A dividend can't exceed the club's cash. Your club's figure is the season budget decision, which now takes dollars instead of ambition.
+
+**Owner cover stays automatic** (decision of December 7): when cash goes below zero the owner covers it, the cover reduces wealth, and the interface shows the owner's wealth and every cover as it happens. Wealth can go negative and is shown; insolvency and loans wait for B4.
+
+### Squad budget
+
+> squad budget = expected revenue − expected fixed costs − expected travel + owner figure
+
+- Expected revenue is Phase A's `expected_revenue_cents` until B1 replaces it with fan-driven revenue; the chain doesn't change.
+- Expected travel is the travel forecast under the club's policy.
+- **Floor:** the budget is at least `squad_size` × the tier's minimum wage. If the floor binds, the gap shows up as owner cover during the season.
+- **The budget is a ceiling on wage commitments, not a target.** At the end of the window, the sum of wages for next season's squad is at most the budget. Unspent budget stays as cash. The Phase A wage-settle step (window step 8) is removed.
+
+Worked example. A Tier 3 club expects $1.45M revenue, $1.38M fixed costs and $0.29M travel, and its fan-owned owner targets a 2% surplus ($0.03M): budget = 1.45 − 1.38 − 0.29 − 0.03 = −$0.25M, so the floor applies (25 × $20,000 = $0.50M) and the owner covers about $0.25M over the season. Today the same club gets 0.25 × revenue on top of its costs and the owner covers more than double that. Whether small Tier 3 clubs should run at a loss at all is a calibration question: fixed costs may need to scale with revenue.
+
+### Players: home and preferences
+
+New `Player` fields:
+
+```python
+home_metro: str | None    # domestic players: drawn by metro population; imports: None (abroad)
+pref: Preferences         # drawn once per player, sums to 1
+
+@dataclass(frozen=True)
+class Preferences:
+    money: float          # weight on wage
+    time: float           # weight on playing time
+    market: float         # weight on market size and tier
+    home: float           # weight on being near home
+```
+
+Weights are drawn from a Dirichlet with `[market_pref].dirichlet` (default 4, 3, 2, 1: money first, home last), so some players chase money and some stay near home.
+
+### Offers and choice (replaces window steps 4, 4b, 5, 6 and 8)
+
+Every July 1 the window runs as a deferred-acceptance market, which always ends and gives the same result for the same seed.
+
+**Who is available.** Free agents (expired contracts, youth intake, released players, unsigned imports) and any contracted player whose club accepts a sale (see Keeping, selling and releasing). Players under contract are not available otherwise.
+
+**What a club offers.** Each club ranks the available players it could use: a player it could afford who would start, or who would beat its weakest player at a position it must fill. For each it offers a wage and a role:
+
+- **Role** = where the player would rank at his position in that squad: starter (in the best XI), rotation (next one per position), or bench. Playing time: starter 1.0, rotation 0.5, bench 0.15 (`[market].time_by_role`).
+- **Wage** starts at the player's reference wage, the Phase A asking wage (world wage ÷ `home_preference` for home-grown players, × `import_premium` for imports, never below the tier minimum), and rises by `raise_step` (10%) each round the club is outbid, up to its limit.
+- **Limit** = remaining budget − the minimum wage for every other open slot, and never above `max_wage_share` × the budget for one player. `max_wage_share` stays at 0.15 and now binds on the wage actually agreed.
+- **Fee** for a contracted player = `transfer_fee_multiple` × the offered wage, paid to the selling club; fees count against `transfer_budget_share` × budget, as in Phase A.
+
+**How a player chooses.** He scores each offer, plus staying where he is if he is under contract, plus any offer from abroad:
+
+> U = money × ln(wage ÷ reference wage) + time × playing time + market × market score + home × home score
+
+- Market score = ln(metro population ÷ `metro_ref`) ÷ `metro_scale` + `tier_bonus[tier]`.
+- Home score = exp(−miles from home ÷ `home_miles`); 0 abroad; for imports, a flat `import_home`.
+- An offer from abroad is the Phase A world offer: world wage, playing time 0.5, market score `abroad_market`, home score 0. This replaces the foreign drain: a player leaves when abroad scores highest, and his club books the Phase A sale fee.
+
+**Rounds.** Clubs make offers in order of budget (highest first, ties by club_id). Each player holds the best offer so far and rejects the rest. Rejected clubs raise their offer, if their limit allows, or move to their next target. The market ends when a round makes no new offer, or after `max_rounds`. Players then sign the offers they hold; contracts run 1 to 4 years by age (`contract_years`).
+
+**Fill.** Clubs with open slots sign the best remaining free agents willing to take their minimum wage, as in Phase A step 7. Every club ends with 25.
+
+**Wages are locked.** A player's wage is the offer he accepted, until his contract ends or he moves. Nothing rescales it.
+
+### Keeping, selling and releasing
+
+Before offers open, each club's general manager reviews its contracted players against the owner's stance:
+
+- **Sell** when a bid's fee is at least `sell_fee_floor` × the player's remaining contract wages and the player's value to the club (ability above his replacement at the club's next-best option) is below the fee's worth. Private equity owners lower `sell_fee_floor` for players at or past `peak_age`.
+- **Release** when the club is over budget for next season: lowest ability per dollar first, until it fits. A release costs `release_buyout` × his remaining contract wages, posted as `TRANSFER`.
+- **Keep** everyone else. Contracts now hold: a player under contract leaves only by sale, release or retirement.
+
+For your club, the general manager follows the same rules under your owner figure and objective. You can't pick players by hand yet (that is B3's coach and squad work); the interface shows every sale, release and signing with its fee and wage.
+
+### Owner goals, fan expectations and the head coach
+
+**Objective.** Each June every owner sets the next season's objective from its type and the fans' expectation. Fan expectation = the finish implied by the club's budget rank in its league. Objectives: promotion, top half, survival, or a profit target (private equity). Your club's objective is shown; you set it in B3.
+
+**Head coach.** A new minimal entity: `quality` drawn from N(0, `coach_sd`), a contract of 2 to 3 years and a wage. Club edge keeps its AR(1) form but now reverts to the coach's quality instead of 0, so a good coach is a lasting edge and a firing resets it. B3 adds the coach's system and tactics on top.
+
+**Owner confidence.** Between 0 and 1, starting at 0.7. It moves each month by `confidence_step` × (points per game − expected points per game) and at season end by `objective_met` or `objective_missed`. Patience scales the moves. When it falls below `fire_threshold`, an AI owner fires the coach: the buyout (remaining contract wages) posts as `STAFF`, and a new coach is drawn. Confidence resets to 0.6 after a firing.
+
+**Your club.** Firing the coach is a decision you can take at any time (cadence "event"); the game raises a point suggesting it when confidence falls below the threshold. On Auto, the AI rule fires.
+
+### Config
+
+New and changed sections (values are starting points for calibration):
+
+```toml
+[owners]
+types = ["billionaire", "consortium", "fan_owned", "private_equity"]
+type_shares = [[0.30, 0.40, 0.05, 0.25], [0.15, 0.40, 0.20, 0.25], [0.05, 0.40, 0.40, 0.15]]  # by tier
+wealth_median_musd = [2000, 150, 20, 400]
+wealth_sd_ln = [0.8, 0.6, 0.5, 0.6]
+patience = [0.3, 0.6, 0.9, 0.5]
+invest_share = 0.02          # billionaire: share of wealth it will put in per season
+fan_surplus = 0.02           # fan-owned: surplus target, share of revenue
+pe_take = 0.08               # private equity: profit taken, share of expected revenue
+
+[market]
+time_by_role = { starter = 1.0, rotation = 0.5, bench = 0.15 }
+raise_step = 0.10
+max_rounds = 30
+metro_ref = 1_000_000
+metro_scale = 3.0
+tier_bonus = [0.6, 0.3, 0.0]
+home_miles = 300
+import_home = 0.2
+abroad_market = 0.8
+sell_fee_floor = 1.0
+pe_sell_fee_floor = 0.6
+release_buyout = 0.5
+
+[market_pref]
+dirichlet = [4.0, 3.0, 2.0, 1.0]   # money, time, market, home
+
+[coach]
+coach_sd = 3.0               # ability points; replaces [edge] sd as the long-run spread
+wage_usd = [1_500_000, 400_000, 120_000]
+contract_years = [2, 3]
+start_confidence = 0.7
+after_firing_confidence = 0.6
+confidence_step = 0.05
+objective_met = 0.15
+objective_missed = -0.25
+fire_threshold = 0.3
+```
+
+Removed: `[owners] ambition_beta`, `overspend_share`; `tiers.csv squad_pct` (the budget no longer takes a share of revenue). `[transfers]` keeps the world wage, fees, import slots and caps; `drain_min_ability` and `home_preference` remain only inside the reference wage and the abroad offer.
+
+### Invariants
+
+| # | Invariant | Test |
+|---|---|---|
+| 17 | Budget is a ceiling | At the end of every window, each club's wage bill for the new season ≤ its squad budget, or = the floor |
+| 18 | Wages are what was agreed | No player's wage changes except when he signs a new contract |
+| 19 | Contracts hold | A contracted player leaves only by sale (fee posted), release (buyout posted) or retirement |
+| 20 | Owner money is traced | Owner wealth change = −(owner equity in) + (dividends out) for every owner, every season, to the cent |
+| 21 | The market is deterministic and ends | Same seed, same signings; the round count never reaches `max_rounds` in the calibration runs |
+
+Invariants 1 to 16 still hold. Invariant 14's hashes are regenerated once, because `run_season` itself changes.
+
+### Calibration targets
+
+The Phase A targets stay, with two changed and five added:
+
+| Check | Target | Note |
+|---|---|---|
+| Tier 1 spending vs finish (Spearman) | 0.60 to 0.80 | kept |
+| Tier 2 squad spending / revenue | 70% to 100% | was 80 to 100; unspent budget now allowed |
+| Largest single wage, share of wage bill, 95th percentile club | at most 25% | new: the $35M goalkeeper check |
+| Players changing club each window, share of domestic players | 20% to 35% | new: was 40 to 90% churn in playtests |
+| Coaches fired per season, share of clubs | 15% to 30% | new: roughly English Football League and MLS rates |
+| Clubs whose owner takes a dividend, per season | 15% to 35% | new |
+| Ambition-0-style strippers out-earn Auto | not a target here | B1's fan base must close it; bots report it each run |
+
+### BM decisions
+
+- **Season budget** now takes the owner figure in dollars (positive invest, negative take); the forecast shows the budget it buys and the owner money the season is likely to need, as fixed in PR #14.
+- **Fire the coach**: event cadence, any day; Auto follows the AI owner's rule.
+
+### Interface
+
+Club screen: owner type, wealth and confidence; coach and his quality band; each player's wage, contract and role. A Window screen lists every signing, sale, release and departure abroad, with fee, wage and the player's top reason (money, playing time, market or home). Players get generated names (from `data/names.toml`, the same blocklist rules).
+
+### BM build order
+
+| Step | Work |
+|---|---|
+| BM.1 | Owners: types, wealth, the owner figure, dividends, the new budget formula, the budget decision in dollars; invariant 20 |
+| BM.2 | Players: home metro, preferences, names |
+| BM.3 | The market: offers, choice, rounds, fill, locked wages; the abroad offer replaces the drain; invariants 17, 18, 21 |
+| BM.4 | Keeping, selling and releasing; invariant 19 |
+| BM.5 | Owner goals, fan expectation, the head coach, confidence and firing; the fire-coach decision |
+| BM.6 | Interface (Club and Window screens), playtest CLI, regenerated hashes, full recalibration, a bots run and a playtest round |
+
+### Open points for review
+
+1. The owner-type shares and wealth figures above are placeholders; they set how much money the league has.
+2. Fixed costs are flat by tier, so many small Tier 3 clubs lose money under any budget. Should fixed costs scale with revenue, as real clubs cut staff and spend to match?
+3. Your club's objective is shown but not chosen until B3. Choose it in BM instead?
+
 ## B1 to B4 in outline
 
 Each wave's section is written in full before its build starts, from the design doc's Business decisions chapter.
 
 - **B1: fan base and culture.** Replaces the Phase A attendance formula with the four fan stocks (casual fans, core fans, season ticket holders, sponsor appeal), keeping the Phase A ranges as their bounds. Culture starts to move: market culture and club loyalty drift 15% a season toward targets set by results, community work and marketing; loyalty falls more slowly than it rises. Decisions: ticket prices by match and section (elasticity starting at −0.3), season ticket price and perks, a monthly marketing split, per-trip travel overrides.
+  Settled on December 7: keep the four fan groups; one ticket price per section for the season plus an optional markup on chosen matches; a season marketing budget across 3 or 4 channels, editable monthly; price sensitivity set from published research. The fan base must make tanking (minimum spend, profit taken out) cost fans and revenue. A better hotel cuts fatigue as well as lifting morale. Wages follow revenue; no separate rescale of money levels.
 - **B2: commercial.** Sponsor offers arrive with deadlines (shirt, sleeve, training kit, naming rights, local partners); accept, counter or reject, with fan sentiment on sponsor fit. Merchandise orders and write-offs, concessions model, premium seating build and pricing, stadium events, community programs, the supporters' section.
 - **B3: operations and players.** Player detail grows: injuries, fitness, a coach with a preferred system, system fit and familiarity in team strength (design doc, Team strength). Then the 13 operations decisions: medical budget, sports science, return-to-play, analytics, pitch surface and size, kickoff times, away allocation, bonus structure, insurance, relocation support, community appearances, preseason plan.
 - **B4: capital.** The stadium project model (build, renovate, finance), city relations and public money, minority investors and loans, local media rights deals.
