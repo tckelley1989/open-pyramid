@@ -91,10 +91,11 @@ class Club:
     market_share: float      # recomputed after movement
     culture: float           # seeded from culture_seed, fixed in Phase A
     standing: float          # performance momentum, -1 to +1
-    spend_mult: float        # lognormal draw, fixed for the club
+    ambition: float          # owner's appetite to overspend, 0 to 1, fixed in Phase A
     identity: Identity | None
     cash_cents: int
-    rating: float = 10.0     # set by module 4 each season
+    attack: float = 0.0      # team rating in ability units, set by module 4
+    defense: float = 0.0
     morale: float = 0.0      # travel morale, -1 to +1
 
 
@@ -113,6 +114,7 @@ class World:
     config: dict
     tiers: dict[int, TierRef]
     tier4_pool: list[str] = field(default_factory=list)
+    players: dict = field(default_factory=dict)   # player_id -> Player (module 4)
 
 
 def load_tiers(data_dir: Path) -> dict[int, TierRef]:
@@ -142,13 +144,12 @@ def _read_clubs(data_dir: Path) -> list[dict[str, str]]:
 
 
 def load_world(data_dir: Path, start_year: int, rng: Generator) -> World:
-    """Build and validate the World from the data files; draws each club's spend_mult."""
+    """Build and validate the World from the data files; draws each owner's ambition."""
     config = load_config(data_dir)
     tiers = load_tiers(data_dir)
     rows = _read_clubs(data_dir)
 
-    sigma = config["world"]["spend_mult_sigma"]
-    mu = -(sigma**2) / 2  # so the lognormal mean is exactly 1
+    beta_a, beta_b = config["owners"]["ambition_beta"]
 
     clubs: dict[str, Club] = {}
     for row in rows:  # club_id order, so the draws are reproducible
@@ -165,7 +166,7 @@ def load_world(data_dir: Path, start_year: int, rng: Generator) -> World:
             market_share=float(row["market_share"]),
             culture=float(row["culture_seed"]),
             standing=0.0,
-            spend_mult=float(rng.lognormal(mean=mu, sigma=sigma)),
+            ambition=float(rng.beta(beta_a, beta_b)),
             identity=None,
             cash_cents=0,
         )
@@ -329,14 +330,22 @@ def tier_reference_revenue_cents(tier: int, world: World) -> int:
 
 
 def annual_base_costs_cents(club: Club, world: World) -> int:
-    """Squad, ops, academy, stadium fixed and admin at base values (no travel or media)."""
+    """Squad budget plus ops, academy, stadium fixed and admin at base values (no travel)."""
     t = world.tiers[club.tier]
     revenue = base_values(club, world).revenue_cents
     scale = (revenue / tier_reference_revenue_cents(club.tier, world)) ** t.cost_elasticity
-    squad = revenue * t.squad_pct * club.spend_mult
+    squad = squad_budget_cents(club, world)
     fixed_refs = (t.ops_ref_cents, t.academy_ref_cents, t.stadium_fixed_ref_cents,
                   t.admin_ref_cents)
     return round(squad + sum(ref * scale for ref in fixed_refs))
+
+
+def squad_budget_cents(club: Club, world: World) -> int:
+    """Base revenue x (tier squad share + ambition x tier overspend share)."""
+    t = world.tiers[club.tier]
+    overspend = world.config["owners"]["overspend_share"][club.tier - 1]
+    revenue = base_values(club, world).revenue_cents
+    return round(revenue * (t.squad_pct + club.ambition * overspend))
 
 
 def opening_cash_cents(club: Club, world: World) -> int:

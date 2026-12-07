@@ -1,10 +1,10 @@
 # Phase A specification: vertical slice
 
-Phase A delivers a command-line simulation of full seasons for all 120 clubs: fixtures, results, club finances, playoffs, promotion and relegation. No players, no interface, no owner decisions yet.
+Phase A delivers a command-line simulation of full seasons for all 120 clubs: fixtures, results, club finances, a minimal player pool and transfer market, playoffs, promotion and relegation. No interface and no owner decisions yet.
 
 ## Overview
 
-Phase A is seven modules, a simulation loop and a test suite, about 60 to 100 hours of work. Every later phase plugs into these modules, so the conventions below matter more than speed.
+Phase A is seven modules, a simulation loop and a test suite, about 100 to 150 hours of work. Every later phase plugs into these modules, so the conventions below matter more than speed.
 
 **Stack.** Python 3.12, dataclasses, NumPy for random draws, pandas for output tables, `tomllib` for config, SQLite (standard library) for saves, pytest for tests. No other dependencies in Phase A.
 
@@ -25,7 +25,7 @@ open-pyramid/
     world.py             # module 1: data classes and loader
     identity.py          # module 2: club identity generator
     schedule.py          # module 3: fixture scheduler
-    ratings.py           # module 4: placeholder ratings
+    players.py           # module 4: players, talent market, team ratings
     match.py             # module 5: Poisson match model
     finance.py           # module 6: ledger, finance ticks, travel
     season.py            # module 7: standings, playoffs, movement, payouts
@@ -49,7 +49,7 @@ open-pyramid/
 |---|---|---|
 | `clubs.csv` | Sheet, Pyramid tab | club_id, market, state, metro, metro_pop, lat, lon, tier, division, market_share, culture_seed |
 | `tiers.csv` | Sheet, Club P&L tab | tier, league_home_games; a reference value, beta and min and max percentages for attendance, ticket yield, commercial and other income; per_cap_usd, squad_pct, cost references, cost_elasticity, travel defaults (dollars; the loader converts to cents) |
-| `config.toml` | Sheet, Revenue tab, plus match constants | media pool, tier shares, Tier 1 split, parachute option, μ, h, k, rating formula, calendar dates, travel and morale constants |
+| `config.toml` | Sheet, Revenue tab, plus match constants | media pool, tier shares, Tier 1 split, parachute option, μ, h, k, player pool and market constants, owner ambition, calendar dates, travel and morale constants |
 | `names.toml` | Written by hand | place words, suffixes, nicknames, colors, ground types, block list |
 | `state_divisions.csv` | Written by hand | state, tier2_conference, tier3_region |
 
@@ -61,15 +61,15 @@ The real club names in the Sheet are dropped; only the markets survive.
 \text{base attendance} = \text{ref}_{tier} \times \left(\frac{\text{metro pop}}{2{,}000{,}000}\right)^{0.35} \times \text{share} \times \text{culture}
 ```
 
-- **Commercial and other income** use the same form with a beta of 0.5 and culture to the power 0.5. Ticket yield uses a beta of 0.1, so big markets charge a little more, and ignores market share and culture: a rival in your metro shrinks your crowd, not your price.
+- **Commercial and other income** use the same form with a beta of 0.5 (0.8 for Tier 1 commercial, where brand power concentrates money) and culture to the power 0.5. Ticket yield uses a beta of 0.1, so big markets charge a little more, and ignores market share and culture: a rival in your metro shrinks your crowd, not your price.
 - **Base revenue** = attendance × home games × (ticket yield + per cap) + commercial + other + expected media, where expected media = pool × tier share ÷ clubs in the tier ($22.5M, $2.5M and $0.66M). Merit, broadcast and parachute money average out to this.
-- **Squad cost** = base revenue × the tier's squad share × the club's spending multiplier.
+- **Squad budget** = base revenue × (the tier's squad share + owner ambition × the tier's overspend share); see module 4.
 - **Costs** scale with the club's base revenue: cost = cost reference × (base revenue ÷ tier reference revenue)^0.5.
 - **Market share** = (club weight ÷ sum of weights in its metro)^0.5, with weights 3, 2 and 1 for Tiers 1, 2 and 3. It is recomputed after every promotion and relegation, so a rival's rise takes some of your market.
 - **Culture seeds** are hand estimates from 0.5 to 2.0 based on each market's soccer tradition. They stay fixed in Phase A and move in Phase B.
 - **Calibration:** tier reference attendance is set so tier averages land near 25,000, 7,500 and 3,000 (references 18,600, 7,400 and 4,000).
 
-**Owner variation.** At world creation each club also draws a spending multiplier from a lognormal distribution (mean 1, sigma 0.15, a config value), so two clubs with the same market and culture still spend differently.
+**Owner variation.** At world creation each owner draws an ambition from 0 to 1 (a Beta distribution, config), which sets how far past the tier's squad share the owner will spend with equity (module 4). Two clubs with the same market and culture still spend differently.
 
 ## Module 1: world loader
 
@@ -90,10 +90,11 @@ class Club:
     market_share: float    # recomputed after movement
     culture: float         # seeded from culture_seed, fixed in Phase A
     standing: float        # performance momentum, -1 to +1
-    spend_mult: float      # lognormal draw, fixed for the club
+    ambition: float        # owner's appetite to overspend, 0 to 1, fixed in Phase A
     identity: Identity     # from module 2
     cash_cents: int
-    rating: float = 10.0   # set by module 4 each season
+    attack: float = 0.0    # team rating in ability units, set by module 4
+    defense: float = 0.0
     morale: float = 0.0    # travel morale, -1 to +1
 
 @dataclass
@@ -110,6 +111,7 @@ class World:
     config: dict
     tiers: dict[int, TierRef]   # rows of tiers.csv
     tier4_pool: list[str]
+    players: dict[str, Player]   # every player at home: at clubs and free agents
 
 def load_world(data_dir: Path, start_year: int, rng: Generator) -> World: ...
 def validate_world(world: World) -> None: ...   # raises on any shape error
@@ -187,30 +189,71 @@ def build_schedule(world: World, rng: Generator) -> list[Fixture]: ...
 
 Playoffs and promotion matches use the rest of May, scheduled by module 7.
 
-## Module 4: placeholder ratings
+## Module 4: players and the talent market
 
-Until players exist, a club's strength comes from what it spends on its squad compared with its tier. Ratings are set once at the start of each season.
+A club is as good as the players it has. Money decides who can sign whom, but the number of good players is fixed: the domestic pool thins out sharply as quality rises, and foreign clubs bid for the best of it. Spending is not the limit; the talent pool is.
+
+Phase A keeps players minimal: a position, an age, a hidden ability and potential, a wage and a contract. System fit, familiarity, attributes, injuries and scouting reports wait for Phase B.
 
 ```python
-def squad_cost_cents(club: Club, world: World) -> int:
-    # base revenue from the market model x tier squad share x the club's spending multiplier
-    ...
+@dataclass
+class Player:
+    player_id: str
+    position: str            # "GK", "DF", "MF", "FW"
+    age: int
+    ability: int             # hidden current ability, 1-200
+    potential: int           # hidden ceiling, ability <= potential <= 200
+    home_grown: bool         # False for imports
+    club_id: str | None      # a club_id; None = free agent
+    wage_cents: int          # annual
+    contract_end: int        # last season year of the contract
 
-def rate_clubs(world: World) -> None:
-    # rating = clamp(base + slope * ln(cost / tier_median), floor, cap)
-    ...
+@dataclass
+class TeamRating:
+    attack: float            # ability units
+    defense: float
+
+def generate_pool(world: World, rng: Generator) -> dict[str, Player]: ...      # world creation
+def squad_budget_cents(club: Club, world: World) -> int: ...
+def world_wage_cents(ability: int, cfg: dict) -> int: ...
+def develop(players: dict[str, Player], rng: Generator, cfg: dict) -> None: ...   # age, grow, decline, retire
+def youth_intake(world: World, rng: Generator) -> list[Player]: ...
+def foreign_drain(world: World, ledger: list[Entry], rng: Generator) -> list[str]: ...  # ids sold abroad
+def transfer_window(world: World, ledger: list[Entry], rng: Generator) -> None: ...
+def best_xi(club: Club, world: World) -> list[Player]: ...
+def team_rating(xi: list[Player], cfg: dict) -> TeamRating: ...
+def rate_clubs(world: World) -> None: ...                                        # sets club.attack, club.defense
 ```
 
-With the config values (base 10, slope 4, floor 5, cap 15), a club spending twice its tier's median rates 12.8 and one spending half rates 7.2. Attack and defense both use this single rating in Phase A.
+**The domestic pool.** At world creation the pool holds `pool_ratio` × roster spots (120 clubs × 25 = 3,000 spots, so about 3,900 players). Each player's potential is drawn from an exponential tail: the number of players at or above ability a falls by a factor of e for every `ability_scale` points above `ability_min`. With a floor of 30 and a scale of 25, about 3,900 players means roughly 240 with potential of 100 or better, 110 at 120, 50 at 140 and 10 at 180. Tier 1 needs 220 starters, so the top flight takes most of the 100-plus players and Tier 2 and Tier 3 fill from the thick middle and bottom of the pool. Ability starts between 60% of potential (age 17) and potential (age 24 and up), positions follow the squad template, ages run 17 to 35.
 
-**Promoted and relegated clubs.** A club is re-rated against its new tier's median at the start of the next season, using its base revenue in the new tier from the market model, times its own multiplier. A promoted club therefore starts near the bottom of its new tier, as in real leagues.
+**Squad budget.** squad budget = base revenue × (tier squad share + ambition × tier overspend share). Each owner draws an ambition from 0 to 1 at world creation (a Beta distribution, config). Overspend shares are 0.10, 0.65 and 0.35 for Tiers 1, 2 and 3, so an all-in Tier 2 owner spends 100% of revenue on the squad, as Championship owners do, and covers the loss with equity. This replaces the spending multiplier.
+
+**World prices.** A player's world wage doubles every `world_wage_doubling` ability points: world wage = `world_wage_ref` × 2^((ability − 150) ÷ doubling). With $1.0M at 150 and doubling every 12 points, ability 126 earns $250k abroad, 174 earns $4M and 198 earns $16M. Domestic minimum wages are $90k, $40k and $20k by tier.
+
+**The summer window** runs every July 1, in this order:
+
+1. **Develop.** Everyone ages a year. Players under the peak age close `growth_rate` of the gap to potential, plus noise. Players over the decline age lose `decline_per_year`, plus noise. Players retire with rising probability from age 33; none play past 37.
+2. **Youth intake.** New 17-year-olds enter the free-agent pool, enough to keep the pool near `pool_ratio` × roster spots. Their potential comes from the same exponential tail.
+3. **Expiry.** Players whose contract ended become free agents.
+4. **Foreign drain.** Every home-grown player at or above `drain_min_ability` gets a world offer at his world wage. He stays only for at least world wage ÷ `home_preference`. His club keeps him if that is no more than `max_wage_share` of its squad budget; otherwise he is sold abroad and the club books a fee of `sale_fee_multiple` × world wage (`TRANSFER` income). A free agent above the threshold leaves unless a club with an open slot at his position could pay it.
+5. **Domestic market.** Clubs fill their squads in rounds. Each round, every club with an open slot, in order of remaining budget per open slot (highest first, ties by club_id), signs the best free agent it can see at a position it needs, if his asking wage is no more than `max_wage_share` of its budget and it can still pay the minimum wage for its other open slots. Asking wage = max(the club's minimum wage, world wage ÷ `home_preference`). A club sees ability with scouting error: perceived ability = ability + Normal(0, `scout_sd`), drawn once per club and player each window. Contracts run 1 to 4 years.
+6. **Imports.** Instead of a domestic player, a club may sign an import of any ability at world wage × `import_premium`, up to its tier's `import_slots` (6, 3 and 1). Imports are generated on signing, so the world's supply is unlimited but the slots are not.
+7. **Fill.** A club that cannot afford anyone signs the best free agents willing to take its minimum wage. Every club ends the window with a full squad of 25.
+8. **Wages settle.** Each club's wages are scaled up, in proportion to each player's asking wage, until its wage bill equals its squad budget. This stands in for clubs bidding against each other for scarce players: more money raises wages, not quality. Phase A resets wages every window; contracts only decide who is free to move.
+
+**Team rating.** The best XI is the highest-ability players that fill the formation (1 GK, 4 DF, 4 MF, 2 FW). Units combine with the design doc's CES rule, R = (Σ w·x^ρ)^(1/ρ) with equal weights: forwards with ρ = 4 (stars carry an attack), defenders with ρ = −2 (the weakest link costs you), midfielders with ρ = 1. Defense unit = 0.65 × back four + 0.35 × goalkeeper. Then attack = 0.6 × forwards + 0.4 × midfield, defense = 0.6 × defense unit + 0.4 × midfield. Ratings are recomputed after every window.
+
+**Worked example.** A Tier 1 club fields forwards of 150 and 120: CES with ρ = 4 gives ((150⁴ + 120⁴) ÷ 2)^(1/4) ≈ 137, closer to the star than the average of 135. Its back four of 125, 120, 118 and 95 with ρ = −2 gives about 112, pulled down by the 95; the plain average is 115. A 130 goalkeeper makes the defense unit 0.65 × 112.5 + 0.35 × 130 ≈ 119.
+
+**Promoted and relegated clubs.** Squads carry over. A promoted club arrives with its old players and a bigger budget, so it improves through the next windows instead of overnight. A relegated club keeps its squad on a smaller wage bill and loses its best players over a season or two: to foreign clubs when it can no longer match their offers, and to richer domestic clubs as contracts run out.
 
 ## Module 5: Poisson match model
 
-Each match draws two scores from Poisson distributions whose means come from the two ratings.
+Each match draws two scores from Poisson distributions whose means come from one side's attack against the other side's defense.
 
 ```latex
-\lambda_{home} = \exp\big(\mu + h + k(R_{home} - 10) - k(R_{away} - 10)\big) \qquad \lambda_{away} = \exp\big(\mu + k(R_{away} - 10) - k(R_{home} - 10)\big)
+\lambda_{home} = \exp\big(\mu + h + k(A_{home} - D_{away})\big) \qquad \lambda_{away} = \exp\big(\mu + k(A_{away} - D_{home})\big)
 ```
 
 ```python
@@ -219,11 +262,11 @@ def play_match(fx: Fixture, world: World, rng: Generator) -> Fixture: ...       
 def play_knockout(fx: Fixture, world: World, rng: Generator) -> str: ...        # returns the winner's id
 ```
 
-R here is the match rating: the season rating, minus the away side's travel fatigue penalty, plus 0.5 × morale (module 6).
+A and D are the match ratings in ability units: the team's attack and defense, minus the away side's travel fatigue penalty, plus the morale bonus (module 6). k = 0.01 per ability point, so a 10-point edge in attack over the other side's defense lifts expected goals about 10%.
 
-**Knockout ties.** Phase A has no extra time. A tied knockout match or aggregate goes to penalties, won by the home side with probability 0.5 + 0.02 × (rating difference), held between 0.4 and 0.6.
+**Knockout ties.** Phase A has no extra time. A tied knockout match or aggregate goes to penalties, won by the home side with probability 0.5 + 0.005 × (difference in average of attack and defense), held between 0.4 and 0.6.
 
-**Worked example.** Two clubs rated 10 meet: λ home = e^0.46 ≈ 1.58 and λ away = e^0.20 ≈ 1.22, so about 2.8 goals. A 12.8 club hosting a 7.2 club: λ home = e^(0.46 + 0.224) ≈ 1.98 and λ away = e^(0.20 − 0.224) ≈ 0.98.
+**Worked example.** Two evenly matched clubs meet: λ home = e^0.46 ≈ 1.58 and λ away = e^0.20 ≈ 1.22, so about 2.8 goals. A club rated 125 in attack and defense hosting one rated 100: λ home = e^(0.46 + 0.25) ≈ 2.03 and λ away = e^(0.20 − 0.25) ≈ 0.95.
 
 ## Module 6: finance ticks and the ledger
 
@@ -235,7 +278,7 @@ class Cat(StrEnum):
     PARACHUTE = "parachute"; GRASSROOTS = "grassroots"
     COMMERCIAL = "commercial"; OTHER = "other"; SQUAD = "squad"; OPS = "ops"
     ACADEMY = "academy"; STADIUM = "stadium"; MATCHDAY_COST = "matchday_cost"; TRAVEL = "travel"
-    ADMIN = "admin"; OWNER_EQUITY = "owner_equity"
+    ADMIN = "admin"; OWNER_EQUITY = "owner_equity"; TRANSFER = "transfer"
 
 @dataclass(frozen=True)
 class Entry:
@@ -252,8 +295,9 @@ def attendance(club: Club, world: World, recent_ppg: float) -> int: ...
 | Event | When | Entries |
 |---|---|---|
 | Home match | Match date | Matchday revenue = attendance × (ticket yield + per cap); matchday cost = 25% of it |
-| Weekly costs | Every Monday | Squad, operations, academy, stadium fixed and admin, each annual cost ÷ 52 |
+| Weekly costs | Every Monday | Squad (the sum of current wages), operations, academy, stadium fixed and admin, each annual cost ÷ 52 |
 | Monthly income | 1st of each month | Commercial and other, each annual ÷ 12; media equal share ÷ 12 from the league account |
+| Transfer window | July 1 | Fees for players sold abroad (`TRANSFER`, income) |
 | Season settlement | June 1 | Tier 1 merit and broadcast shares, parachute payments, Tier 4 grassroots fund |
 | Owner cover | Any day cash goes below zero | Owner equity brings cash back to zero; counted for reports |
 
@@ -280,7 +324,7 @@ def trip_fatigue(miles: float, zones: int, plan: TripPlan, cfg: dict) -> float: 
 def comfort(plan: TripPlan) -> int: ...
 ```
 
-**Fatigue and morale in the match model.** Hours = miles ÷ 50 by bus, 3.5 + miles ÷ 450 by commercial, 1 + miles ÷ 480 by charter. F = mode factor (bus 1.0, commercial 0.7, charter 0.4) × hours × rest factor (1, 0.5 or 0.25 by nights) + time zones × zone factor (1, 0.5 or 0), plus 2 for a match-day trip over four hours. The away club's rating for that match drops by min(1, 0.08 × F). Each club carries a team morale between −1 and +1: each trip adds 0.03 × (comfort − tier expectation of 3, 2 or 1), it drifts 10% a week toward 0, and it adds 0.5 × morale to every match rating. Time zones come from each club's longitude in Phase A (Eastern east of −87.5, Central to −101, Mountain to −114.5, Pacific beyond).
+**Fatigue and morale in the match model.** Hours = miles ÷ 50 by bus, 3.5 + miles ÷ 450 by commercial, 1 + miles ÷ 480 by charter. F = mode factor (bus 1.0, commercial 0.7, charter 0.4) × hours × rest factor (1, 0.5 or 0.25 by nights) + time zones × zone factor (1, 0.5 or 0), plus 2 for a match-day trip over four hours. The away club's attack and defense for that match drop by min(4, 0.32 × F) ability points. Each club carries a team morale between −1 and +1: each trip adds 0.03 × (comfort − tier expectation of 3, 2 or 1), it drifts 10% a week toward 0, and it adds 2 × morale ability points to attack and defense in every match. Time zones come from each club's longitude in Phase A (Eastern east of −87.5, Central to −101, Mountain to −114.5, Pacific beyond).
 
 **Performance ranges.** Four revenue lines move between a floor and a ceiling set as percentages of the club's base value in `tiers.csv`: attendance, ticket yield, commercial and other income. A performance index p, between −1 and +1, picks the value inside each range:
 
@@ -311,7 +355,7 @@ def title_playoff(table: list[Row], world: World, rng: Generator) -> PlayoffResu
 def promotion_playoffs(world: World, tables: dict, rng: Generator) -> PlayoffResult: ...
 def move_clubs(world: World, tables: dict, playoffs: PlayoffResult, rng: Generator) -> Movement: ...
 def settle_media(world: World, ledger: list[Entry], tables: dict) -> None: ...
-def roll_over(world: World, rng: Generator) -> None: ...   # new year, re-rate, rebuild schedule
+def roll_over(world: World, ledger: list[Entry], rng: Generator) -> None: ...   # new year, window, re-rate, rebuild schedule
 ```
 
 **Tiebreakers.** Points, then goal difference, goals scored, points between the tied clubs, and finally a seeded draw.
@@ -322,11 +366,11 @@ def roll_over(world: World, rng: Generator) -> None: ...   # new year, re-rate, 
 | 2 | 2nd-5th in each conference: single-match semifinals and conference finals at the higher seed, then a final between conference winners | Both conference winners, plus the playoff winner if it beats Tier 1's 18th | Bottom 2 in each conference |
 | 3 | None in Phase A | The four division winners | Bottom club in each division |
 
-**Tier 4 pool.** Phase A keeps Tier 4 abstract: a pool of dormant clubs holds Tier 3's relegated clubs plus eight generated clubs in unserved markets. Each season four pool clubs rise, one per Tier 3 region where possible, picked by a seeded lottery weighted by rating.
+**Tier 4 pool.** Phase A keeps Tier 4 abstract: a pool of dormant clubs holds Tier 3's relegated clubs plus eight generated clubs in unserved markets. Each season four pool clubs rise, one per Tier 3 region where possible, picked by a seeded lottery weighted by squad strength (average of attack and defense). A club that drops into the pool releases its squad to free agents; a rising pool club gets a squad of 25 from the free-agent pool in the next window.
 
 **Reassigning divisions.** Clubs entering Tier 2 join East or West, and clubs entering Tier 3 join a region, by `state_divisions.csv`. If a conference or division ends up over size, the club in it closest (by lat and lon) to the average location of an undersized division moves there.
 
-**Settlement and rollover.** On June 1 the pass pays Tier 1 merit and broadcast shares, starts parachute payments for relegated clubs, records the season's results, then advances the year, re-rates every club and builds the next schedule.
+**Settlement and rollover.** On June 1 the pass pays Tier 1 merit and broadcast shares, starts parachute payments for relegated clubs, records the season's results, then advances the year, runs the transfer window (module 4), re-rates every club and builds the next schedule.
 
 ## The simulation loop
 
@@ -341,7 +385,7 @@ def run_season(world: World, ledger: list[Entry], rng: Generator) -> SeasonResul
         cover_negative_cash(world, ledger, day)
         if day == playoff_start:    schedule_playoffs(...)
         if day == settlement_day:   settle_media(...); result = close_season(...)
-    roll_over(world, rng)
+    roll_over(world, ledger, rng)                    # includes the July 1 transfer window
     return result
 ```
 
@@ -372,8 +416,10 @@ Invariant tests must pass on every run; they catch the quiet mistakes AI-written
 | 6 | Tiers keep their size | 20 / 36 / 64 after movement; Tier 2 conferences 18 each; Tier 3 divisions 16 each |
 | 7 | Movement balances | Clubs promoted between two tiers = clubs relegated between them |
 | 8 | No club in two places | Every club in exactly one league or the Tier 4 pool |
-| 9 | Ratings stay in range | Every rating between 5 and 15 |
+| 9 | Squads are legal | Every club has 25 players matching the template, no more imports than its tier allows, and attack and defense between 1 and 200 |
 | 10 | Same seed, same world | Two runs with one seed produce identical result hashes |
+| 11 | Every player in one place | Each player is at exactly one club or in the free-agent pool; players sold abroad or retired leave the world |
+| 12 | Wage bills match budgets | After each window, every club's wage bill equals its squad budget, unless minimum wages force it above |
 
 ### Calibration (50 seasons, ranges)
 
@@ -382,6 +428,10 @@ Invariant tests must pass on every run; they catch the quiet mistakes AI-written
 | Goals per match | 2.7 to 3.0 |
 | Home win / draw / away win | 44-50% / 22-28% / 25-31% |
 | Spending rank vs finishing rank (Spearman) | 0.6 to 0.8 in Tier 1 |
+| Tier 1 squad budgets, top ÷ bottom | 4 to 5 |
+| Tier 1 side wins the promotion playoff | 70% to 85% (Bundesliga, about 78% since 2008/09) |
+| Tier 2 squad spending ÷ revenue | 80% to 100% |
+| Expected goals, best vs worst Tier 1 side at a neutral ground | a ratio of about 3 to 1 |
 | Different Tier 1 champions per decade | 4 or more |
 | Promoted clubs relegated straight back | 30% to 50% |
 | Owner cash injections | Some every season, concentrated in median and small clubs |
@@ -396,12 +446,13 @@ Build in this order, one module per session with Claude Code, committing when it
 | 2 | `world.py` with validation and tests | 6-10 |
 | 3 | `identity.py` and `names.toml` | 6-10 |
 | 4 | `schedule.py` with invariants 3 and 4 | 8-12 |
-| 5 | `ratings.py` and `match.py` | 6-10 |
+| 5 | `players.py`: pool, development, window, team ratings, invariants 9, 11 and 12 | 30-40 |
+| 5b | `match.py` | 4-6 |
 | 6 | `finance.py` with invariants 1 and 2 | 10-15 |
 | 7 | `season.py` with invariants 5 to 8 | 15-25 |
 | 8 | `sim.py`, `report.py`, `run.py`, invariant 10 | 8-12 |
 | 9 | 50-season calibration runs and tuning | 6-10 |
-| | **Total** | **69-110** |
+| | **Total** | **97-146** |
 
 **Prompt template for each step.**
 
@@ -416,7 +467,7 @@ Run pytest and show me the results.
 
 ### The Phase A gate
 
-- [ ] All ten invariants pass for 50 seasons with three different seeds
+- [ ] All twelve invariants pass for 50 seasons with three different seeds
 - [ ] Every calibration check lands in range
 - [ ] Ten seasons run in under 30 seconds
 - [ ] Read one full season's printout start to finish and write down what was interesting and what was flat: title races, promotion fights, a club's rise or collapse

@@ -83,10 +83,20 @@ def test_invariant_08():
 
 
 def test_invariant_09():
-    """Ratings stay in range: every rating between floor and cap (5 and 15)."""
-    pytest.fail("Invariant 9 not implemented yet (module: ratings).")
+    """Squads are legal: 25 players matching the template, imports within tier slots, attack and defense in 1-200."""
+    pytest.fail("Invariant 9 not implemented yet (module: players).")
 
 
 def test_invariant_10():
     """Same seed, same world: two runs with one seed produce identical result hashes."""
     pytest.fail("Invariant 10 not implemented yet (module: sim).")
+
+
+def test_invariant_11():
+    """Every player in one place: at exactly one club or in the free-agent pool."""
+    pytest.fail("Invariant 11 not implemented yet (module: players).")
+
+
+def test_invariant_12():
+    """Wage bills match budgets: after each window, wage bill = squad budget unless minimum wages force it above."""
+    pytest.fail("Invariant 12 not implemented yet (module: players).")
