@@ -1,0 +1,214 @@
+"""The owner's decisions: decision points, the registry and the two B0 decisions.
+
+Spec: docs/phase_b_spec.md, sections "Decision points" and "The two B0 decisions".
+Constants: config.toml [decisions], [travel], [calendar].
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, replace
+from datetime import date, timedelta
+from numbers import Real
+from typing import TYPE_CHECKING, Callable
+
+from pyramid.finance import (
+    Cat,
+    TravelPolicy,
+    great_circle_miles,
+    plan_for,
+    time_zone,
+    trip_cost_cents,
+    trip_fatigue,
+)
+from pyramid.players import squad_budget_cents
+from pyramid.schedule import _season_date
+
+if TYPE_CHECKING:
+    from pyramid.game import Game
+    from pyramid.world import Club, World
+
+AUTO = {"auto": True}     # the interface's "Auto" choice: use the decision's default
+
+
+@dataclass(frozen=True)
+class DecisionPoint:
+    decision_id: str        # "season_budget", "travel_policy", ...
+    due: date               # the clock will not run this day until you decide
+    context: dict           # what the interface shows: options, current values, forecasts
+
+
+@dataclass(frozen=True)
+class DecisionType:
+    decision_id: str
+    cadence: str            # "season_start", "window", "monthly", "weekly", "per_match", "event", "standing"
+    default: Callable[[Game], dict]          # what an AI owner (and a skipped decision) does
+    validate: Callable[[Game, dict], None]   # raises ValueError with a plain message
+    apply: Callable[[Game, dict], None]      # changes state only through world fields and post()
+    forecast: Callable[[Game, dict], dict]   # what a choice would mean, for the interface
+    point: Callable[[Game], DecisionPoint | None]   # a point to raise before game.day, if any
+    standing: bool = False                   # set once, applies until changed, raises no point
+
+
+def _club(game: Game) -> Club:
+    if game.club_id is None:
+        raise ValueError("this game has no owned club")
+    return game.world.clubs[game.club_id]
+
+
+def _in_league(club: Club, world: World) -> bool:
+    return club.tier in world.tiers
+
+
+def _check_keys(choice: dict, keys: set[str]) -> None:
+    if not isinstance(choice, dict):
+        raise ValueError("a choice must be a dict")
+    if set(choice) != keys:
+        raise ValueError(f"expected exactly the fields {sorted(keys)}, got {sorted(choice)}")
+
+
+def _number(choice: dict, key: str, lo: float, hi: float | None = None) -> float:
+    v = choice[key]
+    if isinstance(v, bool) or not isinstance(v, Real):
+        raise ValueError(f"{key} must be a number")
+    if v < lo or (hi is not None and v > hi):
+        raise ValueError(f"{key} must be between {lo} and {hi}" if hi is not None
+                         else f"{key} must be at least {lo}")
+    return float(v)
+
+
+# --- season budget ----------------------------------------------------------------------------
+
+def _season_money(game: Game) -> tuple[int, int]:
+    """This season's revenue and its costs other than wages, for your club, from the ledger
+    (transfers and owner equity left out)."""
+    cid = game.club_id
+    revenue = costs = 0
+    for e in game.ledger[game.season.ledger_start:]:
+        if e.account != cid or e.cat in (Cat.TRANSFER, Cat.OWNER_EQUITY):
+            continue
+        if e.cents > 0:
+            revenue += e.cents
+        elif e.cat != Cat.SQUAD:
+            costs -= e.cents
+    return revenue, costs
+
+
+def budget_forecast(game: Game, choice: dict) -> dict:
+    """The squad budget an ambition buys next season, and the owner money it is likely to
+    need at this season's revenue and other costs."""
+    club = _club(game)
+    if not _in_league(club, game.world):
+        return {"squad_budget_cents": 0, "owner_money_cents": 0}
+    squad = squad_budget_cents(replace(club, ambition=choice["ambition"]), game.world)
+    revenue, costs = _season_money(game)
+    return {"squad_budget_cents": squad, "owner_money_cents": max(0, squad + costs - revenue)}
+
+
+def _budget_default(game: Game) -> dict:
+    return {"ambition": _club(game).ambition}
+
+
+def _budget_validate(game: Game, choice: dict) -> None:
+    _check_keys(choice, {"ambition"})
+    lo, hi = game.world.config["decisions"]["ambition_range"]
+    _number(choice, "ambition", lo, hi)
+
+
+def _budget_apply(game: Game, choice: dict) -> None:
+    _club(game).ambition = float(choice["ambition"])
+
+
+def _budget_point(game: Game) -> DecisionPoint | None:
+    """Raised the day after settlement, once next season's tier is known; due June 15."""
+    st, world = game.season, game.world
+    if (game.club_id is None or not st.started or game.day != st.settle_on + timedelta(1)
+            or "season_budget" in st.raised or not _in_league(_club(game), world)):
+        return None
+    cal = world.config["calendar"]
+    due = _season_date(world.config["decisions"]["season_budget_due"], world.season_year,
+                       cal["season_start"])
+    lo, hi = world.config["decisions"]["ambition_range"]
+    current = _budget_default(game)
+    return DecisionPoint("season_budget", due, {
+        "current": current,
+        "range": [lo, hi],
+        "forecast": {"current": budget_forecast(game, current),
+                     "min": budget_forecast(game, {"ambition": lo}),
+                     "max": budget_forecast(game, {"ambition": hi})},
+    })
+
+
+# --- travel policy ------------------------------------------------------------------------------
+
+def _policy(choice: dict) -> TravelPolicy | None:
+    if not choice:
+        return None
+    return TravelPolicy(float(choice["bus_max_miles"]), choice["far_mode"], choice["hotel"],
+                        float(choice["day_before_miles"]))
+
+
+def travel_forecast(game: Game, choice: dict) -> dict:
+    """The travel bill and average fatigue penalty over this season's league away games
+    (one at every other club in your league) under a policy ({} = the tier default)."""
+    world, cfg = game.world, game.world.config["travel"]
+    club = replace(_club(game), travel_policy=_policy(choice))
+    league = next((lg for lg in world.leagues if club.club_id in lg.club_ids), None)
+    if league is None:
+        return {"travel_cents": 0, "avg_penalty": 0.0, "away_games": 0}
+    bill, penalty = 0, 0.0
+    hosts = [world.clubs[c] for c in league.club_ids if c != club.club_id]
+    for home in hosts:
+        miles = great_circle_miles(club.lat, club.lon, home.lat, home.lon, cfg)
+        plan = plan_for(miles, club, world)
+        bill += trip_cost_cents(miles, plan, world.tiers[club.tier], cfg)
+        zones = abs(time_zone(home.lon, cfg) - time_zone(club.lon, cfg))
+        penalty += min(cfg["fatigue_penalty_cap"],
+                       cfg["fatigue_to_ability"] * trip_fatigue(miles, zones, plan, cfg))
+    return {"travel_cents": bill, "avg_penalty": penalty / len(hosts), "away_games": len(hosts)}
+
+
+def _travel_default(game: Game) -> dict:
+    return {}
+
+
+def _travel_validate(game: Game, choice: dict) -> None:
+    if choice == {}:
+        return
+    _check_keys(choice, {"bus_max_miles", "far_mode", "hotel", "day_before_miles"})
+    _number(choice, "bus_max_miles", 0)
+    _number(choice, "day_before_miles", 0)
+    modes = game.world.config["decisions"]["far_modes"]
+    if choice["far_mode"] not in modes:
+        raise ValueError(f"far_mode must be one of {modes}")
+    hotels = list(game.world.config["travel"]["hotel_prices"])
+    if choice["hotel"] not in hotels:
+        raise ValueError(f"hotel must be one of {hotels}")
+
+
+def _travel_apply(game: Game, choice: dict) -> None:
+    _club(game).travel_policy = _policy(choice)
+
+
+def _no_point(game: Game) -> None:
+    return None
+
+
+# --- registry ------------------------------------------------------------------------------------
+
+REGISTRY: dict[str, DecisionType] = {
+    "season_budget": DecisionType("season_budget", "window", _budget_default, _budget_validate,
+                                  _budget_apply, budget_forecast, _budget_point),
+    "travel_policy": DecisionType("travel_policy", "standing", _travel_default, _travel_validate,
+                                  _travel_apply, travel_forecast, _no_point, standing=True),
+}
+
+
+def resolve(game: Game, decision_id: str, choice: dict) -> dict:
+    """The choice a decision will apply: the default for Auto, else the choice itself."""
+    if decision_id not in REGISTRY:
+        raise ValueError(f"unknown decision {decision_id!r}")
+    if choice == AUTO:
+        return REGISTRY[decision_id].default(game)
+    if isinstance(choice, dict) and "auto" in choice:
+        raise ValueError('Auto is {"auto": true} on its own')
+    return choice

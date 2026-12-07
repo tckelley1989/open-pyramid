@@ -87,6 +87,14 @@ Decisions live in a registry, `pyramid/decisions.py`, so each later wave adds en
 
 The interface shows each choice's forecast before you confirm: the squad budget, owner money needed at last season's revenue, and the travel bill and average fatigue penalty over this season's away schedule.
 
+**Implementation decisions (step B0.2).**
+- **Where choices live.** Your travel policy is `Club.travel_policy` (`finance.TravelPolicy`: bus_max_miles, far_mode, hotel, day_before_miles), `None` meaning the tier default. `finance.plan_for(miles, club, world)` gives the plan, and both `away_trip` and `match.away_penalty` use it. The season budget sets `Club.ambition`.
+- **Auto.** `decide(game, id, {"auto": true})` applies the decision's default. Season budget on Auto keeps the club's current ambition (the drawn one, unless you changed it). Travel on Auto is no policy, so it follows the tier default through promotion and relegation. `new_game` sets every standing decision to Auto. With everything on Auto a game matches the Phase A hashes (invariant 14, for clubs in each tier).
+- **Registry.** `DecisionType` adds three fields to the spec's: `forecast(game, choice)` for the interface, `point(game)` to raise a point before `game.day` runs, and `standing`. Travel policy is standing (cadence `"standing"`), raises no point and can be decided any time; other decisions need a pending point.
+- **Season budget point.** Raised before June 2 runs, the day after settlement, so the forecast uses next season's tier; due June 15 (`[decisions].season_budget_due`). The clock does not run a due day while its point is pending. No point is raised for a club in the Tier 4 pool. The forecast gives the squad budget the ambition buys and the owner money needed: squad budget plus this season's other costs minus this season's revenue (transfers and owner equity left out), never below zero.
+- **Travel forecast.** The bill and average fatigue penalty for one away game at every other club in your league, under the policy.
+- **advance.** `"day"` runs one day, `"week"` seven, `"month"` to the 1st of next month, `"season"` through the rollover, `"decision"` until a point is raised or one blocks. Every unit stops when a point is raised. `Event(day, kind, text, data)` covers your club's results (league and playoffs), its movement, players joining and leaving it in the window, decisions raised, and the season end (with the `SeasonResult`).
+
 ### Saves
 
 One SQLite file holds many saves. Table `saves`: save_id, label, created (local time), seed, club_id, season_year, day, and a blob of the pickled `Game` (the `numpy` generator state included). Table `seasons`: one summary row per finished season for the history screens. Auto-save at every season end; manual saves any time the clock is stopped.
@@ -134,7 +142,7 @@ Advancing to the season end takes about 1.5 seconds a season on a laptop, so eve
 | Step | Work | Hours |
 |---|---|---|
 | B0.1 | `step_day` and `SeasonState`; `run_season` rebuilt on it; invariant 14 (done) | 8-10 |
-| B0.2 | `Game`, `advance`, decision registry, the two decisions, invariant 16 | 6-8 |
+| B0.2 | `Game`, `advance`, decision registry, the two decisions, invariant 16 (done) | 6-8 |
 | B0.3 | Saves, invariant 15 | 3-5 |
 | B0.4 | Streamlit screens | 8-12 |
 
