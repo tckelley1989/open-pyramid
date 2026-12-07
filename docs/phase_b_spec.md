@@ -284,7 +284,10 @@ type_shares = [[0.30, 0.40, 0.05, 0.25], [0.15, 0.40, 0.20, 0.25], [0.05, 0.40, 
 wealth_median_musd = [2000, 150, 20, 400]
 wealth_sd_ln = [0.8, 0.6, 0.5, 0.6]
 patience = [0.3, 0.6, 0.9, 0.5]
-invest_share = 0.02          # billionaire: most it puts in per season, share of wealth
+annual_share = 0.01          # billionaire: most it puts in per season, share of wealth (replaces invest_share 0.02)
+chest_median = 0.05          # billionaire: war chest as a share of wealth, lognormal median
+chest_sd_ln = 0.6
+chest_range = [0.02, 0.15]
 revenue_cap = 1.5            # billionaire: most it puts in per season, x expected revenue
 target_margin = 0.05         # billionaire: aims this far above the objective's target budget
 fan_surplus = 0.02           # fan-owned: surplus target, share of revenue
@@ -328,7 +331,7 @@ Removed: `[owners] ambition_beta`, `overspend_share`; `tiers.csv squad_pct` (the
 | 17 | Budget is a ceiling | At the end of every window, each club's wage bill for the new season ≤ its squad budget, or = the floor |
 | 18 | Wages are what was agreed | No player's wage changes except when he signs a new contract |
 | 19 | Contracts hold | A contracted player leaves only by sale (fee posted), release (buyout posted) or retirement |
-| 20 | Owner money is traced | Owner wealth change = −(owner equity in) + (dividends out) for every owner, every season, to the cent |
+| 20 | Owner money is traced | Owner wealth change = −(owner equity in) + (dividends out) for every owner, every season, to the cent; a billionaire's war chest falls by exactly his investments and the cover it paid, never below 0, and he invests nothing once it is empty |
 | 21 | The market is deterministic and ends | Same seed, same signings; the round count never reaches `max_rounds` in the calibration runs |
 
 Invariants 1 to 16 still hold. Invariant 14's hashes are regenerated once, because `run_season` itself changes.
@@ -390,7 +393,9 @@ Club screen: owner type, wealth and confidence; coach and his quality band; each
 
 4. **Billionaire investment is goal-driven and capped** (from the BM.1 review). BM.1 invested `invest_share` × wealth every season whatever the club, so a $5.8B owner put about $117M a season into any club (once $135M into a Tier 2 club with $12.6M revenue) and one New York billionaire won 23 of 30 titles. The rule from BM.1b on:
    - **Target budget** by objective, measured against the other clubs in the league's budgets *before* any owner's investment (so the order of owners doesn't matter): title or promotion = the second-highest such budget × (1 + `target_margin`); top half = the league median; survival = the fourth-lowest.
-   - **Investment** = max(0, target budget − the club's own budget before investment), capped at min(`invest_share` × wealth, `revenue_cap` × expected revenue).
+   - **Investment** = max(0, target budget − the club's own budget before investment), capped at the smallest of `annual_share` × wealth, `revenue_cap` × expected revenue, and what is left in the war chest.
+   - **War chest.** A club is rarely a billionaire's only investment. Clubs and other luxury assets together are under 2% of a typical billionaire's holdings, and even Abramovich, the extreme case, put in about £80M a season (about 1% of his wealth) and about £1.5bn over 18 years at Chelsea. So at world creation, and whenever a billionaire takes over a club, he sets a war chest: `chest_share` × wealth, drawn lognormal with median `chest_median` and sd of ln `chest_sd_ln`, clipped to `chest_range`. Each investment draws the chest down. Automatic cover draws on the chest first, then on wealth beyond it (cover stays automatic, Ruling of December 7). When the chest is empty he stops investing, and the club lives on its own revenue. In B4 an owner with an empty chest becomes a candidate to sell, which opens the design doc's takeover events.
+   - Example: a $2B owner typically commits about $100M and spends at most $20M a season; a $5.8B owner commits about $290M and spends at most $58M a season.
    - **Objective** until BM.5 makes it explicit: a billionaire in Tier 2 or 3 chases promotion, in Tier 1 the title.
    - Other owner types are unchanged. Your own figure is your choice; the forecast shows the target budget for each objective.
 
