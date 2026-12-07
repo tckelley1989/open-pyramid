@@ -48,18 +48,23 @@ def name(g: Game, cid: str) -> str:
     return i.name if i else cid
 
 
-def live_rows(g: Game, cid: str) -> list | None:
-    """This season's table so far for the league cid plays in, or None."""
+def live_league(g: Game, cid: str) -> tuple[tuple[int, str], list] | None:
+    """((tier, division), this season's table so far) for the league cid played in, or None."""
     st = g.season
     if not st.started:
         return None
-    for ids in st.gate.leagues.values():
+    for key, ids in st.gate.leagues.items():
         if cid in ids:
             rows = [st.gate.rows[c] for c in ids]
             rows.sort(key=lambda r: (-r.points, -(r.goals_for - r.goals_against), -r.goals_for,
                                      r.club_id))
-            return rows
+            return key, rows
     return None
+
+
+def live_rows(g: Game, cid: str) -> list | None:
+    found = live_league(g, cid)
+    return found[1] if found else None
 
 
 def league_of(g: Game, cid: str):
@@ -82,12 +87,17 @@ def store(g: Game, path: Path) -> None:
 # --- views --------------------------------------------------------------------------------------
 
 def show_table(g: Game, cid: str) -> None:
-    lg = league_of(g, cid)
-    if lg is None:
-        print("Not in a league (Tier 4 pool).")
+    found = live_league(g, cid)
+    if found is None:
+        lg = league_of(g, cid)
+        if lg is None:
+            print("Not in a league (Tier 4 pool).")
+            return
+        print(f"Tier {lg.tier} {lg.division} table")
+        print("  (no games played yet this season)")
         return
-    rows = live_rows(g, cid)
-    print(f"Tier {lg.tier} {lg.division} table")
+    (tier, division), rows = found
+    print(f"Tier {tier} {division} table (this season)")
     if not rows:
         print("  (no games played yet this season)")
         return

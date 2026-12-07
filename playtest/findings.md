@@ -42,3 +42,51 @@ Ticket prices, season tickets and marketing (in B1); sponsor deals; choosing who
 | Chaos tester | robustness 4, error messages 6 | | | |
 
 Control is lowest everywhere: two decisions aren't enough to feel like an owner yet, which is what Phase B is for.
+
+---
+
+# Round 2: replication (same day, nine testers, new seeds)
+
+Six personas replayed on new seeds and clubs without seeing round 1 (seeds 201 to 206), plus three new ones: a 16-season steward, a travel optimizer and an asset stripper with a control game. Bots reran on seeds 5, 17 and 41 (`bots_r2.md`).
+
+## What held up
+
+| Finding | Round 1 | Round 2 | Verdict |
+|---|---|---|---|
+| NaN bricks the save | chaos | chaos | Bug, confirmed in code |
+| Budget forecast wrong (July 1 = whole budget; wrong after a tier change; ignores cash) | 5 of 6 testers | 7 of 9 | Bug, confirmed in code |
+| History end cash includes next July's window, so seasons don't reconcile | 4 of 6 | 7 of 9 | Bug, confirmed in code |
+| Grassroots fund goes to the newly relegated | 2 | 1 | Bug, confirmed in code |
+| Forecasts don't validate input | 3 | 5 | Bug |
+| Money is conserved to the cent | my day-by-day check | chaos, 11 seasons, 3 games | Holds |
+| Max budget buys results | bots | bots: best finish in every tier again (Tier 3: 7 promotions vs 5; Tier 1: no relegations vs 7) | Holds; single-club runs are too noisy to see it |
+| Tanking pays | bots: $193M end cash at ambition 0 vs $58M Auto | bots $209M vs $74M; stripper +$172M profit vs control's -$230M, and won a Tier 1 title while stripping | Holds, and stronger than thought |
+| Squad churn, contracts that don't hold, no player names | most testers | most testers | Design, Phase A by intent; players leave under contract by sale or drain |
+| No scale on numbers, no promotion or relegation zones, owner money automatic and unlimited | most | most | Design |
+| Control scores 2 to 3 | 6 of 6 | 9 of 9 (2 to 5) | Holds |
+
+## New in round 2
+
+- **Auto-signings are lopsided.** Four testers saw one player take a huge share of the budget (two $35.3M goalkeepers at one Tier 1 club; 55% of a budget on a 33-year-old keeper). Checked on a live world: 29 of 120 league clubs have one player over 30% of the wage bill. Cause: wages settle in proportion to asking wage, and world wage doubles every 12 ability points, so one star absorbs the budget. The billionaire's max-budget season ended in relegation because of it.
+- **Hotel class doesn't change fatigue.** Three testers. By design the hotel affects morale, not fatigue, and morale barely moves, so premium hotels look like pure cost. Bus-everywhere is cheapest because the fatigue penalty is capped.
+- **Travel matters in aggregate, not visibly.** The travel forecast matched the ledger to the cent in all 5 seasons tested. Bots: bus-everywhere finished worse than Auto in every tier in both rounds, but one club's season can't show it, and nothing shows per-match fatigue.
+- **Revenue cliffs.** Relegation from Tier 1 cut revenue 74% in one case; commercial income jumped about 8x after promotion; the Tier 2 cap stopped a cash-rich owner spending.
+- **The title playoff is invisible.** Three testers saw a champion who didn't top the table, with no explanation.
+- **Relegation fire sale.** Relegation from Tier 1 sold the squad for +$70.9M, which then paid for ambition 1 with no owner money.
+- **Pool is a one-year revolving door** (4 of 8 clubs go up each year).
+- **Long run looks healthy.** Over 16 seasons dynasties formed and broke (6 titles in 7 years, then a club rose from Tier 2 to win 4 in 5).
+- **Interface (`tools/playtest.py`, fixed):** the table header showed next season's tier between June 1 and 30.
+
+## Round 2 scores (fun / clarity / control / realism)
+
+| Tester | Fun | Clarity | Control | Realism |
+|---|---|---|---|---|
+| Moneyball GM | 4 | 4 | 3 | 4 |
+| Small-market romantic | 4 | 4 | 3 | 4 |
+| Billionaire | 3 | 4 | 2 | 3 |
+| Soccer purist | 5 | 4 | 3 | 5 |
+| Newcomer | 4 | 3 | 2 | 5 |
+| Steward | 5 | 4 | 3 | 4 |
+| Travel optimizer | 4 | 5 | 5 | 6 |
+| Asset stripper | 5 | 4 | 3 | 3 |
+| Chaos tester | robustness 5, error messages 5 | | | |
