@@ -229,10 +229,11 @@ def funded_league(world):
 
 def test_settle_media_pays_exactly(season):
     world, _, tables = season
+    season_pool = list(world.tier4_pool)
     promo = promotion_playoffs(world, tables, np.random.default_rng(3))
     move_clubs(world, tables, promo, np.random.default_rng(4))
     ledger = funded_league(world)
-    settle_media(world, ledger, tables)
+    settle_media(world, ledger, tables, season_pool)
     assert world.league_cash_cents == 0
     t1 = [r.club_id for r in tables[(1, "National")]]
     merit = {e.account: e.cents for e in ledger if e.cat == Cat.MERIT and e.account != LEAGUE}
@@ -244,7 +245,7 @@ def test_settle_media_pays_exactly(season):
     assert sum(broadcast.values()) == round(media["pool"] * 100 * media["tier_shares"][0]
                                            * media["tier1_split"]["broadcast"])
     grass = [e for e in ledger if e.cat == Cat.GRASSROOTS and e.account != LEAGUE]
-    assert {e.account for e in grass} == set(world.tier4_pool)
+    assert {e.account for e in grass} == set(season_pool)
     assert sum(e.cents for e in grass) == media["pool"] * 100 * media["tier_shares"][3]
     # Relegated Tier 1 clubs are queued for a parachute, paid next settlement.
     assert set(world.parachutes) == {c for c in t1 if world.clubs[c].tier != 1}
@@ -258,7 +259,7 @@ def test_parachute_paid_next_season_and_stops_on_return(season):
     back = tables[(1, "National")][10].club_id     # relegated last year, already back up
     world.parachutes = {down: [0.55, 0.45], back: [0.55, 0.45]}
     ledger = funded_league(world)
-    settle_media(world, ledger, tables)
+    settle_media(world, ledger, tables, list(world.tier4_pool))
     paid = {e.account: e.cents for e in ledger if e.cat == Cat.PARACHUTE and e.account != LEAGUE}
     equal = annual_media_equal_cents(1, world.config)
     assert paid == {down: round(0.55 * equal), back: round(0.55 * equal)}
@@ -271,7 +272,7 @@ def test_parachute_paid_next_season_and_stops_on_return(season):
 def test_settle_refuses_unfunded(season):
     world, _, tables = season
     with pytest.raises(ValueError, match="cannot fund"):
-        settle_media(world, [], tables)
+        settle_media(world, [], tables, list(world.tier4_pool))
 
 
 # --- rollover ------------------------------------------------------------------------------------------
@@ -311,3 +312,29 @@ def test_roll_over_fills_risen_pool_clubs(season):
             assert len(squad_of(cid, world)) == size
             assert world.clubs[cid].attack > 0
     assert all(not squad_of(c, world) for c in world.tier4_pool)
+
+
+def test_grassroots_goes_to_the_season_pool(data_dir):
+    """Bug 5: the fund was paid after movement, so it went to clubs relegated to the pool
+    that day. It goes to the clubs that spent the season in the pool, including those
+    promoted out of it that day; the media pool is still paid out exactly."""
+    from pyramid.sim import run_season
+    rng = np.random.default_rng(21)
+    world = load_world(data_dir, 2030, rng)
+    season_pool = list(world.tier4_pool)
+    ledger = []
+    res = run_season(world, ledger, rng)
+    pool_tier = world.config["tier4"]["tier"]
+    relegated_in = {c for c, t, _ in res.movement.relegated if t == pool_tier}
+    promoted_out = {c for c, _, _ in res.movement.promoted if c in season_pool}
+    assert relegated_in and promoted_out
+    paid = {e.account: e.cents for e in ledger if e.cat == Cat.GRASSROOTS and e.account != LEAGUE}
+    assert set(paid) == set(season_pool)
+    assert not relegated_in & set(paid)
+    assert promoted_out <= set(paid)
+    media = world.config["media"]
+    assert sum(paid.values()) == media["pool"] * 100 * media["tier_shares"][3]
+    deposits = sum(e.cents for e in ledger if e.account == LEAGUE and e.cents > 0)
+    payouts = sum(e.cents for e in ledger if e.account != LEAGUE and e.cat in (
+        Cat.MEDIA, Cat.MERIT, Cat.BROADCAST, Cat.PARACHUTE, Cat.GRASSROOTS))
+    assert deposits == payouts and res.league_cash_cents == 0

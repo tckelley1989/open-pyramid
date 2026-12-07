@@ -121,6 +121,7 @@ class SeasonState:
     playoffs_on: date | None = None
     settle_on: date | None = None
     raised: list[str] = field(default_factory=list)   # decision ids raised this season
+    closing_cash: dict[str, int] = field(default_factory=dict)  # last day, before the rollover
 
 
 @dataclass
@@ -142,7 +143,7 @@ class SeasonSummary:
     revenue_cents: int
     owner_cents: int
     profit_cents: int
-    end_cash_cents: int
+    end_cash_cents: int           # cash on the last day, before the rollover window
     tables: dict[str, list[Row]]  # every final table, keyed "tier division"
     title_rounds: list            # (home, away, winner) per round
     promotion_rounds: list
@@ -223,12 +224,14 @@ def step_day(game: Game) -> SeasonResult | None:
         result.playoffs["title"] = title_playoff(result.tables[_top_key(world)], world, rng)
         result.playoffs["promotion"] = promotion_playoffs(world, result.tables, rng)
     if day == st.settle_on:
+        season_pool = list(world.tier4_pool)          # the grassroots fund's clubs
         result.movement = move_clubs(world, result.tables, result.playoffs["promotion"], rng)
-        settle_media(world, ledger, result.tables)
+        settle_media(world, ledger, result.tables, season_pool)
 
     game.day = day + timedelta(1)
     if day != st.last_day:
         return None
+    st.closing_cash = {cid: c.cash_cents for cid, c in sorted(world.clubs.items())}
     roll_over(world, ledger, rng)
     new = ledger[st.ledger_start:]
     result.end_cash = {cid: c.cash_cents for cid, c in sorted(world.clubs.items())}
@@ -354,7 +357,7 @@ def advance(game: Game, until: str = "decision") -> list[Event]:
         if game.club_id:
             events += _day_events(game, before, squad, st, day, result)
         if result is not None:
-            _close_season(game, result)
+            _close_season(game, result, st)
         new = _raise_points(game)
         events += new
         if (new or (until == "day" and days_run >= 1)
@@ -365,7 +368,8 @@ def advance(game: Game, until: str = "decision") -> list[Event]:
     return events
 
 
-def summarize(game: Game, result: SeasonResult) -> SeasonSummary:
+def summarize(game: Game, result: SeasonResult,
+              closing_cash: dict[str, int]) -> SeasonSummary:
     """Your club's season: finish, title, movement, money by category, final tables."""
     world, cid = game.world, game.club_id
     tier4 = world.config["tier4"]
@@ -399,17 +403,17 @@ def summarize(game: Game, result: SeasonResult) -> SeasonSummary:
         title=bool(title and title.winner_id == cid), movement=movement,
         new_tier=club.tier, new_division=club.division, money=dict(sorted(money.items())),
         revenue_cents=revenue, owner_cents=owner, profit_cents=profit,
-        end_cash_cents=result.end_cash.get(cid, club.cash_cents),
+        end_cash_cents=closing_cash[cid],
         tables={f"{t} {d}": list(table) for (t, d), table in sorted(result.tables.items())},
         title_rounds=list(title.rounds) if title else [],
         promotion_rounds=list(promo.rounds) if promo else [],
         moves=moves)
 
 
-def _close_season(game: Game, result: SeasonResult) -> None:
+def _close_season(game: Game, result: SeasonResult, finished: SeasonState) -> None:
     """Season end in a Game: record your club's summary, then keep only the new season's
     ledger entries (the rollover window's are dated in it)."""
     if game.club_id:
-        game.history.append(summarize(game, result))
+        game.history.append(summarize(game, result, finished.closing_cash))
     year = game.world.season_year
     game.ledger = [e for e in game.ledger if season_of(e.day, game.world) >= year]

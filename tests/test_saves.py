@@ -130,3 +130,23 @@ def test_packed_save_refuses_other_keys_and_edits(after_one):
         unpack_game(b"garbage", KEY)
     with pytest.raises(ValueError, match="save key is required"):
         unpack_game(data, b"")
+
+
+def test_season_summaries_reconcile(data_dir):
+    """Bug 4: end cash was taken after the rollover, so it included next July's window and
+    seasons did not add up. Over three seasons: start cash + profit + owner money = end
+    cash, to the cent, where start cash is the previous season's end cash (or opening cash)."""
+    world = load_world(data_dir, 2030, np.random.default_rng(SEED + 1))
+    cid = next(lg.club_ids[3] for lg in world.leagues if lg.tier == 1)
+    game = new_game(data_dir, SEED + 1, 2030, cid)
+    start = game.world.clubs[cid].cash_cents
+    while len(game.history) < 3:
+        advance(game, "season")
+        for p in list(game.pending):
+            decide(game, p.decision_id, dict(AUTO))
+    window_fees = 0
+    for h in game.history:
+        assert start + h.profit_cents + h.owner_cents == h.end_cash_cents, h.season_year
+        window_fees += h.money.get(Cat.TRANSFER.value, 0) != 0
+        start = h.end_cash_cents
+    assert window_fees            # the July windows moved this club's cash, so the check bites
