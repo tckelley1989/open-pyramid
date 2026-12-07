@@ -112,7 +112,8 @@ def show_status(g: Game) -> None:
     c = g.world.clubs[g.club_id]
     print(f"{g.day:%A %d %B %Y}  |  season {g.world.season_year}")
     print(f"You own {name(g, g.club_id)} ({c.market}, {c.state}), Tier {c.tier} {c.division}")
-    print(f"Cash {usd(c.cash_cents)}  |  owner ambition {c.ambition:.2f}  |  attack {c.attack:.1f}"
+    print(f"Cash {usd(c.cash_cents)}  |  owner {c.owner.owner_type}, wealth {usd(c.owner.wealth_cents)},"
+          f" figure {usd(c.owner.figure_cents)}  |  attack {c.attack:.1f}"
           f"  defense {c.defense:.1f}  edge {c.edge:+.1f}  morale {c.morale:+.2f}")
     if league_of(g, g.club_id):
         print(f"Squad budget {usd(squad_budget_cents(c, g.world))}")
@@ -137,11 +138,13 @@ def show_status(g: Game) -> None:
         wait = "  << the clock is waiting for you" if p.due <= g.day else ""
         print(f"DECISION NEEDED: {p.decision_id}, due {p.due}{wait}")
         if p.decision_id == "season_budget":
-            lo, hi = p.context["range"]
+            lo, hi = p.context["range_usd"]
             for label, fc in p.context["forecast"].items():
-                print(f"  ambition {label:7}: squad budget {usd(fc['squad_budget_cents'])}, owner "
-                      f"money likely needed {usd(fc['owner_money_cents'])}")
-            print(f"  choose with: decide budget <{lo}-{hi}> | decide budget auto")
+                print(f"  figure {label:6} {usd(fc['owner_figure_cents']):>14}: squad budget "
+                      f"{usd(fc['squad_budget_cents'])}, owner money likely needed "
+                      f"{usd(fc['owner_money_cents'])}")
+            print(f"  choose with: decide budget <dollars, {lo:.0f} to {hi:.0f}> | decide budget auto"
+                  " (+ invests, - takes a dividend)")
 
 
 def show_squad(g: Game, cid: str) -> None:
@@ -169,7 +172,7 @@ def show_club(g: Game, cid: str) -> None:
     print(f"  {c.market}, {c.state} (metro pop {c.metro_pop:,}, {c.pro_teams} other pro teams)"
           f"  Tier {c.tier} {c.division}")
     print(f"  attack {c.attack:.1f} defense {c.defense:.1f} edge {c.edge:+.1f} cash {usd(c.cash_cents)}"
-          f" ambition {c.ambition:.2f}")
+          f" owner {c.owner.owner_type}")
     if league_of(g, cid):
         print(f"  squad budget {usd(squad_budget_cents(c, g.world))}")
     show_squad(g, cid)
@@ -184,8 +187,8 @@ def show_finances(g: Game) -> None:
     for cat, cents in sorted(money.items(), key=lambda kv: -kv[1]):
         print(f"  {cat.value:22} {usd(cents):>14}")
     rev = sum(v for k, v in money.items() if k in REVENUE_CATS and v > 0)
-    owner = money.get(Cat.OWNER_EQUITY, 0)
-    print(f"  revenue {usd(rev)}, owner money in {usd(owner)}, "
+    owner = money.get(Cat.OWNER_EQUITY, 0) + money.get(Cat.OWNER_DIVIDEND, 0)
+    print(f"  revenue {usd(rev)}, owner money (in less dividends) {usd(owner)}, "
           f"net excluding owner money {usd(sum(money.values()) - owner)}")
     for h in g.history[-5:]:
         print(f"  {h.season_year}: revenue {usd(h.revenue_cents)}, owner money {usd(h.owner_cents)}, "
@@ -223,7 +226,7 @@ def cmd_clubs(a) -> None:
         for cid in sorted(lg.club_ids, key=lambda c: world.clubs[c].identity.name):
             c = world.clubs[cid]
             print(f"  {cid:8} {c.identity.name[:34]:34} {c.market}, {c.state}  pop {c.metro_pop:>10,}"
-                  f"  cash {usd(c.cash_cents):>12}  ambition {c.ambition:.2f}")
+                  f"  cash {usd(c.cash_cents):>12}  owner {c.owner.owner_type}")
 
 
 def cmd_new(a, path: Path) -> None:
@@ -246,8 +249,8 @@ def parse_budget(args: list[str]) -> dict:
     if args == ["auto"]:
         return dict(AUTO)
     if len(args) != 1:
-        sys.exit("budget needs one ambition between 0 and 1, or auto")
-    return {"ambition": float(args[0])}
+        sys.exit("budget needs one owner figure in dollars (+ invests, - takes a dividend), or auto")
+    return {"owner_figure_usd": float(args[0])}
 
 
 def cmd_forecast(a, g: Game) -> None:

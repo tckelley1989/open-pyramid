@@ -24,7 +24,7 @@ sys.path.insert(0, str(ROOT))
 
 from pyramid.decisions import AUTO  # noqa: E402
 from pyramid.game import Game, advance, decide, new_game  # noqa: E402
-from pyramid.world import CENTS_PER_DOLLAR, load_world  # noqa: E402
+from pyramid.world import CENTS_PER_DOLLAR, expected_revenue_cents, load_world  # noqa: E402
 
 DATA = ROOT / "data"
 START_YEAR = 2030
@@ -39,26 +39,38 @@ def _last_finish(g: Game) -> float | None:
     return h.position / h.league_size if h and h.position else None
 
 
+def _invest(g: Game) -> dict:
+    """Owner puts in one season's expected revenue, as far as its wealth allows."""
+    lo, hi = g.pending[0].context["range_usd"]
+    revenue = expected_revenue_cents(g.world.clubs[g.club_id], g.world) / CENTS_PER_DOLLAR
+    return {"owner_figure_usd": min(hi, revenue)}
+
+
+def _strip(g: Game) -> dict:
+    """Owner takes all the club's cash as a dividend."""
+    return {"owner_figure_usd": g.pending[0].context["range_usd"][0]}
+
+
 # Each strategy: (travel policy or None for Auto, function game -> budget choice)
 STRATEGIES = {
     "auto": (None, lambda g: dict(AUTO)),
-    "max_budget": (None, lambda g: {"ambition": 1.0}),
-    "min_budget": (None, lambda g: {"ambition": 0.0}),
+    "max_budget": (None, _invest),
+    "min_budget": (None, _strip),
     "bus_everywhere": (BUS_EVERYWHERE, lambda g: dict(AUTO)),
     "luxury_travel": (LUXURY, lambda g: dict(AUTO)),
     # spend big only after a top-quarter finish (chase promotion), else cut to the bone
-    "push_when_close": (None, lambda g: {"ambition": 1.0 if (_last_finish(g) or 1) <= 0.25 else 0.0}),
+    "push_when_close": (None, lambda g: _invest(g) if (_last_finish(g) or 1) <= 0.25 else _strip(g)),
 }
 
 
 def pick_clubs(seed: int, per_tier: int) -> list[tuple[int, str]]:
-    """Clubs nearest the middle of each tier's ambition range, so strategies aren't fighting the
-    owner draw at either extreme."""
+    """Clubs with consortium owners (a break-even stance, so Auto sits between the strategies),
+    in club_id order."""
     world = load_world(DATA, START_YEAR, np.random.default_rng(seed))
     out = []
     for tier in sorted(world.tiers):
         ids = [c for lg in world.leagues if lg.tier == tier for c in lg.club_ids]
-        ids.sort(key=lambda c: (abs(world.clubs[c].ambition - 0.5), c))
+        ids.sort(key=lambda c: (world.clubs[c].owner.owner_type != "consortium", c))
         out += [(tier, c) for c in ids[:per_tier]]
     return out
 

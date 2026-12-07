@@ -96,12 +96,12 @@ def test_advance_buttons(base_game):
 
 def test_budget_decision(point_game):
     at = go(app_with(point_game), "Decisions")
-    at.slider(key="ambition").set_value(0.25).run()
+    at.number_input(key="owner_figure").set_value(250_000.0).run()
     at.button(key="confirm_budget").click().run()
     assert not at.exception, at.exception
     g = at.session_state["game"]
-    assert g.pending == [] and g.decisions["season_budget"] == {"ambition": 0.25}
-    assert g.world.clubs[g.club_id].ambition == 0.25
+    assert g.pending == [] and g.decisions["season_budget"] == {"owner_figure_usd": 250_000.0}
+    assert g.world.clubs[g.club_id].owner.chosen_cents == 25_000_000
 
 
 def test_travel_policy_decision(base_game):

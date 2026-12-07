@@ -23,7 +23,8 @@ from pyramid.finance import (
 )
 from pyramid.players import squad_budget_cents
 from pyramid.schedule import _season_date
-from pyramid.world import expected_revenue_cents
+from pyramid.owners import capped, stance_figure_cents
+from pyramid.world import CENTS_PER_DOLLAR, expected_revenue_cents
 
 if TYPE_CHECKING:
     from pyramid.game import Game
@@ -91,35 +92,56 @@ def _policy_choice(club: Club) -> dict:
             "day_before_miles": p.day_before_miles}
 
 
+def _figure_range_usd(club: Club) -> tuple[float, float]:
+    """Take at most the club's cash; put in at most the owner's wealth (dollars)."""
+    return (-max(club.cash_cents, 0) / CENTS_PER_DOLLAR,
+            max(club.owner.wealth_cents, 0) / CENTS_PER_DOLLAR)
+
+
+def _figure_cents(game: Game, choice: dict) -> int:
+    """The figure a choice means: {} = the owner type's stance, else the dollars given."""
+    club = _club(game)
+    if not choice:
+        return stance_figure_cents(club, game.world)
+    return capped(round(choice["owner_figure_usd"] * CENTS_PER_DOLLAR), club)
+
+
 def budget_forecast(game: Game, choice: dict) -> dict:
-    """The squad budget an ambition buys, and an estimate of the owner money it needs, from
-    the club as it stands (after movement, next season's tier): squad budget + fixed costs
-    + travel under the current policy - expected revenue - cash on hand, never below zero."""
+    """The squad budget an owner figure buys next season, and an estimate of the owner money
+    it needs, from the club as it stands (after movement, next season's tier): the figure if
+    it invests, plus the cover likely needed on top: squad budget + fixed costs + travel
+    under the current policy - expected revenue - cash after the figure, never below zero."""
     _budget_validate(game, choice)
     club = _club(game)
     if not _in_league(club, game.world):
-        return {"squad_budget_cents": 0, "owner_money_cents": 0}
+        return {"owner_figure_cents": 0, "squad_budget_cents": 0, "owner_money_cents": 0}
     world = game.world
-    planned = replace(club, ambition=choice["ambition"])
+    figure = _figure_cents(game, choice)
+    planned = replace(club, owner=replace(club.owner, figure_cents=figure))
     squad = squad_budget_cents(planned, world)
-    need = (squad + sum(annual_fixed_costs_cents(planned, world).values())
-            + travel_forecast(game, _policy_choice(club))["travel_cents"]
-            - expected_revenue_cents(planned, world) - max(club.cash_cents, 0))
-    return {"squad_budget_cents": squad, "owner_money_cents": max(0, need)}
+    cover = (squad + sum(annual_fixed_costs_cents(planned, world).values())
+             + travel_forecast(game, _policy_choice(club))["travel_cents"]
+             - expected_revenue_cents(planned, world) - max(club.cash_cents + figure, 0))
+    return {"owner_figure_cents": figure, "squad_budget_cents": squad,
+            "owner_money_cents": max(figure, 0) + max(0, cover)}
 
 
 def _budget_default(game: Game) -> dict:
-    return {"ambition": _club(game).ambition}
+    return {}            # the owner type's stance
 
 
 def _budget_validate(game: Game, choice: dict) -> None:
-    _check_keys(choice, {"ambition"})
-    lo, hi = game.world.config["decisions"]["ambition_range"]
-    _number(choice, "ambition", lo, hi)
+    if choice == {}:
+        return
+    _check_keys(choice, {"owner_figure_usd"})
+    lo, hi = _figure_range_usd(_club(game))
+    _number(choice, "owner_figure_usd", lo, hi)
 
 
 def _budget_apply(game: Game, choice: dict) -> None:
-    _club(game).ambition = float(choice["ambition"])
+    owner = _club(game).owner
+    owner.chosen_cents = (None if choice == {}
+                          else round(choice["owner_figure_usd"] * CENTS_PER_DOLLAR))
 
 
 def _budget_point(game: Game) -> DecisionPoint | None:
@@ -131,14 +153,15 @@ def _budget_point(game: Game) -> DecisionPoint | None:
     cal = world.config["calendar"]
     due = _season_date(world.config["decisions"]["season_budget_due"], world.season_year,
                        cal["season_start"])
-    lo, hi = world.config["decisions"]["ambition_range"]
-    current = _budget_default(game)
+    club = _club(game)
+    lo, hi = _figure_range_usd(club)
     return DecisionPoint("season_budget", due, {
-        "current": current,
-        "range": [lo, hi],
-        "forecast": {"current": budget_forecast(game, current),
-                     "min": budget_forecast(game, {"ambition": lo}),
-                     "max": budget_forecast(game, {"ambition": hi})},
+        "owner": {"type": club.owner.owner_type, "wealth_cents": club.owner.wealth_cents},
+        "stance_figure_cents": stance_figure_cents(club, world),
+        "range_usd": [lo, hi],
+        "forecast": {"stance": budget_forecast(game, {}),
+                     "min": budget_forecast(game, {"owner_figure_usd": lo}),
+                     "max": budget_forecast(game, {"owner_figure_usd": hi})},
     })
 
 

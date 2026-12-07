@@ -13,6 +13,7 @@ from numpy.random import Generator
 
 from pyramid.finance import LEAGUE, Cat, annual_media_equal_cents, post, table_score
 from pyramid.match import play_knockout, play_match
+from pyramid.owners import set_owner_figures
 from pyramid.players import transfer_window
 from pyramid.schedule import Fixture, _season_date
 from pyramid.world import CENTS_PER_DOLLAR
@@ -448,7 +449,9 @@ def recompute_market_shares(world: World) -> None:
 
 
 def roll_over(world: World, ledger: list[Entry], rng: Generator) -> None:
-    """New year, recompute market shares, run the transfer window (which re-rates clubs)."""
+    """New year, recompute market shares, set owner figures, run the transfer window (which
+    re-rates clubs)."""
     world.season_year += 1
     recompute_market_shares(world)
+    set_owner_figures(world)          # next season's owner figures shape the window's budgets
     transfer_window(world, ledger, rng)

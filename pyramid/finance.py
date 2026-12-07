@@ -42,6 +42,7 @@ class Cat(StrEnum):
     TRAVEL = "travel"
     ADMIN = "admin"
     OWNER_EQUITY = "owner_equity"
+    OWNER_DIVIDEND = "owner_dividend"
     TRANSFER = "transfer"
 
 
@@ -72,13 +73,17 @@ class TripPlan:
 
 
 def post(world: World, ledger: list[Entry], account: str, day: date, cat: Cat, cents: int, memo: str) -> None:
-    """The only function allowed to change cash_cents (and the league account's cash)."""
+    """The only function allowed to change cash_cents (and the league account's cash); owner
+    money (OWNER_EQUITY in, OWNER_DIVIDEND out) moves the club owner's wealth the other way."""
     if type(cents) is not int:
         raise TypeError(f"post: cents must be int, got {type(cents).__name__}")
     if account == LEAGUE:
         world.league_cash_cents += cents
     elif account in world.clubs:
-        world.clubs[account].cash_cents += cents
+        club = world.clubs[account]
+        club.cash_cents += cents
+        if cat in (Cat.OWNER_EQUITY, Cat.OWNER_DIVIDEND) and club.owner is not None:
+            club.owner.wealth_cents -= cents      # money in comes from the owner, out goes to it
     else:
         raise ValueError(f"post: unknown account {account!r}")
     ledger.append(Entry(day=day, account=account, cat=cat, cents=cents, memo=memo))
@@ -244,6 +249,22 @@ def away_trip(fx: Fixture, world: World, ledger: list[Entry]) -> None:
     step = mcfg["step_per_comfort"] * (comfort(plan, cfg)
                                        - cfg["comfort_expectation"][away.tier - 1])
     away.morale = min(max(away.morale + step, mcfg["min"]), mcfg["max"])
+
+
+def expected_travel_cents(club: Club, world: World) -> int:
+    """A season's league away travel under the club's plan: one trip to every other club in
+    its league (0 outside a league)."""
+    cfg = world.config["travel"]
+    league = next((lg for lg in world.leagues if club.club_id in lg.club_ids), None)
+    if league is None:
+        return 0
+    bill = 0
+    for cid in league.club_ids:
+        if cid != club.club_id:
+            home = world.clubs[cid]
+            miles = great_circle_miles(club.lat, club.lon, home.lat, home.lon, cfg)
+            bill += trip_cost_cents(miles, plan_for(miles, club, world), world.tiers[club.tier], cfg)
+    return bill
 
 
 def cover_negative_cash(world: World, ledger: list[Entry], day: date) -> None:

@@ -29,6 +29,7 @@ from pyramid.finance import (
     weekly_costs,
 )
 from pyramid.match import play_match
+from pyramid.owners import OWNER_CATS, post_owner_figures
 from pyramid.players import squad_of
 from pyramid.report import REVENUE_CATS, season_of
 from pyramid.schedule import Fixture, build_schedule
@@ -172,7 +173,8 @@ def season_game(world: World, ledger: list[Entry], rng: Generator,
 
 
 def _start_season(game: Game) -> None:
-    """First day: build the schedule and the gate table, deposit the media pool."""
+    """First day: build the schedule and the gate table, deposit the media pool, post owner
+    figures."""
     world, st = game.world, game.season
     st.result = SeasonResult(season_year=world.season_year)
     st.ledger_start = len(game.ledger)
@@ -182,6 +184,7 @@ def _start_season(game: Game) -> None:
     st.last_day = season_days(world)[-1]
     st.playoffs_on, st.settle_on = playoff_start(world), settlement_day(world)
     deposit_media(world, game.ledger, game.day)
+    post_owner_figures(world, game.ledger, game.day)
     st.started = True
 
 
@@ -384,7 +387,7 @@ def summarize(game: Game, result: SeasonResult,
         if e.account != cid or season_of(e.day, world) != result.season_year:
             continue
         money[e.cat.value] = money.get(e.cat.value, 0) + e.cents
-        if e.cat == Cat.OWNER_EQUITY:
+        if e.cat in OWNER_CATS:
             owner += e.cents
             continue
         profit += e.cents

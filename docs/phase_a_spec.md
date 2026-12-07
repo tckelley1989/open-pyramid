@@ -240,6 +240,8 @@ def rate_clubs(world: World) -> None: ...                                       
 
 **Squad budget.** squad budget = expected revenue × (tier squad share + ambition × tier overspend share). Each owner draws an ambition from 0 to 1 at world creation (Beta(1, 1), uniform, in config). Overspend shares are 0.50, 0.90 and 0.35 for Tiers 1, 2 and 3: a Tier 1 owner spends 55% to 105% of revenue, so a few big spenders pull away, and an all-in Tier 2 owner spends 125%, as Championship owners do, covering the loss with equity. This replaces the spending multiplier.
 
+*Replaced in Phase B, BM.1: the squad budget is expected revenue − fixed costs − travel + the owner figure, with a floor, and ambition is retired (docs/phase_b_spec.md, BM: Squad budget). Fixed costs now scale at `cost_elasticity` 1.0.*
+
 **World prices.** A player's world wage doubles every `world_wage_doubling` ability points: world wage = `world_wage_ref` × 2^((ability − 150) ÷ doubling). With $1.0M at 150 and doubling every 12 points, ability 126 earns $250k abroad, 174 earns $4M and 198 earns $16M. Domestic minimum wages are $90k, $40k and $20k by tier.
 
 **The summer window** runs every July 1, in this order:

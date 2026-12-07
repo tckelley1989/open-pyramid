@@ -74,7 +74,7 @@ def build(seed: int, seasons: int, start: int, out: Path) -> None:
                           "colors": list(c.identity.colors), "founded": c.identity.founded,
                           "ground": c.identity.ground, "market": c.market, "st": c.state,
                           "pro": c.pro_teams, "col": c.college_programs, "pop": c.metro_pop,
-                          "amb": round(c.ambition, 2)} for c in w.clubs.values() if c.identity}
+                          "owner": c.owner.owner_type} for c in w.clubs.values() if c.identity}
     doc = {"seed": seed, "start": start, "static": static,
            "state0": {c.club_id: club_row(c, w) for c in w.clubs.values() if c.identity},
            "xi0": xi_all(w), "seasons": []}
