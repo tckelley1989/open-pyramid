@@ -1,0 +1,55 @@
+# Phase A calibration targets (docs/phase_a_spec.md, Calibration). tools/calibrate.py checks
+# each over the seasons it runs. lo/hi are inclusive; a missing bound means none.
+
+[goals_per_match]
+label = "Goals per match"
+lo = 2.7
+hi = 3.0
+
+[home_win]
+label = "Home wins"
+lo = 0.44
+hi = 0.50
+
+[draws]
+label = "Draws"
+lo = 0.22
+hi = 0.28
+
+[spend_finish]
+label = "Tier 1 spending vs finish (Spearman)"
+lo = 0.6
+hi = 0.8
+
+[t1_spread]
+label = "Tier 1 squad spending, top / bottom"
+lo = 4.0
+hi = 5.0
+
+[underdogs]
+label = "Bottom-half-budget clubs in the Tier 1 top four, per season"
+lo = 0.2
+hi = 0.35
+
+[champions_per_decade]
+label = "Different Tier 1 champions per decade"
+lo = 4
+
+[t2_spend]
+label = "Tier 2 squad spending / revenue"
+lo = 0.80
+hi = 1.00
+
+[straight_back]
+label = "Promoted clubs relegated straight back"
+lo = 0.10
+hi = 0.30
+
+[playoff_t1]
+label = "Tier 1 side wins the promotion playoff"
+lo = 0.70
+hi = 0.85
+
+[top_metro_titles]
+label = "Largest share of titles won by one metro, all seeds pooled"
+hi = 0.30
