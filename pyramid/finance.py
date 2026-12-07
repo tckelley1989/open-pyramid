@@ -6,6 +6,7 @@ Status: stub. Signatures are fixed by the spec; bodies raise NotImplementedError
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
 from datetime import date
 from enum import StrEnum
@@ -74,16 +75,51 @@ def attendance(club: Club, world: World, recent_ppg: float) -> int:
     raise NotImplementedError
 
 
+def great_circle_miles(lat1: float, lon1: float, lat2: float, lon2: float, cfg: dict) -> float:
+    """One-way great-circle distance between two grounds. cfg = [travel]."""
+    p1, p2 = math.radians(lat1), math.radians(lat2)
+    dlat, dlon = p2 - p1, math.radians(lon2 - lon1)
+    h = math.sin(dlat / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(dlon / 2) ** 2
+    return 2 * cfg["earth_radius_miles"] * math.asin(math.sqrt(h))
+
+
+def time_zone(lon: float, cfg: dict) -> int:
+    """0 Eastern, 1 Central, 2 Mountain, 3 Pacific, from [travel].time_zone_longitudes."""
+    return sum(lon < boundary for boundary in cfg["time_zone_longitudes"])
+
+
 def default_plan(miles: float, tier: TierRef) -> TripPlan:
-    raise NotImplementedError
+    """The tier's default: bus under default_bus_max_miles, else default_far_mode;
+    a night in a default_hotel before the match beyond default_day_before_miles."""
+    mode = "bus" if miles < tier.default_bus_max_miles else tier.default_far_mode
+    nights = 1 if miles > tier.default_day_before_miles else 0
+    return TripPlan(mode=mode, nights=nights, hotel=tier.default_hotel)
 
 
 def trip_cost_cents(miles: float, plan: TripPlan, tier: TierRef) -> int:
     raise NotImplementedError
 
 
+def travel_hours(miles: float, mode: str, cfg: dict) -> float:
+    """One-way travel time: bus miles / bus_mph; flights add their overhead hours."""
+    if mode == "bus":
+        return miles / cfg["bus_mph"]
+    if mode == "commercial":
+        return cfg["commercial_overhead_hours"] + miles / cfg["commercial_mph"]
+    if mode == "charter":
+        return cfg["charter_overhead_hours"] + miles / cfg["charter_mph"]
+    raise ValueError(f"unknown travel mode {mode!r}")
+
+
 def trip_fatigue(miles: float, zones: int, plan: TripPlan, cfg: dict) -> float:
-    raise NotImplementedError
+    """F = mode factor x hours x rest factor + zones x zone factor, plus the match-day
+    surcharge for a same-day trip over the threshold. cfg = [travel]."""
+    hours = travel_hours(miles, plan.mode, cfg)
+    f = (cfg["mode_fatigue"][plan.mode] * hours * cfg["rest_factor"][plan.nights]
+         + zones * cfg["zone_factor"][plan.nights])
+    if plan.nights == 0 and hours > cfg["match_day_surcharge_hours"]:
+        f += cfg["match_day_surcharge"]
+    return f
 
 
 def comfort(plan: TripPlan) -> int:

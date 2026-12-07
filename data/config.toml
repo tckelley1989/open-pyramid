@@ -128,6 +128,7 @@ midweek_day = "Wednesday"
 tier1_midweek_rounds = 4         # maximum; Tier 1 uses 2-4 midweek rounds, as the calendar needs
 
 [travel]
+earth_radius_miles = 3958.8      # for great-circle distance between grounds
 travelers = 30
 bus_mph = 50
 bus_per_rt_mile = 8

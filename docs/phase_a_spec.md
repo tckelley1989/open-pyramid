@@ -267,12 +267,18 @@ Each match draws two scores from Poisson distributions whose means come from one
 ```
 
 ```python
-def expected_goals(home: Club, away: Club, cfg: dict) -> tuple[float, float]: ...
-def play_match(fx: Fixture, world: World, rng: Generator) -> Fixture: ...       # fills the score
-def play_knockout(fx: Fixture, world: World, rng: Generator) -> str: ...        # returns the winner's id
+def expected_goals(home: Club, away: Club, cfg: dict, *,
+                   away_penalty: float = 0.0) -> tuple[float, float]: ...   # cfg = whole config
+def play_match(fx: Fixture, world: World, rng: Generator) -> Fixture: ...       # a scored copy of fx
+def play_knockout(fx: Fixture, world: World, rng: Generator, *,
+                  first_leg: Fixture | None = None) -> str: ...                 # returns the winner's id
 ```
 
 A and D are the match ratings in ability units: the team's attack and defense, minus the away side's travel fatigue penalty, plus the morale bonus (module 6). k = 0.01 per ability point, so a 10-point edge in attack over the other side's defense lifts expected goals about 10%.
+
+**Travel in the match.** `play_match` works out the away side's penalty itself: great-circle miles between the grounds, time zones crossed, the away club's tier default plan, then `trip_fatigue` (module 6 helpers `great_circle_miles`, `time_zone`, `default_plan`, `trip_fatigue`).
+
+**Knockout legs.** The caller plays each leg with `play_match`, then calls `play_knockout` on the played match, or on the second leg with `first_leg=`. It returns the winner on goals or aggregate. A tie goes to penalties at the second leg's ground. There is no away-goals rule.
 
 **Knockout ties.** Phase A has no extra time. A tied knockout match or aggregate goes to penalties, won by the home side with probability 0.5 + 0.005 × (difference in average of attack and defense), held between 0.4 and 0.6.
 

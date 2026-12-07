@@ -1,29 +1,87 @@
 """Module 5: Poisson match model and knockout ties.
 
 Spec: docs/phase_a_spec.md, section "Module 5: Poisson match model".
-Status: stub. Signatures are fixed by the spec; bodies raise NotImplementedError.
+Constants: config.toml [match], [knockout], [morale], [travel].
 """
 
 from __future__ import annotations
 
+import math
+from dataclasses import replace
 from typing import TYPE_CHECKING
 
 from numpy.random import Generator
+
+from pyramid.finance import default_plan, great_circle_miles, time_zone, trip_fatigue
 
 if TYPE_CHECKING:
     from pyramid.schedule import Fixture
     from pyramid.world import Club, World
 
 
-def expected_goals(home: Club, away: Club, cfg: dict) -> tuple[float, float]:
-    raise NotImplementedError
+def away_penalty(home: Club, away: Club, world: World) -> float:
+    """Ability points the away side loses to travel: min(cap, fatigue_to_ability x F),
+    with F from the away club's tier default plan."""
+    cfg = world.config["travel"]
+    miles = great_circle_miles(away.lat, away.lon, home.lat, home.lon, cfg)
+    zones = abs(time_zone(home.lon, cfg) - time_zone(away.lon, cfg))
+    plan = default_plan(miles, world.tiers[away.tier])
+    f = trip_fatigue(miles, zones, plan, cfg)
+    return min(cfg["fatigue_penalty_cap"], cfg["fatigue_to_ability"] * f)
+
+
+def match_ratings(club: Club, cfg: dict, penalty: float = 0.0) -> tuple[float, float]:
+    """(attack, defense) for one match: season ratings, minus travel penalty, plus morale."""
+    bonus = cfg["morale"]["ability_weight"] * club.morale - penalty
+    return club.attack + bonus, club.defense + bonus
+
+
+def expected_goals(home: Club, away: Club, cfg: dict, *,
+                   away_penalty: float = 0.0) -> tuple[float, float]:
+    """(lambda home, lambda away). cfg is the whole config; away_penalty in ability points."""
+    m = cfg["match"]
+    a_h, d_h = match_ratings(home, cfg)
+    a_a, d_a = match_ratings(away, cfg, away_penalty)
+    lam_home = math.exp(m["mu"] + m["home"] + m["k"] * (a_h - d_a))
+    lam_away = math.exp(m["mu"] + m["k"] * (a_a - d_h))
+    return lam_home, lam_away
 
 
 def play_match(fx: Fixture, world: World, rng: Generator) -> Fixture:
-    """Fill the score."""
-    raise NotImplementedError
+    """Fill the score: a copy of fx with Poisson goals (home drawn first)."""
+    home, away = world.clubs[fx.home_id], world.clubs[fx.away_id]
+    lam_h, lam_a = expected_goals(home, away, world.config,
+                                  away_penalty=away_penalty(home, away, world))
+    return replace(fx, home_goals=int(rng.poisson(lam_h)), away_goals=int(rng.poisson(lam_a)))
 
 
-def play_knockout(fx: Fixture, world: World, rng: Generator) -> str:
-    """Return the winner's club_id. Ties go to penalties per [knockout]."""
-    raise NotImplementedError
+def home_penalty_win_prob(home: Club, away: Club, world: World) -> float:
+    """base + slope x (home avg - away avg of match attack and defense), held in [min, max]."""
+    cfg, k = world.config, world.config["knockout"]
+    h = sum(match_ratings(home, cfg)) / 2
+    a = sum(match_ratings(away, cfg, away_penalty(home, away, world))) / 2
+    p = k["penalty_base"] + k["penalty_slope"] * (h - a)
+    return min(max(p, k["penalty_min"]), k["penalty_max"])
+
+
+def play_knockout(fx: Fixture, world: World, rng: Generator, *,
+                  first_leg: Fixture | None = None) -> str:
+    """Return the winner's club_id. Ties go to penalties per [knockout].
+
+    fx must already be played (play_match). With first_leg, fx is the second leg and the
+    tie is decided on aggregate; penalties are taken at the second leg's ground. Phase A
+    has no extra time and no away-goals rule.
+    """
+    for leg in (fx, first_leg):
+        if leg is not None and (leg.home_goals is None or leg.away_goals is None):
+            raise ValueError(f"knockout leg {leg.fixture_id} has not been played")
+    goals = {fx.home_id: fx.home_goals, fx.away_id: fx.away_goals}
+    if first_leg is not None:
+        if (first_leg.home_id, first_leg.away_id) != (fx.away_id, fx.home_id):
+            raise ValueError("first leg must be the same tie with home and away reversed")
+        goals[first_leg.home_id] += first_leg.home_goals
+        goals[first_leg.away_id] += first_leg.away_goals
+    if goals[fx.home_id] != goals[fx.away_id]:
+        return max(goals, key=goals.get)
+    home, away = world.clubs[fx.home_id], world.clubs[fx.away_id]
+    return fx.home_id if rng.random() < home_penalty_win_prob(home, away, world) else fx.away_id
