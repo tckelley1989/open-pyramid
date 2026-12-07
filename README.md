@@ -17,7 +17,7 @@ Seasons run July to May with a winter break from December 15 to February 7.
 
 ## Status
 
-Phase A is built and calibrated (steps 1 to 9). Remaining gate items: read one full season's printout and decide whether to start Phase B.
+Phase A is built and calibrated. Phase B is next, starting with wave B0: decision points, saves and the Streamlit interface (see `docs/phase_b_spec.md`).
 
 | Phase | What it adds | Estimate |
 |---|---|---|
