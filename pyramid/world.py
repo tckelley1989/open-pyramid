@@ -115,6 +115,7 @@ class World:
     tiers: dict[int, TierRef]
     tier4_pool: list[str] = field(default_factory=list)
     players: dict = field(default_factory=dict)   # player_id -> Player (module 4)
+    next_player_id: int = 1      # running counter, so a player id is never reused
 
 
 def load_tiers(data_dir: Path) -> dict[int, TierRef]:
@@ -194,6 +195,11 @@ def load_world(data_dir: Path, start_year: int, rng: Generator) -> World:
     validate_world(world)
     for club in clubs.values():
         club.cash_cents = opening_cash_cents(club, world)
+
+    from pyramid import players as _players  # module 4 imports this module
+    world.players = _players.generate_pool(world, rng)
+    _players.opening_market(world, rng)
+    _players.rate_clubs(world)
     return world
 
 

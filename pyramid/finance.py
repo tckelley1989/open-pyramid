@@ -32,6 +32,7 @@ class Cat(StrEnum):
     TRAVEL = "travel"
     ADMIN = "admin"
     OWNER_EQUITY = "owner_equity"
+    TRANSFER = "transfer"
 
 
 @dataclass(frozen=True)
@@ -51,8 +52,17 @@ class TripPlan:
 
 
 def post(world: World, ledger: list[Entry], account: str, day: date, cat: Cat, cents: int, memo: str) -> None:
-    """The only function allowed to change cash_cents."""
-    raise NotImplementedError
+    """The only function allowed to change cash_cents.
+
+    Minimal version (built with module 4): club accounts only. Module 6 adds the
+    league account for the media pool.
+    """
+    if account not in world.clubs:
+        raise ValueError(f"post: unknown account {account!r}")
+    if type(cents) is not int:
+        raise TypeError(f"post: cents must be int, got {type(cents).__name__}")
+    ledger.append(Entry(day=day, account=account, cat=cat, cents=cents, memo=memo))
+    world.clubs[account].cash_cents += cents
 
 
 def range_value(base: float, lo_pct: float, hi_pct: float, p: float) -> float:

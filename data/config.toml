@@ -70,6 +70,7 @@ retire_from_age = 33
 retire_prob_per_year = 0.25      # added each year past retire_from_age
 retire_max_age = 37
 contract_years = [1, 4]
+import_age = [24, 30]            # imports are generated at a uniform age in this range
 
 [transfers]
 window = "07-01"

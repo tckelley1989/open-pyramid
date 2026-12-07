@@ -246,6 +246,16 @@ def rate_clubs(world: World) -> None: ...                                       
 
 **Worked example.** A Tier 1 club fields forwards of 150 and 120: CES with ρ = 4 gives ((150⁴ + 120⁴) ÷ 2)^(1/4) ≈ 137, closer to the star than the average of 135. Its back four of 125, 120, 118 and 95 with ρ = −2 gives about 112, pulled down by the 95; the plain average is 115. A 130 goalkeeper makes the defense unit 0.65 × 112.5 + 0.35 × 130 ≈ 119.
 
+**Implementation decisions (step 5).**
+
+- **World creation.** `load_world` calls `generate_pool`, then `opening_market` (steps 5 to 8 only: no develop, intake, expiry or drain), then `rate_clubs`, so every club starts season 1 with 25 players and a rating. Player ids come from `World.next_player_id`, a running counter, so an id is never reused.
+- **Pool clubs.** Tier 4 pool clubs sit out the window and keep their players.
+- **Market accounting.** During the market every contracted player counts at his asking wage for his club. Step 8 scales the squad's asking wages up or down to exactly the budget, never below the minimum wage, so a relegated club's bill also equals its new budget.
+- **Needs.** A club shops for open starting-XI places (the formation) before bench places.
+- **Imports.** On each pick with an import slot left, the club works out the best import it can afford: the highest ability whose world wage × `import_premium` fits under `max_wage_share` of budget and the minimums for its other open slots. It signs that import, at the starting position where its best domestic option is weakest, if the import beats the best domestic free agent it can see and afford. Imports are `import_age` years old, with potential equal to ability.
+- **Fill.** If no free agent at a position will take the minimum wage, the club signs the cheapest asking one there.
+- **Details.** Ages at creation are uniform from 17 to 35. Potential = 30 + Exponential(25), capped at 200. Positions split exactly by the template. Develop uses the new age; retirement chance = `retire_prob_per_year` × (age − 32) from 33, and everyone retires after 37. Contracts run a uniform 1 to 4 years and expire when `contract_end` < `season_year`. The youth intake tops up the home-grown pool, with positions going where it is short of the template.
+
 **Promoted and relegated clubs.** Squads carry over. A promoted club arrives with its old players and a bigger budget, so it improves through the next windows instead of overnight. A relegated club keeps its squad on a smaller wage bill and loses its best players over a season or two: to foreign clubs when it can no longer match their offers, and to richer domestic clubs as contracts run out.
 
 ## Module 5: Poisson match model
