@@ -108,6 +108,13 @@ culture_min = 0.5
 culture_max = 2.0
 commercial_culture_exponent = 0.5
 
+[competition]
+# Other major-league teams (NFL, MLB, NBA, NHL) in the metro, from data/metro_sports.csv,
+# compete for fans' attention and sponsors' money. Attendance and commercial income are
+# scaled by ((1 + ref_teams) / (1 + teams))^gamma, so a metro with ref_teams is neutral.
+ref_teams = 2
+gamma = 0.25
+
 [performance]
 attendance_form_weight = 0.5
 attendance_table_weight = 0.5

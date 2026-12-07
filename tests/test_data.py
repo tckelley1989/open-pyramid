@@ -72,3 +72,14 @@ def test_every_market_has_place_words(data_dir):
     names = tomllib.load(open(data_dir / "names.toml", "rb"))
     for c in rows(data_dir, "clubs.csv") + rows(data_dir, "pool_clubs.csv"):
         assert f'{c["market"]}|{c["state"]}' in names["places"], c["market"]
+
+
+def test_metro_sports_covers_every_metro(data_dir):
+    rows = {r["metro"]: r for r in csv.DictReader(open(data_dir / "metro_sports.csv"))}
+    for c in csv.DictReader(open(data_dir / "clubs.csv")):
+        assert c["metro"] in rows, c["metro"]
+    for r in rows.values():
+        for k in ("nfl", "mlb", "nba", "nhl"):
+            assert 0 <= int(r[k]) <= 3, (r["metro"], k)
+    ny = rows["New York-Newark-Jersey City"]
+    assert sum(int(ny[k]) for k in ("nfl", "mlb", "nba", "nhl")) == 9
