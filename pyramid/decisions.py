@@ -6,6 +6,7 @@ Constants: config.toml [decisions], [travel], [calendar].
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass, replace
 from datetime import date, timedelta
 from numbers import Real
@@ -70,6 +71,8 @@ def _number(choice: dict, key: str, lo: float, hi: float | None = None) -> float
     v = choice[key]
     if isinstance(v, bool) or not isinstance(v, Real):
         raise ValueError(f"{key} must be a number")
+    if not math.isfinite(v):
+        raise ValueError(f"{key} must be a finite number, not {v}")
     if v < lo or (hi is not None and v > hi):
         raise ValueError(f"{key} must be between {lo} and {hi}" if hi is not None
                          else f"{key} must be at least {lo}")

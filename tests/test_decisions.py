@@ -228,3 +228,23 @@ def test_season_events(at_point):
     joined = {e.data["player_id"] for e in events if e.kind == "joined"}
     assert joined <= {p.player_id for p in squad_of(g.club_id, g.world)}
     assert moved            # the window always changes a squad a little
+
+
+# --- playtest fixes -----------------------------------------------------------------------------
+
+@pytest.mark.parametrize("bad", [float("nan"), float("inf"), float("-inf")])
+def test_non_finite_choices_are_refused(at_point, bad):
+    """Bug 1: NaN and inf failed both range comparisons and were stored, bricking the game."""
+    g = fresh(at_point)
+    with pytest.raises(ValueError, match="finite"):
+        decide(g, "season_budget", {"ambition": bad})
+    assert [p.decision_id for p in g.pending] == ["season_budget"]
+    assert "season_budget" not in g.decisions
+    for key in ("bus_max_miles", "day_before_miles"):
+        with pytest.raises(ValueError, match="finite"):
+            decide(g, "travel_policy", {**CHARTER, key: bad})
+    assert g.decisions["travel_policy"] == AUTO
+    assert g.world.clubs[g.club_id].travel_policy is None
+    decide(g, "season_budget", dict(AUTO))
+    events = advance(g, "season")
+    assert events[-1].kind == "season_end"
