@@ -79,7 +79,12 @@ def test_settlement_and_owner_cover(run):
     _, world, ledger, results = run
     for res in results:
         assert res.league_cash_cents == 0
-        assert all(c >= 0 for c in res.end_cash.values())
+        # Owners cover every day; only the rollover window's domestic fees (dated the next
+        # July 1, covered that day) can leave a club below zero at the end of run_season.
+        window = date(res.season_year + 1, 7, 1)
+        payers = {e.account for e in ledger if e.cat == Cat.TRANSFER and e.cents < 0
+                  and e.day == window}
+        assert all(c >= 0 or cid in payers for cid, c in res.end_cash.items())
     june1 = [e for e in ledger if e.cat == Cat.MERIT and e.account != LEAGUE]
     assert {e.day for e in june1} == {date(2031, 6, 1), date(2032, 6, 1)}
 

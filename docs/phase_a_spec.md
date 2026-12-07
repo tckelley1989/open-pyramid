@@ -269,6 +269,15 @@ def rate_clubs(world: World) -> None: ...                                       
 - **Fill.** If no free agent at a position will take the minimum wage, the club signs the cheapest asking one there.
 - **Details.** Ages at creation are uniform from 17 to 35. Potential = 30 + Exponential(25), capped at 200. Positions split exactly by the template. Develop uses the new age; retirement chance = `retire_prob_per_year` × (age − 32) from 33, and everyone retires after 37. Contracts run a uniform 1 to 4 years and expire when `contract_end` < `season_year`. The youth intake tops up the home-grown pool, with positions going where it is short of the template.
 
+**Implementation decisions (step 8b).**
+
+- **Pick.** A club buys the player with the largest edge among those who meet all four conditions (ties by player_id); it skips its turn only when nobody qualifies. An empty starting place counts as a weakest starter of ability 0. A club sees its own players' true ability; scouting error for each target is drawn once per club and player at the start of step 4b.
+- **Once per window.** A player bought in step 4b cannot be bought again until the next window, and a player released in step 4b goes to step 5 as a free agent.
+- **Release.** The buyer releases its lowest-ability player at the position (ties by player_id) only if that position is full; otherwise the purchase fills the open place.
+- **Covering the squad.** Allowed if the asking wages of the squad after the swap, plus the buyer's minimum wage for each place still open, come within its squad budget.
+- **Imports.** A buyer may not take on an import beyond its tier's `import_slots`, counting an import it releases.
+- **Cash.** Fees post on the window day; a buyer can go below zero until that day's owner cover.
+
 **Promoted and relegated clubs.** Squads carry over. A promoted club arrives with its old players and a bigger budget, so it improves through the next windows instead of overnight. A relegated club keeps its squad on a smaller wage bill and loses its best players over a season or two: to foreign clubs when it can no longer match their offers, and to richer domestic clubs as contracts run out.
 
 ## Module 5: Poisson match model
@@ -513,7 +522,7 @@ Build in this order, one module per session with Claude Code, committing when it
 | 6 | `finance.py` with invariants 1 and 2 (done) | 10-15 |
 | 7 | `season.py` with invariants 5 to 8 (done) | 15-25 |
 | 8 | `sim.py`, `report.py`, `run.py`, invariant 10 (done) | 8-12 |
-| 8b | `players.py`: domestic transfers (window step 4b), invariant 13 | 6-10 |
+| 8b | `players.py`: domestic transfers (window step 4b), invariant 13 (done) | 6-10 |
 | 9 | 50-season calibration runs and tuning | 6-10 |
 | | **Total** | **103-156** |
 
