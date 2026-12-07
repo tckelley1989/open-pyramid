@@ -164,11 +164,11 @@ def build_schedule(world: World, rng: Generator) -> list[Fixture]: ...
 
 **Round-robin rules.** Shuffle each league's club order with the seed, then use the circle method for N − 1 rounds. The second half repeats the first with home and away swapped. No club plays more than two home or two away matches in a row.
 
-**Dates.** Rounds fall on Saturdays from July 15 to May 10, skipping December 15 to February 7, which leaves about 35 weekends.
+**Dates.** Rounds fall on Saturdays from July 15 to May 10, skipping December 15 to February 7, which leaves about 35 weekends. Spare Saturdays are spread evenly through the season. When a league has more rounds than Saturdays, the extra rounds go on Wednesdays at evenly spaced points, never in the break and never the first or last round.
 
 | Tier | Clubs per league | Rounds | Matches a season | Midweek rounds needed |
 |---|---|---|---|---|
-| 1 | 20 | 38 | 380 | 3 (Wednesdays, spread evenly) |
+| 1 | 20 | 38 | 380 | 2-4 as the calendar needs (Wednesdays, spread evenly; 3 in most years) |
 | 2 | 18 | 34 | 612 (two conferences) | 0 |
 | 3 | 16 | 30 | 960 (four divisions) | 0 |
 

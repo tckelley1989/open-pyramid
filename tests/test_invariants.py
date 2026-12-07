@@ -3,7 +3,15 @@
 Each is a placeholder that fails until its module is built. When you build a module,
 replace the matching placeholder with a real test (here or in tests/test_<module>.py).
 """
+from collections import Counter
+
+import numpy as np
 import pytest
+
+from pyramid.schedule import build_schedule
+from pyramid.world import load_world
+
+SCHEDULE_CASES = [(1, 2030), (2, 2031), (3, 2033), (4, 2040)]   # 36, 35, 35 and 34 Saturdays
 
 
 def test_invariant_01():
@@ -16,14 +24,42 @@ def test_invariant_02():
     pytest.fail("Invariant 2 not implemented yet (module: finance).")
 
 
-def test_invariant_03():
+@pytest.fixture(scope="module")
+def schedules(data_dir):
+    """(world, fixtures) for several seeds and season years."""
+    out = []
+    for seed, year in SCHEDULE_CASES:
+        world = load_world(data_dir, year, np.random.default_rng(seed))
+        out.append((world, build_schedule(world, np.random.default_rng(seed))))
+    return out
+
+
+def test_invariant_03(schedules):
     """Fixtures are complete: every pair meets twice, once at each ground; 380 / 612 / 960 league matches by tier."""
-    pytest.fail("Invariant 3 not implemented yet (module: schedule).")
+    for world, fixtures in schedules:
+        by_tier = Counter(fx.tier for fx in fixtures)
+        assert dict(by_tier) == {1: 380, 2: 612, 3: 960}
+        for lg in world.leagues:
+            games = Counter(
+                (fx.home_id, fx.away_id)
+                for fx in fixtures if (fx.tier, fx.division) == (lg.tier, lg.division)
+            )
+            expected = {(h, a) for h in lg.club_ids for a in lg.club_ids if h != a}
+            assert set(games) == expected
+            assert all(n == 1 for n in games.values())
 
 
-def test_invariant_04():
+def test_invariant_04(schedules):
     """One match per round: no club plays twice in a round or twice on one date."""
-    pytest.fail("Invariant 4 not implemented yet (module: schedule).")
+    for world, fixtures in schedules:
+        per_round = Counter()
+        per_date = Counter()
+        for fx in fixtures:
+            for cid in (fx.home_id, fx.away_id):
+                per_round[(fx.tier, fx.division, fx.round, cid)] += 1
+                per_date[(fx.date, cid)] += 1
+        assert max(per_round.values()) == 1
+        assert max(per_date.values()) == 1
 
 
 def test_invariant_05():

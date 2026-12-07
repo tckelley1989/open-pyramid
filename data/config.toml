@@ -78,8 +78,9 @@ break_start = "12-15"
 break_end = "02-07"
 league_end = "05-10"
 settlement_day = "06-01"
+matchday = "Saturday"             # weekday of regular league rounds
 midweek_day = "Wednesday"
-tier1_midweek_rounds = 3
+tier1_midweek_rounds = 4         # maximum; Tier 1 uses 2-4 midweek rounds, as the calendar needs
 
 [travel]
 travelers = 30
