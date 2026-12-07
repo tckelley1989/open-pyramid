@@ -112,6 +112,9 @@ class World:
     tiers: dict[int, TierRef]   # rows of tiers.csv
     tier4_pool: list[str]
     players: dict[str, Player]   # every player at home: at clubs and free agents
+    next_player_id: int          # running counter, so a player id is never reused
+    league_cash_cents: int       # the "league" account that holds the media pool
+    rating_offset: dict[int, float]   # tier -> mean attack - mean defense (module 4)
 
 def load_world(data_dir: Path, start_year: int, rng: Generator) -> World: ...
 def validate_world(world: World) -> None: ...   # raises on any shape error
@@ -482,13 +485,13 @@ Build in this order, one module per session with Claude Code, committing when it
 
 | Step | Work | Hours |
 |---|---|---|
-| 1 | Repository, `config.toml`, save clubs.csv, tiers.csv and state_divisions.csv in data/ | 4-6 |
-| 2 | `world.py` with validation and tests | 6-10 |
-| 3 | `identity.py` and `names.toml` | 6-10 |
-| 4 | `schedule.py` with invariants 3 and 4 | 8-12 |
-| 5 | `players.py`: pool, development, window, team ratings, invariants 9, 11 and 12 | 30-40 |
-| 5b | `match.py` | 4-6 |
-| 6 | `finance.py` with invariants 1 and 2 | 10-15 |
+| 1 | Repository, `config.toml`, save clubs.csv, tiers.csv and state_divisions.csv in data/ (done) | 4-6 |
+| 2 | `world.py` with validation and tests (done) | 6-10 |
+| 3 | `identity.py` and `names.toml` (done) | 6-10 |
+| 4 | `schedule.py` with invariants 3 and 4 (done) | 8-12 |
+| 5 | `players.py`: pool, development, window, team ratings, invariants 9, 11 and 12 (done) | 30-40 |
+| 5b | `match.py` (done) | 4-6 |
+| 6 | `finance.py` with invariants 1 and 2 (done) | 10-15 |
 | 7 | `season.py` with invariants 5 to 8 | 15-25 |
 | 8 | `sim.py`, `report.py`, `run.py`, invariant 10 | 8-12 |
 | 9 | 50-season calibration runs and tuning | 6-10 |
