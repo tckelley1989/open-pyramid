@@ -11,7 +11,10 @@ from pyramid.schedule import (
     longest_venue_run,
     round_robin,
 )
-from pyramid.world import load_world
+from pyramid.world import load_config, load_world
+from tests.conftest import DATA
+
+MAX_RUN = load_config(DATA)["calendar"]["max_same_venue_run"]
 
 YEARS = range(2030, 2060)   # includes 34-, 35- and 36-Saturday seasons
 
@@ -34,7 +37,7 @@ def ids(n):
 
 @pytest.mark.parametrize("n", [6, 16, 18, 20])
 def test_round_robin_shape(n):
-    rounds = round_robin(ids(n), np.random.default_rng(0))
+    rounds = round_robin(ids(n), np.random.default_rng(0), max_run=MAX_RUN)
     assert len(rounds) == 2 * (n - 1)
     for r in rounds:
         assert len(r) == n // 2
@@ -45,7 +48,7 @@ def test_round_robin_shape(n):
 
 @pytest.mark.parametrize("n", [16, 18, 20])
 def test_second_half_mirrors_first(n):
-    rounds = round_robin(ids(n), np.random.default_rng(3))
+    rounds = round_robin(ids(n), np.random.default_rng(3), max_run=MAX_RUN)
     half = n - 1
     for r in range(half):
         assert rounds[half + r] == [(a, h) for h, a in rounds[r]]
@@ -54,7 +57,7 @@ def test_second_half_mirrors_first(n):
 @pytest.mark.parametrize("n", [16, 18, 20])
 @pytest.mark.parametrize("seed", range(5))
 def test_no_three_home_or_away_in_a_row(n, seed):
-    rounds = round_robin(ids(n), np.random.default_rng(seed))
+    rounds = round_robin(ids(n), np.random.default_rng(seed), max_run=MAX_RUN)
     assert longest_venue_run(rounds) <= 2
 
 
@@ -64,22 +67,22 @@ def test_longest_venue_run_counts():
 
 
 def test_round_robin_shuffles_by_seed():
-    a = round_robin(ids(20), np.random.default_rng(1))
-    b = round_robin(ids(20), np.random.default_rng(1))
-    c = round_robin(ids(20), np.random.default_rng(2))
+    a = round_robin(ids(20), np.random.default_rng(1), max_run=MAX_RUN)
+    b = round_robin(ids(20), np.random.default_rng(1), max_run=MAX_RUN)
+    c = round_robin(ids(20), np.random.default_rng(2), max_run=MAX_RUN)
     assert a == b and a != c
 
 
 def test_round_robin_does_not_mutate_input():
     clubs = ids(16)
-    round_robin(clubs, np.random.default_rng(0))
+    round_robin(clubs, np.random.default_rng(0), max_run=MAX_RUN)
     assert clubs == ids(16)
 
 
 @pytest.mark.parametrize("n", [0, 1, 5, 17])
 def test_round_robin_rejects_odd_or_tiny(n):
     with pytest.raises(ValueError):
-        round_robin(ids(n), np.random.default_rng(0))
+        round_robin(ids(n), np.random.default_rng(0), max_run=MAX_RUN)
 
 
 # --- assign_dates --------------------------------------------------------------------

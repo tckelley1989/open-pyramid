@@ -16,7 +16,6 @@ from numpy.random import Generator
 if TYPE_CHECKING:
     from pyramid.world import World
 
-MAX_SAME_VENUE_RUN = 2   # spec rule: never more than two home or two away in a row
 DAYS_PER_WEEK = 7
 
 
@@ -69,24 +68,27 @@ def longest_venue_run(rounds: list[list[tuple[str, str]]] | list[list[tuple[int,
 
 
 @lru_cache(maxsize=None)
-def _slot_schedule(n: int) -> tuple[tuple[tuple[int, int], ...], ...]:
-    """Double round-robin on slots, with the first round order that keeps venue runs <= 2."""
+def _slot_schedule(n: int, max_run: int) -> tuple[tuple[tuple[int, int], ...], ...]:
+    """Double round-robin on slots, with the first round order that keeps venue runs <= max_run."""
     base = _circle_rounds(n)
     for start in range(len(base)):
         rotated = base[start:] + base[:start]
         double = _mirror(rotated)
-        if longest_venue_run(double) <= MAX_SAME_VENUE_RUN:
+        if longest_venue_run(double) <= max_run:
             return tuple(tuple(r) for r in double)
-    raise ValueError(f"No round order keeps venue runs to {MAX_SAME_VENUE_RUN} for {n} clubs")
+    raise ValueError(f"No round order keeps venue runs to {max_run} for {n} clubs")
 
 
-def round_robin(club_ids: list[str], rng: Generator) -> list[list[tuple[str, str]]]:
-    """Double round-robin as rounds of (home, away); club order shuffled by the seed."""
+def round_robin(club_ids: list[str], rng: Generator, *, max_run: int) -> list[list[tuple[str, str]]]:
+    """Double round-robin as rounds of (home, away); club order shuffled by the seed.
+
+    max_run is [calendar].max_same_venue_run: the longest home or away streak allowed.
+    """
     n = len(club_ids)
     if n < 2 or n % 2:
         raise ValueError(f"round_robin needs an even number of clubs (>= 2), got {n}")
     order = [club_ids[int(i)] for i in rng.permutation(n)]
-    return [[(order[h], order[a]) for h, a in r] for r in _slot_schedule(n)]
+    return [[(order[h], order[a]) for h, a in r] for r in _slot_schedule(n, max_run)]
 
 
 # --- dates ---------------------------------------------------------------------------
@@ -165,7 +167,8 @@ def build_schedule(world: World, rng: Generator) -> list[Fixture]:
     """Every league's double round-robin, dated, in league order then round order."""
     fixtures: list[Fixture] = []
     for lg in world.leagues:
-        rounds = round_robin(lg.club_ids, rng)
+        rounds = round_robin(lg.club_ids, rng,
+                             max_run=world.config["calendar"]["max_same_venue_run"])
         dates = assign_dates(len(rounds), world.season_year, world.config["calendar"])
         for r, (pairs, day) in enumerate(zip(rounds, dates, strict=True), start=1):
             for m, (home, away) in enumerate(pairs, start=1):

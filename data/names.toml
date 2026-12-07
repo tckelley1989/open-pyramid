@@ -7,10 +7,25 @@ suffixes = ["FC", "SC", "United", "Athletic", "City", "AFC", "Wanderers", "Rover
 prefixes = ["Real", "Sporting", "Atlético", "Inter", "Racing", "Union"]   # used rarely, before a place word
 
 nickname_nouns = [
-  "Rivermen", "Foundrymen", "Pioneers", "Mariners", "Ironsides", "Comets", "Owls", "Herons",
-  "Millers", "Keepers", "Railers", "Stags", "Falcons", "Pilots", "Anchors", "Lanterns",
-  "Harvesters", "Bridgemen", "Quarrymen", "Ravens", "Wolves", "Foxes", "Kestrels", "Bison",
-  "Navigators", "Canaries", "Hornets", "Saints", "Tides", "Blazers", "Steelers", "Gulls",
+  "Rivermen", "Foundrymen", "Pioneers", "Ironsides", "Comets", "Owls", "Herons", "Millers", "Keepers", "Railers",
+  "Stags", "Anchors", "Lanterns", "Harvesters", "Bridgemen", "Quarrymen", "Wolves", "Foxes", "Kestrels", "Bison",
+  "Navigators", "Canaries", "Hornets", "Tides", "Gulls", "Badgers", "Otters", "Beavers", "Martins", "Swifts",
+  "Wrens", "Larks", "Plovers", "Curlews", "Ospreys", "Harriers", "Merlins", "Peregrines", "Condors", "Egrets",
+  "Cranes", "Pelicans", "Terns", "Loons", "Grebes", "Kingfishers", "Magpies", "Jackdaws", "Rooks", "Starlings",
+  "Robins", "Thrushes", "Finches", "Sparrows", "Bluebirds", "Tanagers", "Grouse", "Pheasants", "Elk", "Moose",
+  "Pronghorns", "Coyotes", "Lynx", "Bobcats", "Cougars", "Foxhounds", "Terriers", "Mustangs", "Stallions", "Oxen",
+  "Mules", "Buzzards", "Vultures", "Bees", "Wasps", "Yellowjackets", "Spiders", "Scorpions", "Barracudas", "Stingrays",
+  "Seals", "Walruses", "Turtles", "Gators", "Lumberjacks", "Loggers", "Rafters", "Boatmen", "Ferrymen", "Lockkeepers",
+  "Canalmen", "Drovers", "Cowhands", "Wranglers", "Ranchers", "Farmers", "Growers", "Orchardmen", "Vintners", "Coopers",
+  "Smiths", "Tanners", "Weavers", "Masons", "Carpenters", "Joiners", "Glassmen", "Potters", "Printers", "Tinkers",
+  "Miners", "Colliers", "Prospectors", "Drillers", "Riveters", "Welders", "Linemen", "Signalmen", "Switchmen", "Conductors",
+  "Brakemen", "Stokers", "Firemen", "Dockers", "Stevedores", "Whalers", "Fishermen", "Shrimpers", "Oystermen", "Lobstermen",
+  "Clippers", "Schooners", "Frigates", "Galleons", "Corsairs", "Privateers", "Scouts", "Trailblazers", "Frontiersmen", "Settlers",
+  "Homesteaders", "Voyageurs", "Explorers", "Surveyors", "Cartographers", "Nomads", "Drifters", "Travelers", "Ramblers", "Strollers",
+  "Pilgrims", "Crusaders", "Knights", "Squires", "Archers", "Lancers", "Hussars", "Dragoons", "Musketeers", "Minutemen",
+  "Sentinels", "Guardians", "Wardens", "Marshals", "Sheriffs", "Deputies", "Outlaws", "Bandits", "Rustlers", "Storm",
+  "Twisters", "Blizzards", "Glaciers", "Volcanoes", "Meteors", "Moons", "Planets", "Orbiters", "Satellites", "Voyagers",
+  "Zephyrs", "Breakers", "Surf", "Waves", "Currents", "Falls",
 ]
 
 ground_types = ["Park", "Field", "Stadium", "Ground", "Grounds", "Yard", "Bowl", "Commons", "Meadow", "Green"]
