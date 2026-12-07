@@ -18,6 +18,7 @@ from numpy.random import Generator
 
 from pyramid.decisions import AUTO, REGISTRY, DecisionPoint, resolve
 from pyramid.finance import (
+    Cat,
     away_trip,
     cover_negative_cash,
     deposit_media,
@@ -29,6 +30,7 @@ from pyramid.finance import (
 )
 from pyramid.match import play_match
 from pyramid.players import squad_of
+from pyramid.report import REVENUE_CATS, season_of
 from pyramid.schedule import Fixture, build_schedule
 from pyramid.season import (
     Row,
@@ -122,6 +124,32 @@ class SeasonState:
 
 
 @dataclass
+class SeasonSummary:
+    """A finished season for your club, kept after its ledger entries are dropped."""
+    season_year: int
+    club_id: str
+    tier: int                     # where the club played; the pool's tier if in no league
+    division: str
+    position: int | None          # league finish; None in the pool
+    league_size: int
+    row: Row | None               # its final league row
+    champion_id: str | None       # title playoff winner
+    title: bool
+    movement: str | None          # "promoted", "relegated" or None
+    new_tier: int
+    new_division: str
+    money: dict[str, int]         # this season's entries by ledger category, in cents
+    revenue_cents: int
+    owner_cents: int
+    profit_cents: int
+    end_cash_cents: int
+    tables: dict[str, list[Row]]  # every final table, keyed "tier division"
+    title_rounds: list            # (home, away, winner) per round
+    promotion_rounds: list
+    moves: dict[str, list]        # "promoted" / "relegated": (club, new tier, new division)
+
+
+@dataclass
 class Game:
     world: World
     ledger: list[Entry]          # this season's entries; earlier seasons kept as summaries
@@ -131,7 +159,8 @@ class Game:
     season: SeasonState          # fixtures left, gate table, tables so far, results
     decisions: dict[str, Any] = field(default_factory=dict)   # your choices, by decision id
     pending: list[DecisionPoint] = field(default_factory=list)  # decisions waiting for you
-    history: list[Any] = field(default_factory=list)          # SeasonSummaries (B0.3)
+    history: list[SeasonSummary] = field(default_factory=list)  # one per finished season
+    seed: int | None = None      # the seed new_game used, for the saves table
 
 
 def season_game(world: World, ledger: list[Entry], rng: Generator,
@@ -229,6 +258,7 @@ def new_game(data_dir: Path, seed: int, start_year: int, club_id: str) -> Game:
     if not any(club_id in lg.club_ids for lg in world.leagues):
         raise ValueError(f"{club_id!r} is not a club in a league")
     game = season_game(world, [], rng, club_id)
+    game.seed = seed
     for decision_id, dtype in REGISTRY.items():
         if dtype.standing:
             decide(game, decision_id, dict(AUTO))
@@ -323,6 +353,8 @@ def advance(game: Game, until: str = "decision") -> list[Event]:
         days_run += 1
         if game.club_id:
             events += _day_events(game, before, squad, st, day, result)
+        if result is not None:
+            _close_season(game, result)
         new = _raise_points(game)
         events += new
         if (new or (until == "day" and days_run >= 1)
@@ -331,3 +363,53 @@ def advance(game: Game, until: str = "decision") -> list[Event]:
                 or (until == "season" and result is not None)):
             break
     return events
+
+
+def summarize(game: Game, result: SeasonResult) -> SeasonSummary:
+    """Your club's season: finish, title, movement, money by category, final tables."""
+    world, cid = game.world, game.club_id
+    tier4 = world.config["tier4"]
+    tier, division, position, size, row = tier4["tier"], tier4["division"], None, 0, None
+    for (t, d), table in result.tables.items():
+        for i, r in enumerate(table):
+            if r.club_id == cid:
+                tier, division, position, size, row = t, d, i + 1, len(table), r
+    money: dict[str, int] = {}
+    revenue = owner = profit = 0
+    for e in game.ledger:
+        if e.account != cid or season_of(e.day, world) != result.season_year:
+            continue
+        money[e.cat.value] = money.get(e.cat.value, 0) + e.cents
+        if e.cat == Cat.OWNER_EQUITY:
+            owner += e.cents
+            continue
+        profit += e.cents
+        if e.cat in REVENUE_CATS and e.cents > 0:
+            revenue += e.cents
+    mv = result.movement
+    moves = {"promoted": list(mv.promoted), "relegated": list(mv.relegated)} if mv else {}
+    movement = next((k for k, lst in moves.items() if any(c == cid for c, _, _ in lst)), None)
+    title = result.playoffs.get("title")
+    promo = result.playoffs.get("promotion")
+    club = world.clubs[cid]
+    return SeasonSummary(
+        season_year=result.season_year, club_id=cid, tier=tier, division=division,
+        position=position, league_size=size, row=row,
+        champion_id=title.winner_id if title else None,
+        title=bool(title and title.winner_id == cid), movement=movement,
+        new_tier=club.tier, new_division=club.division, money=dict(sorted(money.items())),
+        revenue_cents=revenue, owner_cents=owner, profit_cents=profit,
+        end_cash_cents=result.end_cash.get(cid, club.cash_cents),
+        tables={f"{t} {d}": list(table) for (t, d), table in sorted(result.tables.items())},
+        title_rounds=list(title.rounds) if title else [],
+        promotion_rounds=list(promo.rounds) if promo else [],
+        moves=moves)
+
+
+def _close_season(game: Game, result: SeasonResult) -> None:
+    """Season end in a Game: record your club's summary, then keep only the new season's
+    ledger entries (the rollover window's are dated in it)."""
+    if game.club_id:
+        game.history.append(summarize(game, result))
+    year = game.world.season_year
+    game.ledger = [e for e in game.ledger if season_of(e.day, game.world) >= year]
