@@ -123,3 +123,52 @@ def test_invariant_16(budget_game, decision_id):
         assert game.world.league_cash_cents - league == posted.get("league", 0)
         assert game.decisions[decision_id] == good
         assert not [p for p in game.pending if p.decision_id == decision_id]
+
+
+# --- invariant 15 ------------------------------------------------------------------------------
+
+def _play(game, seasons, hashes=None):
+    """Advance on Auto until `seasons` more seasons have ended; return their hashes."""
+    hashes = [] if hashes is None else hashes
+    target = len(hashes) + seasons
+    while len(hashes) < target:
+        for event in advance(game, "season"):
+            if event.kind == "season_end":
+                hashes.append(result_hash(event.data["result"]))
+        for point in list(game.pending):
+            decide(game, point.decision_id, dict(AUTO))
+    return hashes
+
+
+def test_invariant_15(data_dir, tmp_path):
+    """Saves round-trip: save mid-season and at a waiting decision, load, continue: the same
+    hashes as an unbroken game (the Phase A hashes, since every decision is on Auto)."""
+    from pyramid.saves import list_saves, load_game, save_game
+    seed = "2"
+    expected = GOLDEN["hashes"][seed][:2]
+    rng = np.random.default_rng(int(seed))
+    club_id = next(lg.club_ids[0] for lg in load_world(data_dir, GOLDEN["start_year"], rng).leagues
+                   if lg.tier == 1)
+    path = tmp_path / "saves.sqlite"
+    game = new_game(data_dir, int(seed), GOLDEN["start_year"], club_id)
+
+    for _ in range(4):
+        advance(game, "month")                           # mid-season, November 1
+    mid = save_game(game, path, "mid-season")
+    while not game.pending:
+        advance(game, "decision")                        # stopped at the budget point
+    at_point = save_game(game, path, "budget point")
+    unbroken = _play(game, 2)
+    assert unbroken == expected
+
+    resumed = load_game(path, mid)
+    assert resumed.day == date(GOLDEN["start_year"], 11, 1)
+    assert _play(resumed, 2) == expected
+
+    resumed = load_game(path, at_point)
+    assert [p.decision_id for p in resumed.pending] == ["season_budget"]
+    assert _play(resumed, 2) == expected
+    assert resumed.history == game.history
+    assert {c: x.cash_cents for c, x in resumed.world.clubs.items()} == \
+        {c: x.cash_cents for c, x in game.world.clubs.items()}
+    assert [s.label for s in list_saves(path)] == ["budget point", "mid-season"]
