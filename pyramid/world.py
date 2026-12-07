@@ -117,6 +117,7 @@ class World:
     players: dict = field(default_factory=dict)   # player_id -> Player (module 4)
     next_player_id: int = 1      # running counter, so a player id is never reused
     league_cash_cents: int = 0   # the "league" account that holds the media pool
+    rating_offset: dict = field(default_factory=dict)   # tier -> mean attack - mean defense (module 4)
 
 
 def load_tiers(data_dir: Path) -> dict[int, TierRef]:
@@ -194,13 +195,22 @@ def load_world(data_dir: Path, start_year: int, rng: Generator) -> World:
         tier4_pool=[],
     )
     validate_world(world)
-    for club in clubs.values():
-        club.cash_cents = opening_cash_cents(club, world)
 
+    # Off-screen history: the pool is generated history_years before season 1 and run
+    # through that many windows, so season 1 starts from a settled talent pool.
     from pyramid import players as _players  # module 4 imports this module
+    history = config["world"]["history_years"]
+    world.season_year = start_year - history
     world.players = _players.generate_pool(world, rng)
     _players.opening_market(world, rng)
+    for _ in range(history):
+        world.season_year += 1
+        _players.transfer_window(world, [], rng)   # history's money is not kept
     _players.rate_clubs(world)
+
+    for club in clubs.values():
+        club.cash_cents = opening_cash_cents(club, world)
+    world.league_cash_cents = 0
     return world
 
 

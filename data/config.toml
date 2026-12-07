@@ -4,6 +4,7 @@
 [world]
 default_start_year = 2030
 opening_cash_months = 3          # opening cash = this many months of projected costs
+history_years = 20               # off-screen transfer windows before season 1, so the pool starts settled
 
 [pyramid]
 # Shape the world loader enforces. Index 0 is Tier 1.

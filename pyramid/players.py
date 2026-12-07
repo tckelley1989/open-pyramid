@@ -528,7 +528,16 @@ def team_rating(xi: list[Player], cfg: dict) -> TeamRating:
 def rate_clubs(world: World) -> None:
     """Set club.attack and club.defense from each league club's best XI."""
     cfg = world.config["team"]
-    for cid in _league_club_ids(world):
+    ids = _league_club_ids(world)
+    for cid in ids:
         club = world.clubs[cid]
         tr = team_rating(best_xi(club, world), cfg)
         club.attack, club.defense = tr.attack, tr.defense
+    # Attack runs above defense by construction (CES shapes, goalkeeper weight); the match
+    # model removes that gap so goals depend on strength differences only.
+    # Measured per tier: the gap widens with the spread of talent in a tier.
+    world.rating_offset = {}
+    for tier in sorted({world.clubs[c].tier for c in ids}):
+        tids = [c for c in ids if world.clubs[c].tier == tier]
+        world.rating_offset[tier] = (sum(world.clubs[c].attack for c in tids)
+                                     - sum(world.clubs[c].defense for c in tids)) / len(tids)

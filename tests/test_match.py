@@ -18,6 +18,7 @@ from pyramid.match import (
     away_penalty,
     expected_goals,
     home_penalty_win_prob,
+    match_offset,
     play_knockout,
     play_match,
 )
@@ -152,7 +153,8 @@ def test_play_match_deterministic(world):
 
 def test_play_match_means_match_lambdas(world):
     a, b = two_clubs(world, same_place=False)
-    lh, la = expected_goals(a, b, world.config, away_penalty=away_penalty(a, b, world))
+    lh, la = expected_goals(a, b, world.config, away_penalty=away_penalty(a, b, world),
+                            offset=match_offset(a, b, world))
     rng = np.random.default_rng(1)
     fx = fixture(a, b)
     g = np.array([(r.home_goals, r.away_goals)
@@ -211,3 +213,11 @@ def test_tied_knockout_goes_to_penalties(world):
     leg1, leg2 = fixture(b, a, 1, 0, "l1"), fixture(a, b, 1, 0, "l2")
     winners = {play_knockout(leg2, world, rng, first_leg=leg1) for _ in range(50)}
     assert winners == {a.club_id, b.club_id}
+
+
+def test_offset_removes_attack_defense_gap(world):
+    """An offset equal to the attack - defense gap gives the baseline scoring rate."""
+    a, b = two_clubs(world, same_place=False)
+    m = world.config["match"]
+    lh, _ = expected_goals(a, b, world.config, offset=a.attack - b.defense)
+    assert lh == pytest.approx(np.exp(m["mu"] + m["home"]))

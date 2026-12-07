@@ -37,21 +37,29 @@ def match_ratings(club: Club, cfg: dict, penalty: float = 0.0) -> tuple[float, f
 
 
 def expected_goals(home: Club, away: Club, cfg: dict, *,
-                   away_penalty: float = 0.0) -> tuple[float, float]:
-    """(lambda home, lambda away). cfg is the whole config; away_penalty in ability points."""
+                   away_penalty: float = 0.0, offset: float = 0.0) -> tuple[float, float]:
+    """(lambda home, lambda away). cfg is the whole config; away_penalty in ability points;
+    offset = match_offset(): the tier's mean attack minus mean defense."""
     m = cfg["match"]
     a_h, d_h = match_ratings(home, cfg)
     a_a, d_a = match_ratings(away, cfg, away_penalty)
-    lam_home = math.exp(m["mu"] + m["home"] + m["k"] * (a_h - d_a))
-    lam_away = math.exp(m["mu"] + m["k"] * (a_a - d_h))
+    lam_home = math.exp(m["mu"] + m["home"] + m["k"] * (a_h - d_a - offset))
+    lam_away = math.exp(m["mu"] + m["k"] * (a_a - d_h - offset))
     return lam_home, lam_away
+
+
+def match_offset(home: Club, away: Club, world: World) -> float:
+    """The attack-defense gap to remove: the tier's offset, or the mean of two tiers'."""
+    off = world.rating_offset
+    return (off.get(home.tier, 0.0) + off.get(away.tier, 0.0)) / 2
 
 
 def play_match(fx: Fixture, world: World, rng: Generator) -> Fixture:
     """Fill the score: a copy of fx with Poisson goals (home drawn first)."""
     home, away = world.clubs[fx.home_id], world.clubs[fx.away_id]
     lam_h, lam_a = expected_goals(home, away, world.config,
-                                  away_penalty=away_penalty(home, away, world))
+                                  away_penalty=away_penalty(home, away, world),
+                                  offset=match_offset(home, away, world))
     return replace(fx, home_goals=int(rng.poisson(lam_h)), away_goals=int(rng.poisson(lam_a)))
 
 

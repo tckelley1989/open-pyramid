@@ -248,7 +248,7 @@ def rate_clubs(world: World) -> None: ...                                       
 
 **Implementation decisions (step 5).**
 
-- **World creation.** `load_world` calls `generate_pool`, then `opening_market` (steps 5 to 8 only: no develop, intake, expiry or drain), then `rate_clubs`, so every club starts season 1 with 25 players and a rating. Player ids come from `World.next_player_id`, a running counter, so an id is never reused.
+- **World creation.** `load_world` generates the pool `[world].history_years` (20) years before season 1, runs `opening_market` (steps 5 to 8 only), then runs 20 full transfer windows off-screen, then `rate_clubs`, then sets opening cash. The off-screen history lets aging, intake and drain settle the pool, which a freshly generated pool overstates: without it, home-grown players of 140+ fell from 34 to 8 over the first 15 seasons. History's money is discarded; the world's year counter starts at the start year. Player ids come from `World.next_player_id`, a running counter, so an id is never reused.
 - **Pool clubs.** Tier 4 pool clubs sit out the window and keep their players.
 - **Market accounting.** During the market every contracted player counts at his asking wage for his club. Step 8 scales the squad's asking wages up or down to exactly the budget, never below the minimum wage, so a relegated club's bill also equals its new budget.
 - **Needs.** A club shops for open starting-XI places (the formation) before bench places.
@@ -263,18 +263,19 @@ def rate_clubs(world: World) -> None: ...                                       
 Each match draws two scores from Poisson distributions whose means come from one side's attack against the other side's defense.
 
 ```latex
-\lambda_{home} = \exp\big(\mu + h + k(A_{home} - D_{away})\big) \qquad \lambda_{away} = \exp\big(\mu + k(A_{away} - D_{home})\big)
+\lambda_{home} = \exp\big(\mu + h + k(A_{home} - D_{away} - o)\big) \qquad \lambda_{away} = \exp\big(\mu + k(A_{away} - D_{home} - o)\big)
 ```
 
 ```python
 def expected_goals(home: Club, away: Club, cfg: dict, *,
-                   away_penalty: float = 0.0) -> tuple[float, float]: ...   # cfg = whole config
+                   away_penalty: float = 0.0, offset: float = 0.0) -> tuple[float, float]: ...   # cfg = whole config
+def match_offset(home: Club, away: Club, world: World) -> float: ...   # o: tier offset, or mean of two
 def play_match(fx: Fixture, world: World, rng: Generator) -> Fixture: ...       # a scored copy of fx
 def play_knockout(fx: Fixture, world: World, rng: Generator, *,
                   first_leg: Fixture | None = None) -> str: ...                 # returns the winner's id
 ```
 
-A and D are the match ratings in ability units: the team's attack and defense, minus the away side's travel fatigue penalty, plus the morale bonus (module 6). k = 0.01 per ability point, so a 10-point edge in attack over the other side's defense lifts expected goals about 10%.
+A and D are the match ratings in ability units: the team's attack and defense, minus the away side's travel fatigue penalty, plus the morale bonus (module 6). Attack runs 20 to 30 points above defense by construction (the CES shapes and goalkeeper weight), which would add 0.2 to 0.3 to every scoring rate, so the formula subtracts the tier's offset, mean attack minus mean defense, from every A − D (the mean of the two tiers' offsets in a cross-tier tie). `rate_clubs` stores it in `World.rating_offset` after every window. k = 0.01 per ability point, so a 10-point edge in attack over the other side's defense lifts expected goals about 10%.
 
 **Travel in the match.** `play_match` works out the away side's penalty itself: great-circle miles between the grounds, time zones crossed, the away club's tier default plan, then `trip_fatigue` (module 6 helpers `great_circle_miles`, `time_zone`, `default_plan`, `trip_fatigue`).
 
