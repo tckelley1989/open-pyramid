@@ -116,7 +116,7 @@ def test_creation_defaults(world):
     assert world.season_year == START_YEAR
     assert world.tier4_pool == []
     for c in world.clubs.values():
-        assert c.identity is None
+        assert c.identity is not None
         assert c.standing == 0.0 and c.morale == 0.0 and c.rating == 10.0
         assert c.spend_mult > 0
 

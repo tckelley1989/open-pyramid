@@ -132,7 +132,10 @@ class Identity:
     founded: int
     ground: str      # "Millrace Park"
 
-def make_identity(market: str, state: str, rng: Generator, taken: set[str]) -> Identity: ...
+def make_identity(market: str, state: str, metro_pop: int, rng: Generator,
+                  taken: set[str], market_siblings: list[Identity]) -> Identity: ...
+# taken: names and nicknames already used (the caller adds the new ones).
+# market_siblings: identities already given to other clubs in the same market.
 ```
 
 **Rules.** Names combine a place or landmark word tied to the market (from `names.toml`) with a suffix (FC, SC, United, Athletic, City). No name may match a real professional club; keep a block list in `names.toml`. Founding years run from 1890 to 2015, older for larger markets. Two clubs in one market get different suffixes and colors.

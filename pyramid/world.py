@@ -10,13 +10,11 @@ import tomllib
 from collections import Counter
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import TYPE_CHECKING
 
 import numpy as np
 from numpy.random import Generator
 
-if TYPE_CHECKING:
-    from pyramid.identity import Identity
+from pyramid.identity import Identity, make_identity
 
 # Unit conversions, not tunable constants.
 CENTS_PER_DOLLAR = 100
@@ -174,6 +172,8 @@ def load_world(data_dir: Path, start_year: int, rng: Generator) -> World:
             raise ValueError(f"Duplicate club_id {club.club_id!r} in clubs.csv")
         clubs[club.club_id] = club
 
+    _assign_identities(clubs, rng)
+
     leagues: list[League] = []
     for tier_index, divisions in enumerate(config["pyramid"]["divisions"]):
         tier = tier_index + 1
@@ -193,6 +193,20 @@ def load_world(data_dir: Path, start_year: int, rng: Generator) -> World:
     for club in clubs.values():
         club.cash_cents = opening_cash_cents(club, world)
     return world
+
+
+def _assign_identities(clubs: dict[str, Club], rng: Generator) -> None:
+    """Give every club an identity, in club_id order, unique across the world."""
+    taken: set[str] = set()
+    by_market: dict[str, list[Identity]] = {}
+    for club in clubs.values():  # clubs is already in club_id order
+        siblings = by_market.setdefault(club.market, [])
+        identity = make_identity(
+            club.market, club.state, club.metro_pop, rng, taken, list(siblings)
+        )
+        club.identity = identity
+        siblings.append(identity)
+        taken.update((identity.name, identity.nickname))
 
 
 def validate_world(world: World) -> None:
