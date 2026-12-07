@@ -116,6 +116,7 @@ class World:
     tier4_pool: list[str] = field(default_factory=list)
     players: dict = field(default_factory=dict)   # player_id -> Player (module 4)
     next_player_id: int = 1      # running counter, so a player id is never reused
+    league_cash_cents: int = 0   # the "league" account that holds the media pool
 
 
 def load_tiers(data_dir: Path) -> dict[int, TierRef]:

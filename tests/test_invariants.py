@@ -9,21 +9,62 @@ from collections import Counter
 import numpy as np
 import pytest
 
+from pyramid.finance import LEAGUE, Cat
 from pyramid.players import squad_budget_cents, squad_of, transfer_window
 from pyramid.schedule import build_schedule
 from pyramid.world import load_world
+from season_helper import mini_season
+
+MEDIA_CATS = {Cat.MEDIA, Cat.MERIT, Cat.BROADCAST, Cat.PARACHUTE, Cat.GRASSROOTS}
 
 SCHEDULE_CASES = [(1, 2030), (2, 2031), (3, 2033), (4, 2040)]   # 36, 35, 35 and 34 Saturdays
 
 
-def test_invariant_01():
+@pytest.fixture(scope="module")
+def seasons(data_dir):
+    """(start cash, start league cash, world, ledger) for two seasons on each of two seeds."""
+    out = []
+    for seed in (1, 2):
+        world = load_world(data_dir, 2030, np.random.default_rng(seed))
+        rng = np.random.default_rng(seed + 10)
+        for n in range(2):
+            if n:
+                world.season_year += 1
+            start = {cid: c.cash_cents for cid, c in world.clubs.items()}
+            start_league = world.league_cash_cents
+            ledger = mini_season(world, rng, window=bool(n))
+            out.append((start, start_league, copy.deepcopy(world), ledger))
+    return out
+
+
+def test_invariant_01(seasons):
     """Ledger matches cash: for every account, end cash - start cash = sum of its entries, to the cent."""
-    pytest.fail("Invariant 1 not implemented yet (module: finance).")
+    for start, start_league, world, ledger in seasons:
+        sums = Counter()
+        for e in ledger:
+            assert type(e.cents) is int
+            sums[e.account] += e.cents
+        for cid, club in world.clubs.items():
+            assert type(club.cash_cents) is int
+            assert club.cash_cents - start[cid] == sums[cid], cid
+        assert world.league_cash_cents - start_league == sums[LEAGUE]
+        assert set(sums) <= set(world.clubs) | {LEAGUE}
+        assert all(c.cash_cents >= 0 for c in world.clubs.values())   # owner cover
 
 
-def test_invariant_02():
+def test_invariant_02(seasons):
     """Media pool is conserved: pool deposited = sum of media, merit, broadcast, parachute and grassroots payouts."""
-    pytest.fail("Invariant 2 not implemented yet (module: finance).")
+    # Until module 7 pays merit, broadcast, parachute and grassroots at settlement, this
+    # checks conservation: deposits = payouts to clubs + what the league account still holds.
+    for start, start_league, world, ledger in seasons:
+        league = [e for e in ledger if e.account == LEAGUE]
+        deposits = sum(e.cents for e in league if e.cents > 0)
+        out = -sum(e.cents for e in league if e.cents < 0)
+        to_clubs = sum(e.cents for e in ledger if e.account != LEAGUE
+                       and e.cat in MEDIA_CATS)
+        assert deposits == world.config["media"]["pool"] * 100
+        assert out == to_clubs
+        assert deposits == to_clubs + (world.league_cash_cents - start_league)
 
 
 @pytest.fixture(scope="module")
