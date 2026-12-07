@@ -1,0 +1,151 @@
+# Phase B specification: the owner's game
+
+Phase B turns the Phase A world into a game. You own one club; the clock stops for your decisions; you save and come back. Phase B builds in five waves, B0 to B4, each ending with something you can play. This file details B0 and outlines B1 to B4; each wave gets its full section before it is built.
+
+Phase A stays the foundation. Every Phase A module, invariant and calibration target still holds, and the other 119 clubs keep their Phase A behavior until Phase C gives them the levers too.
+
+## Waves
+
+| Wave | What you get | Hours |
+|---|---|---|
+| B0 | Decision points in the clock, saves, the Streamlit interface, two first decisions (season budget, travel policy) | 25-35 |
+| B1 | Fan base and changing culture; ticket prices, season tickets, marketing, per-trip travel | 40-50 |
+| B2 | Sponsor offers and sponsor fit, merchandise, concessions, premium seating, stadium events, community programs, supporters' section | 45-55 |
+| B3 | The 13 operations decisions, with the player detail they act on: injuries, fitness, coach and system fit, familiarity | 55-70 |
+| B4 | Stadium projects, city relations, ownership capital, local media rights | 25-35 |
+| | **Total** | **190-245** |
+
+**The B gate** (after B4): a full season played through the interface with every lever in use, the decisions visibly moving the fan base, the books and the table, all Phase A invariants and the Phase B invariants passing, and a written note on which decisions felt like real choices and which felt like chores.
+
+## B0: decision points, saves and the interface
+
+B0 adds no new economics. It makes the Phase A simulation pausable, savable and playable, and proves the plumbing with two decisions the model already supports.
+
+### The game object
+
+```python
+@dataclass
+class Game:
+    world: World
+    ledger: list[Entry]          # this season's entries; earlier seasons kept as summaries
+    rng: Generator
+    club_id: str                 # your club
+    day: date                    # the next day to run
+    season: SeasonState          # fixtures left, gate table, tables so far, results
+    decisions: dict[str, Any]    # your standing choices, by decision id
+    pending: list[DecisionPoint] # decisions waiting for you
+    history: list[SeasonSummary]
+
+def new_game(data_dir: Path, seed: int, start_year: int, club_id: str) -> Game: ...
+def advance(game: Game, until: str = "decision") -> list[Event]: ...   # "decision", "day", "week", "month", "season"
+def decide(game: Game, decision_id: str, choice: dict) -> None: ...    # validates, stores, clears the point
+def save_game(game: Game, path: Path, label: str) -> int: ...
+def load_game(path: Path, save_id: int) -> Game: ...
+```
+
+`advance` runs whole days until it reaches its target or a new decision point, then returns the events in between (results, signings, sponsor news later) for the interface to show. It never stops partway through a day.
+
+### Refactoring the clock
+
+`sim.run_season` becomes a thin loop over a new `step_day(game)`, which runs exactly the Phase A day: monthly income, weekly costs, matches, gates, trips, owner cover, playoffs, settlement. On the last day of the season `step_day` runs the rollover and starts the next season's state. The day's events run in the same order as Phase A.
+
+**Equivalence rule.** With every decision left at its default, a `Game` must produce exactly the seasons `run_season` produces for the same seed: the same result hashes (invariant 14). This is the regression net for all of Phase B: any change that moves a default-decision season must be deliberate and documented.
+
+### Decision points
+
+```python
+@dataclass(frozen=True)
+class DecisionPoint:
+    decision_id: str        # "season_budget", "travel_policy", ...
+    due: date               # the clock will not pass this day until you decide
+    context: dict           # what the interface shows: options, current values, forecasts
+
+@dataclass(frozen=True)
+class DecisionType:
+    decision_id: str
+    cadence: str            # "season_start", "window", "monthly", "weekly", "per_match", "event"
+    default: Callable[[Game], dict]          # what an AI owner (and a skipped decision) does
+    validate: Callable[[Game, dict], None]   # raises ValueError with a plain message
+    apply: Callable[[Game, dict], None]      # changes state only through world fields and post()
+```
+
+Decisions live in a registry, `pyramid/decisions.py`, so each later wave adds entries without touching the clock. A decision can be **standing**: you set it once ("bus under 400 miles"), it applies every time until you change it, and it raises no point. The interface offers an "Auto" choice for every decision, which uses the default.
+
+### The two B0 decisions
+
+| Decision | Cadence | Choice | Mechanic (already in Phase A) |
+|---|---|---|---|
+| Season budget | June 15, before the window | Owner ambition, 0 to 1, shown as the squad budget it buys and the owner money it is likely to need | Replaces your club's drawn `ambition`; squad budget and wages follow at the July 1 window |
+| Travel policy | Standing; editable any time | Bus up to N miles, else commercial or charter; hotel class; night before beyond M miles | Replaces your club's tier default plan in `away_trip` and `away_penalty`; costs, fatigue and morale follow |
+
+The interface shows each choice's forecast before you confirm: the squad budget, owner money needed at last season's revenue, and the travel bill and average fatigue penalty over this season's away schedule.
+
+### Saves
+
+One SQLite file holds many saves. Table `saves`: save_id, label, created (local time), seed, club_id, season_year, day, and a blob of the pickled `Game` (the `numpy` generator state included). Table `seasons`: one summary row per finished season for the history screens. Auto-save at every season end; manual saves any time the clock is stopped.
+
+**Round-trip rule.** Saving, loading and continuing gives exactly the result an unbroken game gives (invariant 15).
+
+### The Streamlit interface
+
+`app.py` at the repository root; `streamlit run app.py` opens it in the browser on your computer. The `Game` lives in `st.session_state`.
+
+| Screen | Shows | Does |
+|---|---|---|
+| Home | Date, next fixture, last result, cash, squad budget, table position, pending decisions | Advance: to next decision, a week, a month, end of season |
+| Decisions | Each pending point with its context and forecast; standing decisions | Choose, or Auto; confirm |
+| League | Every table, the title and promotion playoffs, movement | Click a club to view it |
+| Club | Identity, squad (XI marked), ratings, edge, budget, morale | |
+| Finances | This season by ledger category; revenue, costs, owner money; last five seasons | |
+| History | Seasons played, finishes, titles, the club's tier path | |
+| Sidebar | New game (seed, start year, club picker), save, load | |
+
+Advancing to the season end takes about 1.5 seconds a season on a laptop, so every screen updates without a progress bar except a multi-season run.
+
+### Files
+
+| File | Change |
+|---|---|
+| `pyramid/game.py` | New: `Game`, `SeasonState`, `step_day`, `advance`, `decide`, `new_game` |
+| `pyramid/decisions.py` | New: the registry and the two B0 decisions |
+| `pyramid/saves.py` | New: SQLite save and load |
+| `pyramid/sim.py` | `run_season` rebuilt on `step_day`; results unchanged |
+| `pyramid/finance.py`, `match.py` | Read your club's travel policy where a club has one |
+| `app.py` | New: the Streamlit interface |
+| `pyproject.toml` | `streamlit` as an optional `app` dependency |
+
+### B0 invariants
+
+| # | Invariant | How to check |
+|---|---|---|
+| 14 | Defaults change nothing | A `Game` with every decision on Auto gives the same season hashes as `run_season`, for three seeds over five seasons |
+| 15 | Saves round-trip | Save mid-season, load, continue: the same hashes as an unbroken game |
+| 16 | Decisions stay inside the rules | Every decision's `validate` rejects out-of-range choices; no decision posts money except through `post` |
+
+### B0 build order
+
+| Step | Work | Hours |
+|---|---|---|
+| B0.1 | `step_day` and `SeasonState`; `run_season` rebuilt on it; invariant 14 | 8-10 |
+| B0.2 | `Game`, `advance`, decision registry, the two decisions, invariant 16 | 6-8 |
+| B0.3 | Saves, invariant 15 | 3-5 |
+| B0.4 | Streamlit screens | 8-12 |
+
+## B1 to B4 in outline
+
+Each wave's section is written in full before its build starts, from the design doc's Business decisions chapter.
+
+- **B1: fan base and culture.** Replaces the Phase A attendance formula with the four fan stocks (casual fans, core fans, season ticket holders, sponsor appeal), keeping the Phase A ranges as their bounds. Culture starts to move: market culture and club loyalty drift 15% a season toward targets set by results, community work and marketing; loyalty falls more slowly than it rises. Decisions: ticket prices by match and section (elasticity starting at −0.3), season ticket price and perks, a monthly marketing split, per-trip travel overrides.
+- **B2: commercial.** Sponsor offers arrive with deadlines (shirt, sleeve, training kit, naming rights, local partners); accept, counter or reject, with fan sentiment on sponsor fit. Merchandise orders and write-offs, concessions model, premium seating build and pricing, stadium events, community programs, the supporters' section.
+- **B3: operations and players.** Player detail grows: injuries, fitness, a coach with a preferred system, system fit and familiarity in team strength (design doc, Team strength). Then the 13 operations decisions: medical budget, sports science, return-to-play, analytics, pitch surface and size, kickoff times, away allocation, bonus structure, insurance, relocation support, community appearances, preseason plan.
+- **B4: capital.** The stadium project model (build, renovate, finance), city relations and public money, minority investors and loans, local media rights deals.
+
+## Prompt template
+
+```text
+Read docs/phase_b_spec.md, section "<wave and step>", and CLAUDE.md.
+Implement exactly that step. Read constants from config.toml; add none to the code.
+Keep every Phase A test passing; add the step's invariants to tests/test_invariants_b.py.
+Do not change modules the step does not list. If the spec is unclear, stop and ask.
+Run pytest and show me the results.
+```

@@ -1,7 +1,7 @@
 # Open Pyramid: rules for AI-assisted work
 
-The spec is the source of truth: `docs/phase_a_spec.md` for Phase A, `docs/design_doc.md` for everything later.
-Build one module per session, in the spec's build order. Commit when its tests pass.
+The spec is the source of truth: `docs/phase_a_spec.md` for Phase A, `docs/phase_b_spec.md` for Phase B, `docs/design_doc.md` for everything later.
+Build one step per session, in the spec's build order. Phase A is done and calibrated: its tests and invariants must keep passing. Commit when its tests pass.
 
 ## Hard rules
 
