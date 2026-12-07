@@ -181,3 +181,11 @@ def test_cash_is_int_and_positive(world):
     for c in world.clubs.values():
         assert type(c.cash_cents) is int
         assert c.cash_cents > 0
+
+
+def test_ticket_yield_ignores_share_and_culture(world):
+    pop_ref = world.config["market"]["pop_ref"]
+    for c in world.clubs.values():
+        t = world.tiers[c.tier]
+        expected = round(t.ticket_yield_ref_cents * (c.metro_pop / pop_ref) ** t.ticket_yield_beta)
+        assert base_values(c, world).ticket_yield_cents == expected

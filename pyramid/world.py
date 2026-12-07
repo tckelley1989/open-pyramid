@@ -261,7 +261,8 @@ def _base_values(
         _market_line(t.attendance_ref, metro_pop, t.attendance_beta, share, culture, 1, pop_ref)
     )
     ticket_yield = round(
-        _market_line(t.ticket_yield_ref_cents, metro_pop, t.ticket_yield_beta, share, culture, 0,
+        # Ticket yield: no market share and no culture term.
+        _market_line(t.ticket_yield_ref_cents, metro_pop, t.ticket_yield_beta, 1.0, culture, 0,
                      pop_ref)
     )
     commercial = round(
