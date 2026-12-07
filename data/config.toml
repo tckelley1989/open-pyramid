@@ -74,6 +74,11 @@ contract_years = [1, 4]
 import_age = [24, 30]            # imports are generated at a uniform age in this range
 
 [transfers]
+# Domestic transfers (window step 4b): richer clubs buy contracted players from poorer ones.
+transfer_min_edge = 8            # ability points a target must beat the buyer's weakest starter there by
+transfer_fee_multiple = 3.0      # fee = this x the player's asking wage at the buying club
+transfer_budget_share = 0.5      # a club's fees in one window may not exceed this x its squad budget
+max_buys_per_window = 5          # purchases per club per window
 window = "07-01"
 min_wage_usd = [90_000, 40_000, 20_000]   # Tier 1, 2, 3
 world_wage_ref_usd = 1_000_000   # world wage at ability 150

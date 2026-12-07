@@ -224,6 +224,7 @@ def world_wage_cents(ability: int, cfg: dict) -> int: ...
 def develop(players: dict[str, Player], rng: Generator, cfg: dict) -> None: ...   # age, grow, decline, retire
 def youth_intake(world: World, rng: Generator) -> list[Player]: ...
 def foreign_drain(world: World, ledger: list[Entry], rng: Generator) -> list[str]: ...  # ids sold abroad
+def domestic_transfers(world: World, ledger: list[Entry], rng: Generator) -> list[tuple[str, str, str]]: ...  # (player, seller, buyer)
 def transfer_window(world: World, ledger: list[Entry], rng: Generator) -> None: ...
 def best_xi(club: Club, world: World) -> list[Player]: ...
 def team_rating(xi: list[Player], cfg: dict) -> TeamRating: ...
@@ -242,6 +243,13 @@ def rate_clubs(world: World) -> None: ...                                       
 2. **Youth intake.** New 17-year-olds enter the free-agent pool, enough to keep the pool near `pool_ratio` × roster spots. Their potential comes from the same exponential tail.
 3. **Expiry.** Players whose contract ended become free agents.
 4. **Foreign drain.** Every home-grown player at or above `drain_min_ability` gets a world offer at his world wage. He stays only for at least world wage ÷ `home_preference`. His club keeps him if that is no more than `max_wage_share` of its squad budget; otherwise he is sold abroad and the club books a fee of `sale_fee_multiple` × world wage (`TRANSFER` income). A free agent above the threshold leaves unless a club with an open slot at his position could pay it.
+4b. **Domestic transfers.** Clubs act in rounds, in order of squad budget (highest first, ties by club_id), one purchase per club per round, until a round has no purchase or every club has made `max_buys_per_window`. On its turn a club looks at every player under contract at a club with a smaller squad budget and picks the one with the largest edge, where edge = perceived ability − the ability of the club's weakest starter at his position. It buys him if:
+   - the edge is at least `transfer_min_edge`;
+   - his asking wage at the buyer is no more than `max_wage_share` of its budget, and the buyer can still cover its squad at asking wages;
+   - the fee, `transfer_fee_multiple` × his asking wage at the buyer, keeps the club's fees this window within `transfer_budget_share` × its squad budget;
+   - the player agrees: the buyer is in the same or a higher tier, or its asking wage is at least his current wage.
+
+   The fee posts twice as `TRANSFER`: out of the buyer's cash and into the seller's. The player's contract restarts at the buyer for 1 to 4 years. The buyer releases the lowest-ability player at that position to the free-agent pool, so its squad stays at 25; the seller fills the hole in the domestic market. Imports can be bought and sold the same way. This is how talent rises: without it, a club can only add players into open places, so rich clubs with full squads stop buying, and good young players stay at the small clubs that signed them.
 5. **Domestic market.** Clubs fill their squads in rounds. Each round, every club with an open slot, in order of remaining budget per open slot (highest first, ties by club_id), signs the best free agent it can see at a position it needs, if his asking wage is no more than `max_wage_share` of its budget and it can still pay the minimum wage for its other open slots. Asking wage = max(the club's minimum wage, world wage ÷ `home_preference`). A club sees ability with scouting error: perceived ability = ability + Normal(0, `scout_sd`), drawn once per club and player each window. Contracts run 1 to 4 years.
 6. **Imports.** Instead of a domestic player, a club may sign an import of any ability at world wage × `import_premium`, up to its tier's `import_slots` (6, 3 and 1). Imports are generated on signing, so the world's supply is unlimited but the slots are not.
 7. **Fill.** A club that cannot afford anyone signs the best free agents willing to take its minimum wage. Every club ends the window with a full squad of 25.
@@ -471,6 +479,7 @@ Invariant tests must pass on every run; they catch the quiet mistakes AI-written
 | 10 | Same seed, same world | Two runs with one seed produce identical result hashes |
 | 11 | Every player in one place | Each player is at exactly one club or in the free-agent pool; players sold abroad or retired leave the world |
 | 12 | Wage bills match budgets | After each window, every club's wage bill equals its squad budget, unless minimum wages force it above |
+| 13 | Domestic fees net to zero | Every window, domestic transfer fees paid equal fees received, to the cent; every bought player starts the next season at his buyer |
 
 ### Calibration (50 seasons, ranges)
 
@@ -485,6 +494,8 @@ Invariant tests must pass on every run; they catch the quiet mistakes AI-written
 | Expected goals, best vs worst Tier 1 side at a neutral ground | a ratio of about 3 to 1 |
 | Different Tier 1 champions per decade | 4 or more |
 | Promoted clubs relegated straight back | 30% to 50% |
+| Home-grown players of 120+ playing in Tier 1 | 70% or more |
+| Tier 1 squad budget vs team strength (Spearman) | 0.6 or more |
 | Owner cash injections | Some every season, concentrated in median and small clubs |
 
 ## Build order and the gate
@@ -502,8 +513,9 @@ Build in this order, one module per session with Claude Code, committing when it
 | 6 | `finance.py` with invariants 1 and 2 (done) | 10-15 |
 | 7 | `season.py` with invariants 5 to 8 (done) | 15-25 |
 | 8 | `sim.py`, `report.py`, `run.py`, invariant 10 (done) | 8-12 |
+| 8b | `players.py`: domestic transfers (window step 4b), invariant 13 | 6-10 |
 | 9 | 50-season calibration runs and tuning | 6-10 |
-| | **Total** | **97-146** |
+| | **Total** | **103-156** |
 
 **Prompt template for each step.**
 
@@ -518,7 +530,7 @@ Run pytest and show me the results.
 
 ### The Phase A gate
 
-- [ ] All twelve invariants pass for 50 seasons with three different seeds
+- [ ] All thirteen invariants pass for 50 seasons with three different seeds
 - [ ] Every calibration check lands in range
 - [ ] Ten seasons run in under 30 seconds
 - [ ] Read one full season's printout start to finish and write down what was interesting and what was flat: title races, promotion fights, a club's rise or collapse

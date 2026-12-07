@@ -17,7 +17,7 @@ Seasons run July to May with a winter break from December 15 to February 7.
 
 ## Status
 
-Phase A, steps 1 to 4 done: data, world loader, club identities, fixture scheduler. Next: step 5, the player pool and talent market.
+Phase A, steps 1 to 8 done: the full season loop runs. Next: step 8b, domestic transfers, then step 9, calibration.
 
 | Phase | What it adds | Estimate |
 |---|---|---|
@@ -33,7 +33,7 @@ pip install -e ".[dev]"
 pytest -q
 ```
 
-Built modules have passing tests. Of the twelve invariants in `tests/test_invariants.py`, 3 and 4 pass; the rest fail on purpose until their module is built.
+All tests pass except invariant 13 (domestic transfers), a placeholder until step 8b is built.
 
 ## Repository
 
@@ -56,11 +56,12 @@ Build one step per session. Commit when its tests pass.
 | 2 | `world.py` with validation and tests | 6-10 (done) |
 | 3 | `identity.py` and `names.toml` | 6-10 (done) |
 | 4 | `schedule.py` with invariants 3 and 4 | 8-12 (done) |
-| 5 | `players.py`: pool, development, window, team ratings, invariants 9, 11 and 12 | 30-40 |
-| 5b | `match.py` | 4-6 |
-| 6 | `finance.py` with invariants 1 and 2 | 10-15 |
-| 7 | `season.py` with invariants 5 to 8 | 15-25 |
-| 8 | `sim.py`, `report.py`, `run.py`, invariant 10 | 8-12 |
+| 5 | `players.py`: pool, development, window, team ratings, invariants 9, 11 and 12 | 30-40 (done) |
+| 5b | `match.py` | 4-6 (done) |
+| 6 | `finance.py` with invariants 1 and 2 | 10-15 (done) |
+| 7 | `season.py` with invariants 5 to 8 | 15-25 (done) |
+| 8 | `sim.py`, `report.py`, `run.py`, invariant 10 | 8-12 (done) |
+| 8b | `players.py`: domestic transfers (window step 4b), invariant 13 | 6-10 |
 | 9 | 50-season calibration runs and tuning | 6-10 |
 
 ## Prompt template for each step
@@ -76,7 +77,7 @@ Run pytest and show me the results.
 
 ## The Phase A gate
 
-- [ ] All twelve invariants pass for 50 seasons with three different seeds
+- [ ] All thirteen invariants pass for 50 seasons with three different seeds
 - [ ] Every calibration check lands in range (goals 2.7-3.0 a match, home/draw/away 44-50 / 22-28 / 25-31%, spend-finish Spearman 0.6-0.8, 4+ champions a decade, 30-50% of promoted clubs go straight back down, Tier 1 wins 70-85% of promotion playoffs, Tier 1 budgets 4-5x top to bottom)
 - [ ] Ten seasons run in under 30 seconds
 - [ ] Read one full season's printout and note what was interesting and what was flat

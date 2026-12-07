@@ -276,3 +276,6 @@ def test_invariant_12(windows):
                 assert bill == max(budget, floor * len(squad))
 
 
+def test_invariant_13():
+    """Domestic fees net to zero: fees paid = fees received each window; bought players sit at their buyer."""
+    pytest.fail("Invariant 13 not implemented yet (module: players, domestic_transfers).")
