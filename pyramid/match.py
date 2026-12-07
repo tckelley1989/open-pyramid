@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING
 
 from numpy.random import Generator
 
-from pyramid.finance import default_plan, great_circle_miles, time_zone, trip_fatigue
+from pyramid.finance import great_circle_miles, plan_for, time_zone, trip_fatigue
 
 if TYPE_CHECKING:
     from pyramid.schedule import Fixture
@@ -21,11 +21,11 @@ if TYPE_CHECKING:
 
 def away_penalty(home: Club, away: Club, world: World) -> float:
     """Ability points the away side loses to travel: min(cap, fatigue_to_ability x F),
-    with F from the away club's tier default plan."""
+    with F from the away club's travel plan (its policy, else the tier default)."""
     cfg = world.config["travel"]
     miles = great_circle_miles(away.lat, away.lon, home.lat, home.lon, cfg)
     zones = abs(time_zone(home.lon, cfg) - time_zone(away.lon, cfg))
-    plan = default_plan(miles, world.tiers[away.tier])
+    plan = plan_for(miles, away, world)
     f = trip_fatigue(miles, zones, plan, cfg)
     return min(cfg["fatigue_penalty_cap"], cfg["fatigue_to_ability"] * f)
 

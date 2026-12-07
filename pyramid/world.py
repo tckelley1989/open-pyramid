@@ -10,11 +10,15 @@ import tomllib
 from collections import Counter
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import numpy as np
 from numpy.random import Generator
 
 from pyramid.identity import Identity, make_identity
+
+if TYPE_CHECKING:
+    from pyramid.finance import TravelPolicy
 
 # Unit conversions, not tunable constants.
 CENTS_PER_DOLLAR = 100
@@ -100,6 +104,7 @@ class Club:
     edge: float = 0.0        # operations and chemistry, ability points; module 4 redraws it
     pro_teams: int = 0       # NFL, MLB, NBA and NHL teams in the metro (metro_sports.csv)
     college_programs: int = 0   # Power Four college football programs in the metro
+    travel_policy: TravelPolicy | None = None   # Phase B owner's policy; None = tier default
 
 
 @dataclass

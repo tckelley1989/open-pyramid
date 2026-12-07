@@ -55,6 +55,16 @@ class Entry:
 
 
 @dataclass(frozen=True)
+class TravelPolicy:
+    """An owner's standing travel policy (Phase B): bus under bus_max_miles, else far_mode;
+    a night in a `hotel` before the match beyond day_before_miles."""
+    bus_max_miles: float
+    far_mode: str      # "commercial" or "charter"
+    hotel: str         # "budget", "standard", "premium"
+    day_before_miles: float
+
+
+@dataclass(frozen=True)
 class TripPlan:
     mode: str          # "bus", "commercial", "charter"
     nights: int        # 0 = match day, 1 = day before, 2 = two days before
@@ -222,12 +232,12 @@ def home_gate(fx: Fixture, world: World, ledger: list[Entry], form: float,
 
 
 def away_trip(fx: Fixture, world: World, ledger: list[Entry]) -> None:
-    """Away match: the away club's travel cost on its default plan, and the morale step."""
+    """Away match: the away club's travel cost on its plan (policy or tier default), and the morale step."""
     cfg = world.config["travel"]
     home, away = world.clubs[fx.home_id], world.clubs[fx.away_id]
     miles = great_circle_miles(away.lat, away.lon, home.lat, home.lon, cfg)
     tier = world.tiers[away.tier]
-    plan = default_plan(miles, tier)
+    plan = plan_for(miles, away, world)
     post(world, ledger, away.club_id, fx.date, Cat.TRAVEL, -trip_cost_cents(miles, plan, tier, cfg),
          f"{fx.fixture_id} {plan.mode} {round(miles)} mi")
     mcfg = world.config["morale"]
@@ -259,12 +269,26 @@ def time_zone(lon: float, cfg: dict) -> int:
     return sum(lon < boundary for boundary in cfg["time_zone_longitudes"])
 
 
+def _plan(miles: float, bus_max_miles: float, far_mode: str, hotel: str,
+          day_before_miles: float) -> TripPlan:
+    mode = "bus" if miles < bus_max_miles else far_mode
+    nights = 1 if miles > day_before_miles else 0
+    return TripPlan(mode=mode, nights=nights, hotel=hotel)
+
+
 def default_plan(miles: float, tier: TierRef) -> TripPlan:
     """The tier's default: bus under default_bus_max_miles, else default_far_mode;
     a night in a default_hotel before the match beyond default_day_before_miles."""
-    mode = "bus" if miles < tier.default_bus_max_miles else tier.default_far_mode
-    nights = 1 if miles > tier.default_day_before_miles else 0
-    return TripPlan(mode=mode, nights=nights, hotel=tier.default_hotel)
+    return _plan(miles, tier.default_bus_max_miles, tier.default_far_mode, tier.default_hotel,
+                 tier.default_day_before_miles)
+
+
+def plan_for(miles: float, club: Club, world: World) -> TripPlan:
+    """The club's travel policy where it has one (Phase B), else its tier's default plan."""
+    p = club.travel_policy
+    if p is None:
+        return default_plan(miles, world.tiers[club.tier])
+    return _plan(miles, p.bus_max_miles, p.far_mode, p.hotel, p.day_before_miles)
 
 
 def trip_cost_cents(miles: float, plan: TripPlan, tier: TierRef, cfg: dict) -> int:

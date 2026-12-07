@@ -1,0 +1,230 @@
+"""Step B0.2: new_game, advance, decide, the registry and the two B0 decisions."""
+import copy
+from datetime import date
+
+import numpy as np
+import pytest
+
+from pyramid.decisions import AUTO, REGISTRY, budget_forecast, travel_forecast
+from pyramid.finance import Cat, TravelPolicy, TripPlan, away_trip, default_plan, plan_for
+from pyramid.game import advance, decide, new_game
+from pyramid.match import away_penalty
+from pyramid.players import squad_budget_cents, squad_of
+from pyramid.schedule import Fixture
+
+SEED = 9
+CHARTER = {"bus_max_miles": 0, "far_mode": "charter", "hotel": "premium", "day_before_miles": 0}
+BUS = {"bus_max_miles": 10_000, "far_mode": "commercial", "hotel": "budget",
+       "day_before_miles": 10_000}
+
+
+@pytest.fixture(scope="module")
+def start(data_dir):
+    """A new game owning the first Tier 2 East club."""
+    from pyramid.world import load_world
+    world = load_world(data_dir, 2030, np.random.default_rng(SEED))
+    cid = next(lg.club_ids[0] for lg in world.leagues if (lg.tier, lg.division) == (2, "East"))
+    return new_game(data_dir, SEED, 2030, cid)
+
+
+@pytest.fixture(scope="module")
+def at_point(start):
+    """The same game stopped at its first season budget point."""
+    g = copy.deepcopy(start)
+    while not g.pending:
+        advance(g, "decision")
+    return g
+
+
+def fresh(game):
+    return copy.deepcopy(game)
+
+
+# --- new_game and decide --------------------------------------------------------------------------
+
+def test_new_game(start):
+    g = start
+    assert g.day == date(2030, 7, 1) and g.world.season_year == 2030
+    assert g.decisions == {"travel_policy": AUTO}
+    assert g.world.clubs[g.club_id].travel_policy is None
+    assert g.pending == [] and not g.season.started
+
+
+def test_new_game_rejects_non_league_clubs(data_dir, start):
+    pool = start.world.tier4_pool[0]
+    with pytest.raises(ValueError, match="not a club in a league"):
+        new_game(data_dir, SEED, 2030, pool)
+    with pytest.raises(ValueError, match="not a club in a league"):
+        new_game(data_dir, SEED, 2030, "nope")
+
+
+def test_decide_rejects_unknown_and_unasked(start):
+    g = fresh(start)
+    with pytest.raises(ValueError, match="unknown decision"):
+        decide(g, "stadium", {})
+    with pytest.raises(ValueError, match="no season_budget decision is waiting"):
+        decide(g, "season_budget", {"ambition": 0.5})
+    with pytest.raises(ValueError, match="Auto"):
+        decide(g, "travel_policy", {"auto": True, "hotel": "premium"})
+
+
+def test_standing_travel_policy_applies_until_changed(start):
+    g = fresh(start)
+    decide(g, "travel_policy", CHARTER)
+    club = g.world.clubs[g.club_id]
+    assert club.travel_policy == TravelPolicy(0.0, "charter", "premium", 0.0)
+    assert g.decisions["travel_policy"] == CHARTER
+    advance(g, "month")
+    assert club.travel_policy == TravelPolicy(0.0, "charter", "premium", 0.0)
+    decide(g, "travel_policy", dict(AUTO))
+    assert club.travel_policy is None and g.decisions["travel_policy"] == AUTO
+
+
+# --- the travel policy in finance and match ----------------------------------------------------------
+
+def test_plan_for_follows_policy_or_tier(start):
+    w = start.world
+    club = copy.deepcopy(w.clubs[start.club_id])
+    for miles in (100, 450, 1500):
+        assert plan_for(miles, club, w) == default_plan(miles, w.tiers[club.tier])
+    club.travel_policy = TravelPolicy(300, "charter", "premium", 250)
+    assert plan_for(299, club, w) == TripPlan("bus", 1, "premium")
+    assert plan_for(300, club, w) == TripPlan("charter", 1, "premium")
+    assert plan_for(250, club, w) == TripPlan("bus", 0, "premium")
+
+
+def far_fixture(g):
+    """An away league fixture for your club at its farthest league opponent."""
+    from pyramid.finance import great_circle_miles
+    w, me = g.world, g.world.clubs[g.club_id]
+    league = next(lg for lg in w.leagues if g.club_id in lg.club_ids)
+    host = max((c for c in league.club_ids if c != g.club_id),
+               key=lambda c: great_circle_miles(me.lat, me.lon, w.clubs[c].lat, w.clubs[c].lon,
+                                                w.config["travel"]))
+    return Fixture("t-1", me.tier, me.division, 1, date(2030, 9, 1), host, g.club_id)
+
+
+def test_away_trip_and_penalty_use_policy(start):
+    costs, penalties = {}, {}
+    for name, choice in (("auto", AUTO), ("charter", CHARTER), ("bus", BUS)):
+        g = fresh(start)
+        decide(g, "travel_policy", dict(choice))
+        fx = far_fixture(g)
+        ledger = []
+        away_trip(fx, g.world, ledger)
+        costs[name] = -ledger[0].cents
+        penalties[name] = away_penalty(g.world.clubs[fx.home_id], g.world.clubs[g.club_id], g.world)
+        assert ledger[0].cat == Cat.TRAVEL
+    assert costs["bus"] < costs["auto"] < costs["charter"]
+    assert penalties["charter"] < penalties["auto"] <= penalties["bus"]
+
+
+def test_other_clubs_keep_tier_defaults(start):
+    g = fresh(start)
+    decide(g, "travel_policy", CHARTER)
+    assert all(c.travel_policy is None for cid, c in g.world.clubs.items() if cid != g.club_id)
+
+
+def test_travel_forecast(start):
+    g = fresh(start)
+    auto, charter, bus = (travel_forecast(g, c) for c in ({}, CHARTER, BUS))
+    assert auto["away_games"] == 17
+    assert bus["travel_cents"] < auto["travel_cents"] < charter["travel_cents"]
+    assert charter["avg_penalty"] < bus["avg_penalty"]
+    assert g.world.clubs[g.club_id].travel_policy is None       # forecasting changes nothing
+
+
+# --- the season budget ---------------------------------------------------------------------------------
+
+def test_budget_point_raised_day_after_settlement(at_point):
+    g = at_point
+    assert g.day == date(2031, 6, 2)
+    (p,) = g.pending
+    assert p.decision_id == "season_budget" and p.due == date(2031, 6, 15)
+    club = g.world.clubs[g.club_id]
+    assert p.context["current"] == {"ambition": club.ambition}
+    f = p.context["forecast"]
+    assert f["min"]["squad_budget_cents"] <= f["current"]["squad_budget_cents"] <= f["max"]["squad_budget_cents"]
+    assert all(v["owner_money_cents"] >= 0 for v in f.values())
+
+
+def test_budget_blocks_its_due_day(at_point):
+    g = fresh(at_point)
+    events = advance(g, "season")
+    assert g.day == date(2031, 6, 15) and not any(e.kind == "season_end" for e in events)
+    assert advance(g, "day") == [] and g.day == date(2031, 6, 15)
+    decide(g, "season_budget", {"ambition": 0.2})
+    assert g.pending == []
+    events = advance(g, "season")
+    assert events[-1].kind == "season_end" and g.day == date(2031, 7, 1)
+
+
+def test_budget_is_not_raised_twice(at_point):
+    g = fresh(at_point)
+    decide(g, "season_budget", dict(AUTO))
+    advance(g, "day")
+    assert g.pending == [] and g.season.raised == ["season_budget"]
+
+
+def test_budget_choice_sets_ambition_and_the_window_follows(at_point):
+    for ambition in (0.0, 1.0):
+        g = fresh(at_point)
+        decide(g, "season_budget", {"ambition": ambition})
+        club = g.world.clubs[g.club_id]
+        assert club.ambition == ambition
+        advance(g, "season")
+        bill = sum(p.wage_cents for p in squad_of(g.club_id, g.world))
+        budget = squad_budget_cents(club, g.world)
+        assert budget == budget_forecast(g, {"ambition": ambition})["squad_budget_cents"]
+        assert bill >= budget        # equal, unless minimum wages force it above
+
+
+def test_budget_auto_keeps_drawn_ambition(at_point):
+    g = fresh(at_point)
+    before = g.world.clubs[g.club_id].ambition
+    decide(g, "season_budget", dict(AUTO))
+    assert g.world.clubs[g.club_id].ambition == before
+    assert g.decisions["season_budget"] == AUTO
+
+
+# --- advance --------------------------------------------------------------------------------------------
+
+@pytest.mark.parametrize("unit, day", [("day", date(2030, 7, 2)), ("week", date(2030, 7, 8)),
+                                       ("month", date(2030, 8, 1))])
+def test_advance_units(start, unit, day):
+    g = fresh(start)
+    advance(g, unit)
+    assert g.day == day
+
+
+def test_advance_month_from_mid_month(start):
+    g = fresh(start)
+    advance(g, "week")
+    advance(g, "month")
+    assert g.day == date(2030, 8, 1)
+
+
+def test_advance_rejects_unknown_unit(start):
+    with pytest.raises(ValueError, match="until must be one of"):
+        advance(fresh(start), "fortnight")
+
+
+def test_result_events_are_your_matches(start):
+    g = fresh(start)
+    events = advance(g, "month")
+    results = [e for e in events if e.kind == "result"]
+    assert results
+    assert all(g.club_id in (e.data["fixture"].home_id, e.data["fixture"].away_id) for e in results)
+    assert all(e.data["fixture"].home_goals is not None for e in results)
+
+
+def test_season_events(at_point):
+    g = fresh(at_point)
+    decide(g, "season_budget", dict(AUTO))
+    events = advance(g, "season")
+    end = events[-1]
+    assert end.kind == "season_end" and end.data["result"].season_year == 2030
+    moved = {e.data["player_id"] for e in events if e.kind in ("joined", "left")}
+    joined = {e.data["player_id"] for e in events if e.kind == "joined"}
+    assert joined <= {p.player_id for p in squad_of(g.club_id, g.world)}
+    assert moved            # the window always changes a squad a little

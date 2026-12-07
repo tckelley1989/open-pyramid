@@ -10,10 +10,13 @@ from __future__ import annotations
 from collections import defaultdict
 from dataclasses import dataclass, field
 from datetime import date, timedelta
+from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
+import numpy as np
 from numpy.random import Generator
 
+from pyramid.decisions import AUTO, REGISTRY, DecisionPoint, resolve
 from pyramid.finance import (
     away_trip,
     cover_negative_cash,
@@ -25,6 +28,7 @@ from pyramid.finance import (
     weekly_costs,
 )
 from pyramid.match import play_match
+from pyramid.players import squad_of
 from pyramid.schedule import Fixture, build_schedule
 from pyramid.season import (
     Row,
@@ -44,9 +48,14 @@ from pyramid.sim import (
     settlement_day,
 )
 
+from pyramid.world import MONTHS_PER_YEAR, load_world
+
 if TYPE_CHECKING:
     from pyramid.finance import Entry
     from pyramid.world import World
+
+UNITS = ("decision", "day", "week", "month", "season")
+DAYS_PER_WEEK = 7          # a calendar fact, not a tunable
 
 
 class GateTable:
@@ -109,6 +118,7 @@ class SeasonState:
     last_day: date | None = None            # set when the season starts
     playoffs_on: date | None = None
     settle_on: date | None = None
+    raised: list[str] = field(default_factory=list)   # decision ids raised this season
 
 
 @dataclass
@@ -119,8 +129,8 @@ class Game:
     club_id: str | None          # your club; None when run_season drives the world alone
     day: date                    # the next day to run
     season: SeasonState          # fixtures left, gate table, tables so far, results
-    decisions: dict[str, Any] = field(default_factory=dict)   # standing choices (B0.2)
-    pending: list[Any] = field(default_factory=list)          # DecisionPoints (B0.2)
+    decisions: dict[str, Any] = field(default_factory=dict)   # your choices, by decision id
+    pending: list[DecisionPoint] = field(default_factory=list)  # decisions waiting for you
     history: list[Any] = field(default_factory=list)          # SeasonSummaries (B0.3)
 
 
@@ -199,3 +209,125 @@ def step_day(game: Game) -> SeasonResult | None:
     result.players_digest = _players_digest(world)
     game.season = SeasonState(world.season_year)
     return result
+
+
+# --- the owner's game (B0.2) ------------------------------------------------------------------
+
+@dataclass(frozen=True)
+class Event:
+    """Something the interface shows: a result, a move, a signing, a decision, a season end."""
+    day: date
+    kind: str      # "result", "movement", "joined", "left", "decision", "season_end"
+    text: str
+    data: dict = field(default_factory=dict)
+
+
+def new_game(data_dir: Path, seed: int, start_year: int, club_id: str) -> Game:
+    """A new world from one seed, with you owning club_id; travel policy on Auto."""
+    rng = np.random.default_rng(seed)
+    world = load_world(data_dir, start_year, rng)
+    if not any(club_id in lg.club_ids for lg in world.leagues):
+        raise ValueError(f"{club_id!r} is not a club in a league")
+    game = season_game(world, [], rng, club_id)
+    for decision_id, dtype in REGISTRY.items():
+        if dtype.standing:
+            decide(game, decision_id, dict(AUTO))
+    return game
+
+
+def decide(game: Game, decision_id: str, choice: dict) -> None:
+    """Validate a choice (or Auto), apply it, store it and clear its pending point."""
+    dtype = REGISTRY.get(decision_id)
+    if dtype is None:
+        raise ValueError(f"unknown decision {decision_id!r}")
+    points = [p for p in game.pending if p.decision_id == decision_id]
+    if not dtype.standing and not points:
+        raise ValueError(f"no {decision_id} decision is waiting")
+    effective = resolve(game, decision_id, choice)
+    dtype.validate(game, effective)
+    dtype.apply(game, effective)
+    game.decisions[decision_id] = dict(choice)
+    game.pending = [p for p in game.pending if p.decision_id != decision_id]
+
+
+def _raise_points(game: Game) -> list[Event]:
+    """Raise every decision point due to appear before game.day runs."""
+    events = []
+    for decision_id, dtype in REGISTRY.items():
+        point = dtype.point(game)
+        if point is not None:
+            game.pending.append(point)
+            game.season.raised.append(decision_id)
+            events.append(Event(game.day, "decision", f"Decision needed: {decision_id}, due {point.due}",
+                                {"decision_id": decision_id, "due": point.due}))
+    return events
+
+
+def _blocked(game: Game) -> bool:
+    return any(p.due <= game.day for p in game.pending)
+
+
+def _name(world: World, cid: str) -> str:
+    identity = world.clubs[cid].identity
+    return identity.name if identity else cid
+
+
+def _day_events(game: Game, before_played: int, squad_before: set[str], st: SeasonState,
+                day: date, result: SeasonResult | None) -> list[Event]:
+    """Your club's results, movement and window changes from the day just run."""
+    world, cid, events = game.world, game.club_id, []
+    played = list(st.result.fixtures[before_played:])
+    if day == st.playoffs_on:
+        played += [f for po in st.result.playoffs.values() for f in po.fixtures]
+    for f in sorted(played, key=lambda f: (f.date, f.fixture_id)):
+        if cid in (f.home_id, f.away_id):
+            events.append(Event(f.date, "result", f"{_name(world, f.home_id)} {f.home_goals}-"
+                                f"{f.away_goals} {_name(world, f.away_id)}", {"fixture": f}))
+    if day == st.settle_on and st.result.movement:
+        mv = st.result.movement
+        for kind, moves in (("promoted", mv.promoted), ("relegated", mv.relegated)):
+            for c, tier, division in moves:
+                if c == cid:
+                    events.append(Event(day, "movement", f"{kind.title()} to Tier {tier} {division}",
+                                        {"kind": kind, "tier": tier, "division": division}))
+    if result is not None:
+        after = {p.player_id for p in squad_of(cid, world)}
+        for pid in sorted(after - squad_before):
+            events.append(Event(day, "joined", f"{pid} joined", {"player_id": pid}))
+        for pid in sorted(squad_before - after):
+            events.append(Event(day, "left", f"{pid} left", {"player_id": pid}))
+        events.append(Event(day, "season_end", f"Season {result.season_year} complete",
+                            {"result": result}))
+    return events
+
+
+def advance(game: Game, until: str = "decision") -> list[Event]:
+    """Run whole days until the target, a new decision point, or a day blocked by a due
+    decision. "day" = 1 day, "week" = 7 days, "month" = to the 1st of next month,
+    "season" = through the rollover, "decision" = until a point is raised or blocks."""
+    if until not in UNITS:
+        raise ValueError(f"until must be one of {UNITS}")
+    start = game.day
+    next_month = date(start.year + start.month // MONTHS_PER_YEAR,
+                      start.month % MONTHS_PER_YEAR + 1, 1)
+    events = _raise_points(game)
+    if events:
+        return events
+    days_run = 0
+    while not _blocked(game):
+        st, day = game.season, game.day
+        before = len(st.result.fixtures) if st.started else 0
+        squad = ({p.player_id for p in squad_of(game.club_id, game.world)}
+                 if game.club_id and st.started and day == st.last_day else set())
+        result = step_day(game)
+        days_run += 1
+        if game.club_id:
+            events += _day_events(game, before, squad, st, day, result)
+        new = _raise_points(game)
+        events += new
+        if (new or (until == "day" and days_run >= 1)
+                or (until == "week" and days_run >= DAYS_PER_WEEK)
+                or (until == "month" and game.day >= next_month)
+                or (until == "season" and result is not None)):
+            break
+    return events

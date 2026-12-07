@@ -211,3 +211,9 @@ promotion_leg2 = "05-29"         # Tier 1's 18th at home
 [report]
 lower_league_top = 3             # clubs shown from each Tier 2 and Tier 3 table
 profit_clubs = 5                 # most and least profitable clubs shown each season
+
+[decisions]
+# Phase B owner decisions (docs/phase_b_spec.md, The two B0 decisions).
+season_budget_due = "06-15"      # the clock will not run this day until you decide
+ambition_range = [0.0, 1.0]
+far_modes = ["commercial", "charter"]   # travel policy: the mode beyond the bus limit
