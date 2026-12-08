@@ -477,6 +477,7 @@ Club screen: owner type, wealth and confidence; coach and his quality band; each
    - **What follows.** A careless rich club overpays for stars, runs out of plan, fills the rest at minimum wage and rates below a well-run club with less. That replaces part of the random club edge as the room for smaller clubs; BM.5 ties the rest of edge to the coach.
    - **Firing.** In BM.5, owner confidence can fire the general manager as well as the coach, and you can fire yours (decision cadence "event").
    - **Calibration.** New checks: Tier 1 clubs in the top quarter by budget that finish in the bottom half, per season (target 0.5 to 1.5); the general manager's skill correlates with points after controlling for budget (partial Spearman at least 0.2). The BM.3 misses (spending vs finish, underdogs in the top four) are re-measured after BM.3b.
+   - **Depth waits for B3** (decided after BM.3b). Team rating counts only the best XI, so a careless general manager's star bias moves money from the bench to starters at no cost, and the skill check measured −0.09. Player availability (injuries, suspensions, rest) arrives with B3; until then the general manager skill check is expected to miss and is not a target for BM.4 to BM.6. B3 must bring it into range.
 
 ## B1 to B4 in outline
 

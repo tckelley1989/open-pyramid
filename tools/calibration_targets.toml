@@ -75,5 +75,6 @@ lo = 0.5
 hi = 1.5
 
 [gm_partial]
-label = "General manager skill vs points, controlling for budget (partial Spearman)"
+# Expected to miss until B3 brings player availability (docs/phase_b_spec.md, Ruling 6).
+label = "General manager skill vs points, controlling for budget (partial Spearman; target from B3)"
 lo = 0.2
