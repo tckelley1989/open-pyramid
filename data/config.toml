@@ -120,6 +120,18 @@ tier_weights = [3, 2, 1]
 culture_min = 0.5
 culture_max = 2.0
 commercial_culture_exponent = 0.5
+# The player market (docs/phase_b_spec.md, BM: Offers and choice), from BM.3.
+time_by_role = { starter = 1.0, rotation = 0.5, bench = 0.15 }   # playing time by offered role
+raise_step = 0.10                # a rejected club raises its offer by this share
+max_rounds = 30                  # the market stops after this many rounds at the latest
+metro_ref = 1_000_000            # market score = ln(metro pop / metro_ref) / metro_scale + tier bonus
+metro_scale = 3.0
+tier_bonus = [0.6, 0.3, 0.0]     # Tier 1, 2, 3
+home_miles = 300                 # home score = exp(-miles from home / home_miles)
+import_home = 0.2                # an import's home score at any domestic club
+abroad_market = 0.8              # the abroad offer's market score
+abroad_time = 0.5                # the abroad offer's playing time
+contract_years_by_age = [[3, 4], [2, 3], [1, 2]]   # up to peak_age, to decline_age, older
 
 [competition]
 # Other major-league teams (NFL, MLB, NBA, NHL) and Power Four college programs in the

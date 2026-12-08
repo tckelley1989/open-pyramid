@@ -1,4 +1,4 @@
-# Phase A calibration targets (docs/phase_a_spec.md, Calibration). tools/calibrate.py checks
+# Calibration targets (docs/phase_a_spec.md, Calibration; docs/phase_b_spec.md, BM Calibration targets). tools/calibrate.py checks
 # each over the seasons it runs. lo/hi are inclusive; a missing bound means none.
 
 [goals_per_match]
@@ -53,3 +53,17 @@ hi = 0.85
 [top_metro_titles]
 label = "Largest share of titles won by one metro, all seeds pooled"
 hi = 0.30
+
+# BM targets measurable from BM.3 (docs/phase_b_spec.md, BM: Calibration targets).
+[top_wage_share]
+label = "Largest single wage, share of wage bill, 95th percentile club"
+hi = 0.25
+
+[club_change]
+label = "Players changing club each window, share of domestic players"
+lo = 0.20
+hi = 0.35
+
+[market_rounds]
+label = "Most offer rounds in any window (invariant 21: below max_rounds)"
+hi = 29

@@ -14,7 +14,6 @@ from pyramid.players import (
     best_xi,
     ces,
     develop,
-    foreign_drain,
     generate_pool,
     rate_clubs,
     squad_budget_cents,
@@ -181,44 +180,6 @@ def test_post_changes_cash_and_ledger(world):
         post(world, ledger, cid, date(2030, 7, 1), Cat.TRANSFER, 1.5, "x")
 
 
-def test_drain_sells_unaffordable_star(world):
-    tcfg = world.config["transfers"]
-    club = min((c for c in world.clubs.values() if c.tier == 3),
-               key=lambda c: squad_budget_cents(c, world))
-    victim = max((p for p in squad_of(club.club_id, world) if p.home_grown),
-                 key=lambda p: p.ability)
-    victim.ability = victim.potential = 160
-    cash = club.cash_cents
-    ledger = []
-    gone = foreign_drain(world, ledger, np.random.default_rng(0))
-    assert victim.player_id in gone and victim.player_id not in world.players
-    fee = round(tcfg["sale_fee_multiple"] * world_wage_cents(160, tcfg))
-    mine = [e for e in ledger if e.account == club.club_id]
-    assert [e.cents for e in mine] == [fee] and mine[0].cat == Cat.TRANSFER
-    assert club.cash_cents == cash + fee
-
-
-def test_drain_keeps_affordable_and_imports(world):
-    tcfg = world.config["transfers"]
-    club = max((c for c in world.clubs.values() if c.tier <= 3),
-               key=lambda c: squad_budget_cents(c, world))
-    keeper = next(p for p in squad_of(club.club_id, world) if p.home_grown)
-    keeper.ability = keeper.potential = tcfg["drain_min_ability"]
-    imp = next(p for p in squad_of(club.club_id, world) if not p.home_grown)
-    ledger = []
-    gone = foreign_drain(world, ledger, np.random.default_rng(0))
-    assert keeper.player_id not in gone and imp.player_id not in gone
-    for e in ledger:
-        assert e.cat == Cat.TRANSFER and e.cents > 0
-
-
-def test_drain_free_agent_without_suitor_leaves(world):
-    star = player("p_star", pos="FW", ability=200, potential=200)
-    world.players[star.player_id] = star
-    gone = foreign_drain(world, [], np.random.default_rng(0))
-    assert "p_star" in gone and "p_star" not in world.players
-
-
 # --- the window ---------------------------------------------------------------------------------------
 
 def test_window_is_deterministic(base_world):
@@ -232,12 +193,19 @@ def test_window_is_deterministic(base_world):
            [(c.attack, c.defense) for c in b.clubs.values()]
 
 
-def test_contracts_run_one_to_four_years(world):
-    lo, hi = world.config["players"]["contract_years"]
+def test_contracts_run_by_age_band(world):
+    """New contracts run 3-4 years up to peak_age, 2-3 to decline_age, 1-2 beyond (BM.3)."""
+    pcfg, bands = world.config["players"], world.config["market"]["contract_years_by_age"]
     world.season_year += 1
+    before = {pid: (p.club_id, p.contract_end) for pid, p in world.players.items()}
     transfer_window(world, [], np.random.default_rng(1))
-    ends = {p.contract_end for p in world.players.values() if p.club_id is not None}
-    assert min(ends) >= world.season_year and max(ends) <= world.season_year + hi - 1
+    signed = [p for pid, p in world.players.items() if p.club_id is not None
+              and before.get(pid) != (p.club_id, p.contract_end)]
+    assert signed
+    for p in signed:
+        band = (bands[0] if p.age <= pcfg["peak_age"] else bands[1]
+                if p.age <= pcfg["decline_age"] else bands[2])
+        assert band[0] <= p.contract_end - world.season_year + 1 <= band[1]
 
 
 def test_expired_contracts_free_players(world):
@@ -264,8 +232,9 @@ def test_imports_priced_and_limited(world):
             assert p.age >= lo
 
 
-def test_wage_bill_settles_after_relegation(world):
-    """A club that drops a tier keeps its squad; its wages scale down to the new budget."""
+def test_wages_stay_locked_after_relegation(world):
+    """A club that drops a tier keeps its squad and its players keep their agreed wages
+    (BM.3: the Phase A wage-settle step is gone)."""
     t1 = next(c for c in world.clubs.values() if c.tier == 1)
     t2 = next(c for c in world.clubs.values() if c.tier == 2)
     lg1 = next(lg for lg in world.leagues if t1.club_id in lg.club_ids)
@@ -274,10 +243,12 @@ def test_wage_bill_settles_after_relegation(world):
     lg2.club_ids[lg2.club_ids.index(t2.club_id)] = t1.club_id
     t1.tier, t1.division, t2.tier, t2.division = 2, lg2.division, 1, lg1.division
     world.season_year += 1
+    kept = {p.player_id: p.wage_cents for p in squad_of(t1.club_id, world)
+            if p.contract_end >= world.season_year}
     transfer_window(world, [], np.random.default_rng(2))
-    for c in (t1, t2):
-        bill = sum(p.wage_cents for p in squad_of(c.club_id, world))
-        assert bill == squad_budget_cents(c, world)
+    after = {p.player_id: p.wage_cents for p in squad_of(t1.club_id, world)}
+    stayed = [pid for pid in kept if pid in after]
+    assert stayed and all(after[pid] == kept[pid] for pid in stayed)
 
 
 # --- team ratings -----------------------------------------------------------------------------------------

@@ -262,6 +262,8 @@ def rate_clubs(world: World) -> None: ...                                       
 7. **Fill.** A club that cannot afford anyone signs the best free agents willing to take its minimum wage. Every club ends the window with a full squad of 25.
 8. **Wages settle.** Each club's wages are scaled up, in proportion to each player's asking wage, until its wage bill equals its squad budget. This stands in for clubs bidding against each other for scarce players: more money raises wages, not quality. Phase A resets wages every window; contracts only decide who is free to move. *Replaced in Phase B wave BM (docs/phase_b_spec.md, BM: the market): wages are what players accept, and the budget is a ceiling.*
 
+*Replaced in Phase B, BM.3: window steps 4, 4b, 5, 6 and 8 are replaced by the deferred-acceptance market, and wages are locked (docs/phase_b_spec.md, BM: Offers and choice).*
+
 **Team rating.** The best XI is the highest-ability players that fill the formation (1 GK, 4 DF, 4 MF, 2 FW). Units combine with the design doc's CES rule, R = (Σ w·x^ρ)^(1/ρ) with equal weights: forwards with ρ = 4 (stars carry an attack), defenders with ρ = −2 (the weakest link costs you), midfielders with ρ = 1. Defense unit = 0.65 × back four + 0.35 × goalkeeper. Then attack = 0.6 × forwards + 0.4 × midfield, defense = 0.6 × defense unit + 0.4 × midfield. Ratings are recomputed after every window.
 
 **Worked example.** A Tier 1 club fields forwards of 150 and 120: CES with ρ = 4 gives ((150⁴ + 120⁴) ÷ 2)^(1/4) ≈ 137, closer to the star than the average of 135. Its back four of 125, 120, 118 and 95 with ρ = −2 gives about 112, pulled down by the 95; the plain average is 115. A 130 goalkeeper makes the defense unit 0.65 × 112.5 + 0.35 × 130 ≈ 119.

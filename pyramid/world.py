@@ -128,6 +128,7 @@ class World:
     parachutes: dict = field(default_factory=dict)   # club_id -> remaining parachute rates
     state_divisions: dict = field(default_factory=dict)  # state -> (tier2 conference, tier3 region)
     rating_offset: dict = field(default_factory=dict)   # tier -> mean attack - mean defense (module 4)
+    last_window: dict = field(default_factory=dict)   # the latest market's report (BM.3)
 
 
 def load_tiers(data_dir: Path) -> dict[int, TierRef]:

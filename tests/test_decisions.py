@@ -186,8 +186,7 @@ def test_budget_figure_sets_next_season(at_point, usd):
         assert club.owner.figure_cents == round(usd * 100)
     else:                                                 # a dividend is capped at cash
         assert round(usd * 100) <= club.owner.figure_cents < 0
-    bill = sum(p.wage_cents for p in squad_of(g.club_id, g.world))
-    assert bill >= squad_budget_cents(club, g.world)      # Phase A wage settle: equal or floor
+    assert len(squad_of(g.club_id, g.world)) == g.world.config["players"]["squad_size"]
     n = len(g.ledger)
     advance(g, "day")
     posted = [e for e in g.ledger[n:] if e.account == g.club_id
