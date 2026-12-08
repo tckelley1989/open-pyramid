@@ -33,6 +33,19 @@ def _cached_load_world(data_dir, start_year, rng):
 _world.load_world = _cached_load_world   # before any test module imports it
 
 
+def player_free_world(data_dir, start_year, rng):
+    """A world built exactly as load_world builds it up to the player pool (clubs, leagues,
+    identities, owners and general managers come out identical, since they are drawn first),
+    with no players, no off-screen history and no market. For tests that only need those."""
+    import pyramid.players as _players
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setattr(_players, "generate_pool", lambda world, rng: {})
+        mp.setattr(_players, "opening_market", lambda world, rng: None)
+        mp.setattr(_players, "transfer_window", lambda world, ledger, rng: None)
+        mp.setattr(_players, "rate_clubs", lambda world: None)
+        return _real_load_world(data_dir, start_year, rng)
+
+
 @pytest.fixture(scope="session")
 def data_dir() -> Path:
     return DATA

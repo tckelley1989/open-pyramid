@@ -171,6 +171,16 @@ def squad_of(club_id: str, world: World) -> list[Player]:
                   key=lambda p: p.player_id)
 
 
+def _squads(world: World) -> dict[str, list[Player]]:
+    """Every club's squad in one pass: club_id -> players in player_id order (squad_of for all)."""
+    out: dict[str, list[Player]] = {}
+    for pid in sorted(world.players):
+        p = world.players[pid]
+        if p.club_id is not None:
+            out.setdefault(p.club_id, []).append(p)
+    return out
+
+
 # --- public functions ---------------------------------------------------------------------
 
 def generate_pool(world: World, rng: Generator) -> dict[str, Player]:
@@ -327,13 +337,14 @@ def _sign(p: Player, club: Club, world: World, rng: Generator, wage: int) -> Non
     p.wage_cents = wage
 
 
-def _make_import(ability: int, position: str, world: World, rng: Generator) -> Player:
+def _make_import(ability: int, position: str, world: World, rng: Generator,
+                 taken: set[str] | None = None) -> Player:
     lo, hi = world.config["players"]["import_age"]
     pid = _new_id(world)
     p = Player(player_id=pid, position=position, age=int(rng.integers(lo, hi + 1)),
                ability=ability, potential=ability, home_grown=False, club_id=None,
                wage_cents=0, contract_end=world.season_year - 1)
-    _give_identity(p, world, rng, _taken_names(world))
+    _give_identity(p, world, rng, _taken_names(world) if taken is None else taken)
     world.players[pid] = p
     return p
 
@@ -419,7 +430,8 @@ def _abroad_departures(world: World, ledger: list[Entry], coords: dict) -> list[
     tcfg = world.config["transfers"]
     in_window = set(_league_club_ids(world))
     day = _window_day(world)
-    squads = {cid: squad_of(cid, world) for cid in sorted(in_window)}
+    index = _squads(world)
+    squads = {cid: index.get(cid, []) for cid in sorted(in_window)}
     gone = []
     for pid in sorted(world.players):
         p = world.players[pid]
@@ -484,12 +496,13 @@ def release_over_budget(world: World, ledger: list[Entry]) -> list[str]:
     mcfg, size = world.config["market"], world.config["players"]["squad_size"]
     day = _window_day(world)
     released = []
+    index = _squads(world)
     for cid in _league_club_ids(world):
         club = world.clubs[cid]
         tol = world.config["gm"]["overspend_tol"].get(club.owner.owner_type, 0.0) if club.owner else 0.0
         hard = squad_budget_cents(club, world) * (1 + tol)
         floor = _min_wage_cents(club.tier, world)
-        squad = squad_of(cid, world)
+        squad = list(index.get(cid, []))
         while squad and sum(q.wage_cents for q in squad) + floor * (size - len(squad)) > hard:
             p = min(squad, key=lambda q: (q.ability / max(q.wage_cents, 1), q.player_id))
             buyout = round(mcfg["release_buyout"] * p.wage_cents * _years_left(p, world))
@@ -521,9 +534,12 @@ def _market(world: World, ledger: list[Entry], rng: Generator) -> dict:
                     for c in clubs])
     hard = budgets * (1 + tol)          # the hard budget: owner type's overspend tolerance
     min_wage = np.array([_min_wage_cents(c.tier, world) for c in clubs], dtype=float)
-    squads = {cid: squad_of(cid, world) for cid in club_ids}
+    index = _squads(world)
+    squads = {cid: index.get(cid, []) for cid in club_ids}
     committed = np.array([sum(p.wage_cents for p in squads[cid]) for cid in club_ids], dtype=float)
-    open_slots = [_open_slots(cid, world) for cid in club_ids]
+    template = pcfg["squad_template"]
+    open_slots = [{pos: template[pos] - sum(q.position == pos for q in squads[cid])
+                   for pos in POSITIONS} for cid in club_ids]
     slots_allowed = [tcfg["import_slots"][c.tier - 1] for c in clubs]
     imports_used = [sum(not p.home_grown for p in squads[cid]) for cid in club_ids]
 
@@ -545,6 +561,7 @@ def _market(world: World, ledger: list[Entry], rng: Generator) -> dict:
 
     # Import candidates: one per club with an open place and a free import slot.
     candidates: list[str] = []
+    taken = _taken_names(world)
     for i, club in enumerate(clubs):
         n_open = sum(open_slots[i].values())
         if n_open == 0 or imports_used[i] >= slots_allowed[i]:
@@ -562,7 +579,7 @@ def _market(world: World, ledger: list[Entry], rng: Generator) -> dict:
 
         pos = min((q for q in POSITIONS if open_slots[i][q] > 0),
                   key=lambda q: (weakest(q), POSITIONS.index(q)))
-        candidates.append(_make_import(ability, pos, world, rng).player_id)
+        candidates.append(_make_import(ability, pos, world, rng, taken).player_id)
 
     # The available players, in player_id order: every free agent, and every player under
     # contract at a league club (his club sells only for a fee it accepts).
@@ -582,8 +599,13 @@ def _market(world: World, ledger: list[Entry], rng: Generator) -> dict:
     fa_pos = np.array([pos_index[p.position] for p in fa], dtype=int)
     fa_home = np.array([p.home_grown for p in fa], dtype=bool)
     tiers = sorted({c.tier for c in clubs})
-    ref = {t: np.array([asking_wage_cents(p, next(c for c in clubs if c.tier == t), world)
-                        for p in fa], dtype=float) for t in tiers}
+    want = []                             # asking_wage_cents before the tier minimum, per player
+    for p in fa:
+        ww = world_wage_cents(p.ability, tcfg)
+        want.append(round(ww * tcfg["import_premium"] if not p.home_grown
+                          else ww / tcfg["home_preference"]))
+    ref = {t: np.array([max(_min_wage_cents(t, world), w) for w in want], dtype=float)
+           for t in tiers}
     sds = np.array([gm_scout_sd(x, world.config) for x in gm_s])
     perceived = (np.array([p.ability for p in fa], dtype=float)[None, :]
                  + rng.normal(0, 1, size=(k, n)) * sds[:, None])
@@ -668,6 +690,14 @@ def _market(world: World, ledger: list[Entry], rng: Generator) -> dict:
             return -np.inf, -1                           # no grid wage gives a fee he'd accept
         return base_u[ci][j] + money[j] * steps * step, steps
 
+    slices: dict = {}   # (club, position) -> that club's fixed arrays for the position
+    # A (club, position) that found nothing to bid for, and the state it found nothing in. The
+    # set of targets only grows when the club's limit or fee room grows, its import slots free
+    # up, it loses a player it held (club_ver), or a rival's best offer for a player at that
+    # position falls (pos_ver); until then the search would find nothing again.
+    empty: dict = {}
+    club_ver = [0] * k
+    pos_ver = {pos: 0 for pos in POSITIONS}
     while rounds < mcfg["max_rounds"]:
         rounds += 1
         bids: dict[int, list[tuple[float, int, int]]] = {}
@@ -676,28 +706,41 @@ def _market(world: World, ledger: list[Entry], rng: Generator) -> dict:
             tier = clubs[ci].tier
             pending, pending_imports, pending_fees = 0.0, 0, 0.0
             for pos in POSITIONS:
-                for _ in range(open_slots[ci][pos] - covered[ci][pos]):
+                for slot in range(open_slots[ci][pos] - covered[ci][pos]):
                     limit = limit_for(ci, pending)
                     if limit < 1:
                         break
-                    idx = by_pos[pos]
-                    r = ref[tier][idx]
-                    top = np.minimum(limit, price[ci][idx])         # his price, within the limit
+                    fee_room = (fee_cap[ci] - fees_held[ci] - pending_fees) / fee_mult
+                    full = imports_used[ci] + held_imports[ci] + pending_imports >= slots_allowed[ci]
+                    if slot == 0:
+                        seen = empty.get((ci, pos))
+                        if (seen is not None and limit <= seen[0] and fee_room <= seen[1]
+                                and (full or not seen[2]) and seen[3] == pos_ver[pos]
+                                and seen[4] == club_ver[ci]):
+                            break
+                    sl = slices.get((ci, pos))
+                    if sl is None:                           # fixed for the window
+                        idx = by_pos[pos]                    # only players it could ever want
+                        idx = idx[useful[ci][idx] & (seller[idx] != ci)]
+                        sl = slices[(ci, pos)] = (
+                            idx, ref[tier][idx], price[ci][idx], contracted[idx], base_u[ci][idx],
+                            money[idx], req_fee[idx], fa_home[idx], perceived[ci, idx])
+                    idx, r, price_s, con, bu, money_s, req_s, home_s, perc_s = sl
+                    top = np.minimum(limit, price_s)                # his price, within the limit
                     fee_top = (fee_cap[ci] - fees_held[ci] - pending_fees) / fee_mult
-                    con = contracted[idx]
                     top = np.where(con, np.minimum(top, fee_top), top)
                     steps = np.floor(np.log(np.maximum(top / r, 1e-12)) / step + 1e-9)
-                    umax = np.where(top >= r, base_u[ci][idx] + money[idx] * steps * step, -np.inf)
+                    umax = np.where(top >= r, bu + money_s * steps * step, -np.inf)
                     grid = r * (1 + mcfg["raise_step"]) ** steps
                     mask = ((held_by[idx] != ci) & ~bid_on[ci, idx] & (umax > held_umax[idx])
-                            & ~void[ci, idx]
-                            & useful[ci][idx]
-                            & (seller[idx] != ci) & (~con | (grid * fee_mult >= req_fee[idx])))
+                            & ~void[ci, idx] & (~con | (grid * fee_mult >= req_s)))
                     if imports_used[ci] + held_imports[ci] + pending_imports >= slots_allowed[ci]:
-                        mask &= fa_home[idx]
+                        mask &= home_s
                     if not mask.any():
+                        if slot == 0:
+                            empty[(ci, pos)] = (limit, fee_room, full, pos_ver[pos], club_ver[ci])
                         break
-                    at = int(np.argmax(np.where(mask, perceived[ci, idx], -np.inf)))
+                    at = int(np.argmax(np.where(mask, perc_s, -np.inf)))
                     j = int(idx[at])
                     steps = {j: steps[at]}
                     bids.setdefault(j, []).append((float(umax[at]), ci, int(steps[j])))
@@ -753,11 +796,14 @@ def _market(world: World, ledger: list[Entry], rng: Generator) -> dict:
             k_need = min(k_need, max_steps)
             wage = float(round(ref[tier][j] * (1 + mcfg["raise_step"]) ** k_need))
             if winner == holder and wage <= held_wage[j]:
+                if u_win < held_umax[j]:
+                    pos_ver[pos] += 1
                 held_umax[j] = u_win                         # rivals now know what beats it
                 for _, ci, _ in bids[j]:
                     void[ci, j] = True
                 continue                                     # he keeps his offer as it stands
             if holder >= 0:                                  # release the holder's place
+                club_ver[holder] += 1
                 covered[holder][pos] -= 1
                 held_sum[holder] -= held_wage[j]
                 held_imports[holder] -= not fa[j].home_grown
@@ -773,6 +819,8 @@ def _market(world: World, ledger: list[Entry], rng: Generator) -> dict:
                 fees_held[winner] += fee_mult * wage
             held_by[j], held_wage[j] = winner, wage
             held_u[j] = base_u[winner][j] + money[j] * k_need * step
+            if u_win < held_umax[j]:
+                pos_ver[pos] += 1
             held_umax[j] = u_win
             covered[winner][pos] += 1
             held_sum[winner] += wage
@@ -869,8 +917,11 @@ def transfer_window(world: World, ledger: list[Entry], rng: Generator) -> None:
 
 def best_xi(club: Club, world: World) -> list[Player]:
     """Highest-ability players filling the formation, ordered GK, DF, MF, FW."""
+    return _best_xi_of(club, squad_of(club.club_id, world), world)
+
+
+def _best_xi_of(club: Club, squad: list[Player], world: World) -> list[Player]:
     formation = world.config["players"]["formation"]
-    squad = squad_of(club.club_id, world)
     xi: list[Player] = []
     for pos in POSITIONS:
         at_pos = sorted((p for p in squad if p.position == pos),
@@ -906,9 +957,10 @@ def rate_clubs(world: World) -> None:
     """Set club.attack and club.defense from each league club's best XI."""
     cfg = world.config["team"]
     ids = _league_club_ids(world)
+    index = _squads(world)
     for cid in ids:
         club = world.clubs[cid]
-        tr = team_rating(best_xi(club, world), cfg)
+        tr = team_rating(_best_xi_of(club, index.get(cid, []), world), cfg)
         club.attack, club.defense = tr.attack, tr.defense
     # Attack runs above defense by construction (CES shapes, goalkeeper weight); the match
     # model removes that gap so goals depend on strength differences only.

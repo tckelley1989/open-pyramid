@@ -3,6 +3,7 @@ from collections import defaultdict
 
 import numpy as np
 import pytest
+from conftest import player_free_world
 
 from pyramid.identity import (
     Identity,
@@ -31,7 +32,7 @@ def cfg():
 
 @pytest.fixture(scope="module")
 def worlds(data_dir):
-    return [load_world(data_dir, 2030, np.random.default_rng(s)) for s in SEEDS]
+    return [player_free_world(data_dir, 2030, np.random.default_rng(s)) for s in SEEDS]   # identities come before players
 
 
 def identities(world):

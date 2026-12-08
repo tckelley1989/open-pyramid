@@ -4,6 +4,7 @@ from datetime import date
 
 import numpy as np
 import pytest
+from conftest import player_free_world
 
 from pyramid.schedule import (
     assign_dates,
@@ -21,7 +22,7 @@ YEARS = range(2030, 2060)   # includes 34-, 35- and 36-Saturday seasons
 
 @pytest.fixture(scope="module")
 def world(data_dir):
-    return load_world(data_dir, 2030, np.random.default_rng(11))
+    return player_free_world(data_dir, 2030, np.random.default_rng(11))   # leagues only
 
 
 @pytest.fixture(scope="module")
