@@ -52,6 +52,8 @@ class Player:
     name: str = ""           # generated (BM.2), unique among living players
     home_metro: str | None = None   # domestic players: a metro drawn by population; imports None
     pref: Preferences | None = None # what the player weighs when choosing a club (used from BM.3)
+    joined: int | None = None       # BM.4: the season he joined his current club
+    joined_club: str | None = None  # ... and that club (kept through a re-signing there)
 
 
 @dataclass(frozen=True)
@@ -316,7 +318,10 @@ def _contract_years(age: int, rng: Generator, world: World) -> int:
 
 
 def _sign(p: Player, club: Club, world: World, rng: Generator, wage: int) -> None:
-    """A new contract at the agreed wage, locked until it ends or he moves."""
+    """A new contract at the agreed wage, locked until it ends or he moves. Tenure restarts
+    unless he re-signs with the club he joined."""
+    if p.joined_club != club.club_id:
+        p.joined, p.joined_club = world.season_year, club.club_id
     p.club_id = club.club_id
     p.contract_end = world.season_year + _contract_years(p.age, rng, world) - 1
     p.wage_cents = wage
@@ -428,11 +433,73 @@ def _abroad_departures(world: World, ledger: list[Entry], coords: dict) -> list[
         if abroad_utility(p, world) > stay:
             fee = round(tcfg["sale_fee_multiple"] * world_wage_cents(p.ability, tcfg))
             post(world, ledger, club.club_id, day, Cat.TRANSFER, fee,
-                 f"{p.name or pid} sold abroad (ability {p.ability})")
+                 f"{p.name or pid} ({pid}) sold abroad (ability {p.ability})")
             gone.append(pid)
     for pid in gone:
         del world.players[pid]
     return gone
+
+
+OWN = -3             # a contracted player holding his own club (staying)
+
+
+def _years_left(p: Player, world: World) -> int:
+    return max(p.contract_end - world.season_year + 1, 0)
+
+
+def value_to_club_cents(p: Player, squad: list[Player], world: World) -> int:
+    """What a player is worth to his club: the world-wage edge over the next-best player at his
+    position who'd take his place in the XI, x his remaining contract years, x a tenure premium
+    (tenure_premium per season at the club, at most tenure_cap). 0 if he doesn't start."""
+    pcfg, tcfg, mcfg = world.config["players"], world.config["transfers"], world.config["market"]
+    at_pos = sorted((q for q in squad if q.position == p.position),
+                    key=lambda q: (-q.ability, q.player_id))
+    starters = pcfg["formation"][p.position]
+    if p not in at_pos[:starters]:
+        return 0
+    others = [q for q in at_pos if q is not p]
+    replacement = others[starters - 1].ability if len(others) >= starters else pcfg["ability_min"]
+    edge = world_wage_cents(p.ability, tcfg) - world_wage_cents(replacement, tcfg)
+    tenure = world.season_year - p.joined if p.joined is not None else 0
+    premium = 1 + min(mcfg["tenure_premium"] * max(tenure, 0), mcfg["tenure_cap"])
+    return max(0, round(edge * _years_left(p, world) * premium))
+
+
+def sale_floor_cents(p: Player, club: Club, squad: list[Player], world: World) -> int:
+    """The smallest fee his club accepts: sell_fee_floor (pe_sell_fee_floor for a private
+    equity owner and a player at or past peak_age) x his remaining contract wages, and at least
+    his value to the club."""
+    mcfg = world.config["market"]
+    pe = club.owner is not None and club.owner.owner_type == "private_equity"
+    floor = (mcfg["pe_sell_fee_floor"] if pe and p.age >= world.config["players"]["peak_age"]
+             else mcfg["sell_fee_floor"])
+    return max(round(floor * p.wage_cents * _years_left(p, world)),
+               value_to_club_cents(p, squad, world))
+
+
+def release_over_budget(world: World, ledger: list[Entry]) -> list[str]:
+    """Before offers: a club whose locked wages plus the minimum wage for every open place
+    exceed budget x (1 + its owner type's overspend_tol) releases its lowest ability-per-dollar
+    players until it fits, each for release_buyout x his remaining contract wages (TRANSFER)."""
+    mcfg, size = world.config["market"], world.config["players"]["squad_size"]
+    day = _window_day(world)
+    released = []
+    for cid in _league_club_ids(world):
+        club = world.clubs[cid]
+        tol = world.config["gm"]["overspend_tol"].get(club.owner.owner_type, 0.0) if club.owner else 0.0
+        hard = squad_budget_cents(club, world) * (1 + tol)
+        floor = _min_wage_cents(club.tier, world)
+        squad = squad_of(cid, world)
+        while squad and sum(q.wage_cents for q in squad) + floor * (size - len(squad)) > hard:
+            p = min(squad, key=lambda q: (q.ability / max(q.wage_cents, 1), q.player_id))
+            buyout = round(mcfg["release_buyout"] * p.wage_cents * _years_left(p, world))
+            if buyout:
+                post(world, ledger, cid, day, Cat.TRANSFER, -buyout,
+                     f"{p.name or p.player_id} ({p.player_id}) released")
+            p.club_id, p.wage_cents = None, 0
+            squad.remove(p)
+            released.append(p.player_id)
+    return released
 
 
 def _market(world: World, ledger: list[Entry], rng: Generator) -> dict:
@@ -441,6 +508,7 @@ def _market(world: World, ledger: list[Entry], rng: Generator) -> dict:
     tcfg, mcfg, pcfg = world.config["transfers"], world.config["market"], world.config["players"]
     coords = _metro_coords(world)
     abroad_gone = _abroad_departures(world, ledger, coords)
+    released = release_over_budget(world, ledger)
 
     club_ids = _league_club_ids(world)
     clubs = [world.clubs[cid] for cid in club_ids]
@@ -496,9 +564,20 @@ def _market(world: World, ledger: list[Entry], rng: Generator) -> dict:
                   key=lambda q: (weakest(q), POSITIONS.index(q)))
         candidates.append(_make_import(ability, pos, world, rng).player_id)
 
-    # The available players: every free agent, in player_id order.
-    fa = sorted((p for p in world.players.values() if p.club_id is None), key=lambda p: p.player_id)
+    # The available players, in player_id order: every free agent, and every player under
+    # contract at a league club (his club sells only for a fee it accepts).
+    fa = sorted((p for p in world.players.values() if p.club_id is None or p.club_id in ci_of),
+                key=lambda p: p.player_id)
     n, k = len(fa), len(clubs)
+    seller = np.array([ci_of[p.club_id] if p.club_id is not None else -1 for p in fa], dtype=int)
+    contracted = seller >= 0
+    fee_mult, fee_cap = tcfg["transfer_fee_multiple"], tcfg["transfer_budget_share"] * budgets
+    req_fee = np.zeros(n)                 # the smallest fee his club accepts
+    for j in np.flatnonzero(contracted):
+        p = fa[j]
+        req_fee[j] = sale_floor_cents(p, world.clubs[p.club_id], squads[p.club_id], world)
+    fees_held = np.zeros(k)
+    sold = np.zeros(n, dtype=bool)        # a bid accepted: his old place is open
     pos_index = {pos: i for i, pos in enumerate(POSITIONS)}
     fa_pos = np.array([pos_index[p.position] for p in fa], dtype=int)
     fa_home = np.array([p.home_grown for p in fa], dtype=bool)
@@ -513,7 +592,14 @@ def _market(world: World, ledger: list[Entry], rng: Generator) -> dict:
     held_wage = np.zeros(n)
     held_u = np.full(n, -np.inf)
     for j, p in enumerate(fa):
-        if abroad_eligible(p, world):
+        if contracted[j]:                                # he holds staying at his club
+            club = world.clubs[p.club_id]
+            rank = _rank_at(p.ability, p.position, squads[p.club_id], p.player_id)
+            held_by[j], held_u[j] = OWN, utility(
+                p, p.wage_cents, asking_wage_cents(p, club, world),
+                role_time(rank, p.position, world), market_score(club, world),
+                home_score(p, club, world, coords))
+        elif abroad_eligible(p, world):
             held_by[j], held_u[j] = ABROAD, abroad_utility(p, world)
     covered = [{pos: 0 for pos in POSITIONS} for _ in clubs]
     held_sum = np.zeros(k)
@@ -524,6 +610,7 @@ def _market(world: World, ledger: list[Entry], rng: Generator) -> dict:
     by_pos = {pos: np.flatnonzero(fa_pos == pos_index[pos]) for pos in POSITIONS}
     rounds = 0
     history: list[int] = []
+    bid_counts: list[int] = []
 
     step = math.log(1 + mcfg["raise_step"])
     money = np.array([p.pref.money for p in fa])
@@ -532,6 +619,7 @@ def _market(world: World, ledger: list[Entry], rng: Generator) -> dict:
     home_lat = np.array([coords[p.home_metro][0] if p.home_metro else np.nan for p in fa])
     home_lon = np.array([coords[p.home_metro][1] if p.home_metro else np.nan for p in fa])
     start = np.array([formation[POSITIONS[q]] for q in fa_pos])
+    useful = []   # spec: a contracted target must start for the club or beat its weakest there
     base_u = []   # each club's offer utility for each player at his reference wage
     price = []    # each club's general manager's price for each player (Ruling 6)
     for ci, club in enumerate(clubs):
@@ -542,6 +630,9 @@ def _market(world: World, ledger: list[Entry], rng: Generator) -> dict:
             rank[sel] = 1 + np.searchsorted(-have, -perceived[ci, sel], side="left")
         time = np.where(rank <= start, t_cfg["starter"],
                         np.where(rank == start + 1, t_cfg["rotation"], t_cfg["bench"]))
+        weakest = np.array([min((q.ability for q in squads[club.club_id] if q.position == pos),
+                                default=0.0) for pos in POSITIONS])
+        useful.append(~contracted | (rank <= start) | (perceived[ci] > weakest[fa_pos]))
         home = _home_scores(home_lat, home_lon, club, world)
         base_u.append(fa_pref[:, 0] * time + fa_pref[:, 1] * mscore[ci] + fa_pref[:, 2] * home)
         pl = plan[ci]
@@ -550,6 +641,7 @@ def _market(world: World, ledger: list[Entry], rng: Generator) -> dict:
             np.where(rank == start + 1, pl["rotation"], pl["bench"])
             * price_multiplier(gm_s[ci], False, world.config)))
     held_umax = held_u.copy()     # what the holder could still offer: rivals must beat it
+    void = np.zeros((k, n), dtype=bool)   # bids found out of reach at settlement
 
     def limit_for(ci: int, extra: float = 0.0, place_open: bool = True) -> float:
         """The hard limit on one more wage: budget x (1 + the owner type's overspend_tol) less
@@ -560,14 +652,20 @@ def _market(world: World, ledger: list[Entry], rng: Generator) -> dict:
         left = hard[ci] - committed[ci] - held_sum[ci] - extra
         return min(cap[ci], left - min_wage[ci] * others)
 
-    def best_offer(ci: int, j: int, limit: float) -> tuple[float, int]:
+    def best_offer(ci: int, j: int, limit: float, fee_extra: float = 0.0) -> tuple[float, int]:
         """(utility, raise steps) of a club's best possible offer: the highest grid wage within
         its general manager's price and its hard limit."""
         r = ref[clubs[ci].tier][j]
         limit = min(limit, price[ci][j])
+        if contracted[j]:                                # the fee must fit his fee budget
+            limit = min(limit, (fee_cap[ci] - fees_held[ci] - fee_extra) / fee_mult)
+            if limit * fee_mult < req_fee[j] or seller[j] == ci:
+                return -np.inf, -1
         if limit < r:
             return -np.inf, -1
         steps = int(math.floor(math.log(limit / r) / step + 1e-9))
+        if contracted[j] and fee_mult * r * (1 + mcfg["raise_step"]) ** steps < req_fee[j]:
+            return -np.inf, -1                           # no grid wage gives a fee he'd accept
         return base_u[ci][j] + money[j] * steps * step, steps
 
     while rounds < mcfg["max_rounds"]:
@@ -576,7 +674,7 @@ def _market(world: World, ledger: list[Entry], rng: Generator) -> dict:
         bid_on = np.zeros((k, n), dtype=bool)
         for ci in order:
             tier = clubs[ci].tier
-            pending, pending_imports = 0.0, 0
+            pending, pending_imports, pending_fees = 0.0, 0, 0.0
             for pos in POSITIONS:
                 for _ in range(open_slots[ci][pos] - covered[ci][pos]):
                     limit = limit_for(ci, pending)
@@ -585,9 +683,16 @@ def _market(world: World, ledger: list[Entry], rng: Generator) -> dict:
                     idx = by_pos[pos]
                     r = ref[tier][idx]
                     top = np.minimum(limit, price[ci][idx])         # his price, within the limit
+                    fee_top = (fee_cap[ci] - fees_held[ci] - pending_fees) / fee_mult
+                    con = contracted[idx]
+                    top = np.where(con, np.minimum(top, fee_top), top)
                     steps = np.floor(np.log(np.maximum(top / r, 1e-12)) / step + 1e-9)
                     umax = np.where(top >= r, base_u[ci][idx] + money[idx] * steps * step, -np.inf)
-                    mask = (held_by[idx] != ci) & ~bid_on[ci, idx] & (umax > held_umax[idx])
+                    grid = r * (1 + mcfg["raise_step"]) ** steps
+                    mask = ((held_by[idx] != ci) & ~bid_on[ci, idx] & (umax > held_umax[idx])
+                            & ~void[ci, idx]
+                            & useful[ci][idx]
+                            & (seller[idx] != ci) & (~con | (grid * fee_mult >= req_fee[idx])))
                     if imports_used[ci] + held_imports[ci] + pending_imports >= slots_allowed[ci]:
                         mask &= fa_home[idx]
                     if not mask.any():
@@ -598,9 +703,13 @@ def _market(world: World, ledger: list[Entry], rng: Generator) -> dict:
                     bids.setdefault(j, []).append((float(umax[at]), ci, int(steps[j])))
                     bid_on[ci, j] = True
                     covered[ci][pos] += 1                    # provisional, settled below
-                    pending += ref[tier][j] * (1 + mcfg["raise_step"]) ** steps[j]
+                    w_max = ref[tier][j] * (1 + mcfg["raise_step"]) ** steps[j]
+                    pending += w_max
+                    if contracted[j]:
+                        pending_fees += fee_mult * w_max
                     pending_imports += not fa[j].home_grown
         history.append(int((held_by >= 0).sum()))
+        bid_counts.append(sum(len(v) for v in bids.values()))
         if not bids:
             rounds -= 1
             break
@@ -616,29 +725,52 @@ def _market(world: World, ledger: list[Entry], rng: Generator) -> dict:
                 if s_c >= 0:
                     entries.append((u_c, ci, s_c))
             if not entries:
-                continue                                     # every bid is now out of reach
+                for _, ci, _ in bids[j]:
+                    void[ci, j] = True                       # out of reach: don't bid again
+                continue
             if holder >= 0:                                  # the holder defends within its limit
-                u_h, s_h = best_offer(holder, j, limit_for(holder, -held_wage[j], place_open=False))
+                held_fee = fee_mult * held_wage[j] if contracted[j] else 0.0
+                u_h, s_h = best_offer(holder, j, limit_for(holder, -held_wage[j], place_open=False),
+                                      fee_extra=-held_fee)
                 entries.append((max(u_h, held_u[j]), holder, max(s_h, 0)))
-            elif holder == ABROAD:
-                entries.append((held_u[j], ABROAD, 0))
+            elif holder in (ABROAD, OWN):                    # abroad, or staying at his club
+                entries.append((held_u[j], holder, 0))
             entries.sort(key=lambda e: (e[0], rank_key(e[1]) if e[1] >= 0 else (-np.inf, 0)),
                          reverse=True)
             u_win, winner, max_steps = entries[0]
             runner = entries[1][0] if len(entries) > 1 else -np.inf
-            if winner == ABROAD:
-                continue                                     # abroad still holds him
+            if winner in (ABROAD, OWN):
+                for _, ci, _ in bids[j]:
+                    void[ci, j] = True                       # beaten by staying or abroad
+                continue                                     # abroad, or staying, still holds him
             tier = clubs[winner].tier
             k_need = 0 if not np.isfinite(runner) else max(
                 0, int(math.floor((runner - base_u[winner][j]) / (money[j] * step) + 1e-9)) + 1)
+            if contracted[j]:                                # the fee must reach his club's floor
+                need_wage = req_fee[j] / fee_mult
+                if need_wage > ref[tier][j]:
+                    k_need = max(k_need, int(math.ceil(math.log(need_wage / ref[tier][j]) / step - 1e-9)))
             k_need = min(k_need, max_steps)
             wage = float(round(ref[tier][j] * (1 + mcfg["raise_step"]) ** k_need))
             if winner == holder and wage <= held_wage[j]:
+                held_umax[j] = u_win                         # rivals now know what beats it
+                for _, ci, _ in bids[j]:
+                    void[ci, j] = True
                 continue                                     # he keeps his offer as it stands
             if holder >= 0:                                  # release the holder's place
                 covered[holder][pos] -= 1
                 held_sum[holder] -= held_wage[j]
                 held_imports[holder] -= not fa[j].home_grown
+                if contracted[j]:
+                    fees_held[holder] -= fee_mult * held_wage[j]
+            if contracted[j] and not sold[j]:                # his club accepts: his place opens
+                sold[j] = True
+                s_ci = seller[j]
+                open_slots[s_ci][pos] += 1
+                committed[s_ci] -= fa[j].wage_cents
+                imports_used[s_ci] -= not fa[j].home_grown
+            if contracted[j]:
+                fees_held[winner] += fee_mult * wage
             held_by[j], held_wage[j] = winner, wage
             held_u[j] = base_u[winner][j] + money[j] * k_need * step
             held_umax[j] = u_win
@@ -648,7 +780,17 @@ def _market(world: World, ledger: list[Entry], rng: Generator) -> dict:
 
     # Signing: players sign the offers they hold; free agents holding abroad leave.
     signed, left_abroad, moves = 0, [], []
+    day = _window_day(world)
+    sales = []
     for j, p in enumerate(fa):
+        if held_by[j] >= 0 and contracted[j]:            # a sale: the fee goes to his club
+            buyer, from_club = clubs[held_by[j]].club_id, p.club_id
+            fee = round(fee_mult * held_wage[j])
+            post(world, ledger, buyer, day, Cat.TRANSFER, -fee,
+                 f"{p.name or p.player_id} ({p.player_id}) bought from {from_club}")
+            post(world, ledger, from_club, day, Cat.TRANSFER, fee,
+                 f"{p.name or p.player_id} ({p.player_id}) sold to {buyer}")
+            sales.append((p.player_id, from_club, buyer, fee))
         if held_by[j] >= 0:
             _sign(p, clubs[held_by[j]], world, rng, int(held_wage[j]))
             open_slots[held_by[j]][p.position] -= 1
@@ -665,7 +807,8 @@ def _market(world: World, ledger: list[Entry], rng: Generator) -> dict:
 
     # Fill: best free agents willing to take the minimum wage, else the cheapest.
     fills = 0
-    alive = np.array([p.player_id in world.players and p.club_id is None for p in fa], dtype=bool)
+    alive = np.array([p.player_id in world.players and p.club_id is None and not contracted[j]
+                      for j, p in enumerate(fa)], dtype=bool)
     for ci, club in enumerate(clubs):
         for pos in POSITIONS:
             while open_slots[ci][pos] > 0:
@@ -690,7 +833,8 @@ def _market(world: World, ledger: list[Entry], rng: Generator) -> dict:
 
     report = {"rounds": rounds, "signed": signed, "fills": fills,
               "abroad_contracted": len(abroad_gone), "abroad_free": len(left_abroad),
-              "moves": moves, "held_by_round": history}
+              "released": released, "sales": sales,
+              "moves": moves, "held_by_round": history, "bids_by_round": bid_counts}
     world.last_window = report
     return report
 

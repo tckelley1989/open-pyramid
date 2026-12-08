@@ -65,8 +65,8 @@ lo = 0.20
 hi = 0.35
 
 [market_rounds]
-label = "Most offer rounds in any window (invariant 21: below max_rounds)"
-hi = 29
+label = "Most offer rounds in any window (invariant 21: below max_rounds, 50)"
+hi = 49
 
 # Ruling 6 (BM.3b): general manager quality.
 [rich_flop]

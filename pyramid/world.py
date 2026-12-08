@@ -252,6 +252,9 @@ def load_world(data_dir: Path, start_year: int, rng: Generator) -> World:
         world.season_year += 1
         _players.transfer_window(world, [], rng)   # history's money is not kept
     _players.rate_clubs(world)
+    for p in world.players.values():          # tenure counts from season 1 (BM.4)
+        if p.club_id is not None:
+            p.joined, p.joined_club = start_year, p.club_id
     # Generated pool clubs start at the weakest Tier 3 attack and defense, for the lottery.
     bottom = [c for c in clubs.values() if c.tier == len(config["pyramid"]["divisions"])]
     for cid in pool:

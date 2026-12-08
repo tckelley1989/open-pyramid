@@ -311,21 +311,27 @@ def transfer_seasons(data_dir):
 
 
 def test_invariant_13(transfer_seasons):
-    """Domestic fees net to zero: fees paid = fees received each window, and no player moves
-    straight from one club to another without a fee. BM.3 removed Phase A's step 4b, so until
-    BM.4 brings domestic sales back both sides are zero and no contracted player changes club;
-    the only window fees are abroad sales, paid in from outside."""
+    """Domestic fees net to zero: every window, domestic transfer fees paid = fees received, to
+    the cent; every bought player starts the next season at his buyer; and no player under
+    contract changes club except by a sale or after a release (BM.4)."""
+    sales = 0
     for before, world, entries in transfer_seasons:
-        domestic = [e for e in entries if "sold abroad" not in e.memo]
+        domestic = [e for e in entries if "bought from" in e.memo or "sold to" in e.memo]
         paid = -sum(e.cents for e in domestic if e.cents < 0)
         received = sum(e.cents for e in domestic if e.cents > 0)
         assert paid == received
-        assert all(e.cents > 0 for e in entries if "sold abroad" in e.memo)
-        pool = set(world.tier4_pool)                        # relegated to the pool: squad released
+        bought = {e.memo.split("(")[1].split(")")[0]: e.account for e in domestic if e.cents < 0}
+        released = {e.memo.split("(")[1].split(")")[0] for e in entries if "released" in e.memo}
+        for pid, buyer in bought.items():
+            assert world.players[pid].club_id == buyer
+        sales += len(bought)
+        pool = set(world.tier4_pool)
         for pid, p in world.players.items():
             if pid in before and before[pid][0] is not None and p.club_id is not None:
                 old_club, old_end = before[pid]
-                if old_end >= world.season_year and old_club not in pool:
-                    assert p.club_id == old_club, pid       # still under his old contract
+                if (old_end >= world.season_year and old_club not in pool
+                        and p.club_id != old_club):
+                    assert bought.get(pid) == p.club_id or pid in released, pid   # a sale or release
+    assert sales
 
 

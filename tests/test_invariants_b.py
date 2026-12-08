@@ -1,6 +1,7 @@
 """The Phase B invariants (docs/phase_b_spec.md, B0 invariants)."""
 import copy
 import json
+from collections import Counter
 from datetime import date
 from pathlib import Path
 
@@ -331,3 +332,49 @@ def test_invariant_21(market_seasons, data_dir):
                      sorted((pid, p.club_id, p.wage_cents, p.contract_end)
                             for pid, p in world.players.items())))
     assert runs[0] == runs[1] and runs[0][0]
+
+
+# --- invariant 19 (BM.4) --------------------------------------------------------------------------
+
+def test_invariant_19(market_seasons, data_dir):
+    """Contracts hold: a player under contract at a league club leaves it only by sale (a fee
+    posted out of the buyer and into his club, or a fee from abroad), release (a buyout posted
+    by his club), retirement, or his club's drop into the Tier 4 pool."""
+    rng = np.random.default_rng(31)
+    world = load_world(data_dir, 2030, rng)
+    retire_from = world.config["players"]["retire_from_age"]
+    exits = Counter()
+    for _ in range(3):
+        league = {c for lg in world.leagues for c in lg.club_ids}
+        start = {pid: (p.club_id, p.contract_end, p.age) for pid, p in world.players.items()
+                 if p.club_id in league}
+        ledger = []
+        run_season(world, ledger, rng)
+        window = date(world.season_year, 7, 1)
+        memos = [(e.account, e.cents, e.memo) for e in ledger
+                 if e.cat.value == "transfer" and e.day == window]
+        pool = set(world.tier4_pool)
+        for pid, (club, end, age) in start.items():
+            if end < world.season_year:
+                continue                                   # his contract ran out: free to go
+            p = world.players.get(pid)
+            if p is not None and p.club_id == club:
+                continue                                   # still there
+            tag = f"({pid})"
+            mine = [(a, c, m) for a, c, m in memos if tag in m]
+            if club in pool:
+                kind = "pool"
+            elif p is None and any("sold abroad" in m and a == club and c > 0 for a, c, m in mine):
+                kind = "abroad"
+            elif p is None:
+                assert age + 1 >= retire_from and not mine, pid
+                kind = "retired"
+            elif any("released" in m and a == club and c < 0 for a, c, m in mine):
+                kind = "released"
+            else:
+                sold = [c for a, c, m in mine if a == club and "sold to" in m and c > 0]
+                bought = [c for a, c, m in mine if a == p.club_id and "bought from" in m and c < 0]
+                assert sold and bought and sold[0] == -bought[0], pid
+                kind = "sold"
+            exits[kind] += 1
+    assert exits["sold"] and exits["retired"]
