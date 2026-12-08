@@ -321,6 +321,14 @@ objective_met = 0.15
 objective_missed = -0.25
 fire_threshold = 0.3
 
+[gm]
+gm_sd = 1.0
+plan_weight = { starter = 1.0, rotation = 0.45, bench = 0.2 }
+overbid = 0.10
+star_bias_max = 0.6
+new_owner_gm_change = 0.7
+overspend_tol = { billionaire = 0.20, consortium = 0.05, fan_owned = 0.0, private_equity = 0.0 }
+
 [owner_sales]
 sale_prob_empty = 0.25
 sale_prob_frustrated = 0.15
@@ -355,6 +363,8 @@ The Phase A targets stay, with two changed and five added:
 | Coaches fired per season, share of clubs | 15% to 30% | new: roughly English Football League and MLS rates |
 | Clubs whose owner takes a dividend, per season | 15% to 35% | new |
 | Clubs changing owner, per season | 5% to 10% | new (Ruling 5) |
+| Tier 1 top-quarter budgets finishing in the bottom half, per season | 0.5 to 1.5 | new (Ruling 6) |
+| General manager skill vs points, controlling for budget (partial Spearman) | at least 0.2 | new (Ruling 6) |
 | Ambition-0-style strippers out-earn Auto | not a target here | B1's fan base must close it; bots report it each run |
 
 ### BM decisions
@@ -374,6 +384,7 @@ Club screen: owner type, wealth and confidence; coach and his quality band; each
 | BM.1 | Owners: types, wealth, the owner figure, dividends, the new budget formula, the budget decision in dollars; fixed costs at elasticity 1.0 and the new Tier 2 and 3 levels; invariant 20 (done) |
 | BM.2 | Players: home metro, preferences, names (done) |
 | BM.3 | The market: offers, choice, rounds, fill, locked wages; the abroad offer replaces the drain; invariants 17, 18, 21 (done) |
+| BM.3b | General manager quality: budget plan, price per player, star bias, scouting by skill, overspending by owner type (Ruling 6) |
 | BM.4 | Keeping, selling and releasing; invariant 19 |
 | BM.5 | Owner goals, fan expectation, the head coach, confidence and firing; the season objective and fire-coach decisions; simple club sales (Ruling 5) |
 | BM.6 | Interface (Club and Window screens), playtest CLI, regenerated hashes, full recalibration, a bots run and a playtest round |
@@ -446,6 +457,16 @@ Club screen: owner type, wealth and confidence; coach and his quality band; each
    - **Money.** The club keeps its cash; no sale price moves in BM (the seller's price, bidding, debt and your own sale wait for B4). The ledger is untouched; the change is logged as an event.
    - **Your club** is never sold.
    - **Target.** About 5 to 10% of clubs change owner each season.
+
+6. **Bidding wars and general manager quality** (BM.3b, from the BM.3 review). Bidding wars stay: they happen, teams overspend, and a disciplined club with less money can beat a careless rich one. What BM.3 lacked is a sane value on each player. As written, every club valued every player at its whole remaining budget, which is why the literal auction never ended. From BM.3b each club has a general manager, and his skill decides what the club thinks a player is worth.
+   - **General manager.** Each club has one, with `skill` drawn N(0, `gm_sd`) and turned into a 0-to-1 score s = Φ(skill). Drawn at world creation in club_id order; a new general manager is drawn when one is fired (BM.5) or when a new owner arrives (Ruling 5) with probability `new_owner_gm_change`. Your club's general manager shows as a band (poor, average, good, elite).
+   - **Budget plan.** Before bidding, the general manager splits the budget left after locked wages across the club's open places in proportion to `plan_weight` by role (starter, rotation, bench). That is the planned wage for each place: a complete team, not one star and 24 minimum wages.
+   - **His price for a player** filling a place = planned wage × (1 + `overbid`) × (1 + star bias), where star bias = `star_bias_max` × (1 − s) if the player would start, else 0. A poor general manager pays up to 60% over plan for a starter; a good one barely over. The price replaces "the whole remaining budget" as the club's best possible offer in the BM.3 auction, so a bidding war ends at the runner-up's price, and a biased runner-up drives the winner's price up (the winner's curse).
+   - **Scouting.** Perceived ability error sd = `scout_sd` × (1.5 − s): a poor general manager also misjudges who is good.
+   - **Overspending.** A club may commit beyond its budget by `overspend_tol` for its owner type (billionaire 20%, consortium 5%, fan-owned and private equity 0%). The excess is real: it shows up as losses and automatic owner cover, drawing a billionaire's war chest first. The hard limit becomes budget × (1 + `overspend_tol`) − locked wages − held offers − the minimum wage for every other open place, still at most `max_wage_share` × budget for one player.
+   - **What follows.** A careless rich club overpays for stars, runs out of plan, fills the rest at minimum wage and rates below a well-run club with less. That replaces part of the random club edge as the room for smaller clubs; BM.5 ties the rest of edge to the coach.
+   - **Firing.** In BM.5, owner confidence can fire the general manager as well as the coach, and you can fire yours (decision cadence "event").
+   - **Calibration.** New checks: Tier 1 clubs in the top quarter by budget that finish in the bottom half, per season (target 0.5 to 1.5); the general manager's skill correlates with points after controlling for budget (partial Spearman at least 0.2). The BM.3 misses (spending vs finish, underdogs in the top four) are re-measured after BM.3b.
 
 ## B1 to B4 in outline
 
