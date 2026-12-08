@@ -275,3 +275,24 @@ new_owner_gm_change = 0.7    # chance a new owner brings a new general manager (
 overspend_tol = { billionaire = 0.20, consortium = 0.05, fan_owned = 0.0, private_equity = 0.0 }
 bands = [0.25, 0.75, 0.95]   # s below: poor, average, good; above the last: elite
 band_names = ["poor", "average", "good", "elite"]
+
+[coach]
+# Head coaches (docs/phase_b_spec.md, BM: Owner goals, fan expectations and the head coach; BM.5).
+coach_sd = 3.0               # quality ~ N(0, coach_sd), ability points; edge reverts to it
+wage_usd = [1_500_000, 400_000, 120_000]   # Tier 1, 2, 3 (the pool uses Tier 3's)
+contract_years = [2, 3]      # coaches and general managers
+gm_wage_usd = [600_000, 200_000, 75_000]   # general managers' wages, Tier 1, 2, 3
+start_confidence = 0.7       # owner confidence, 0 to 1
+after_firing_confidence = 0.6
+confidence_step = 0.05       # per point per game above or below expectation, each month
+objective_met = 0.15
+objective_missed = -0.25
+fire_threshold = 0.3
+objectives = ["title_or_promotion", "top_half", "survival", "profit"]
+
+[owner_sales]
+# Simple club sales (Ruling 5), each June at the rollover before owner figures.
+sale_prob_empty = 0.25       # billionaire with an empty war chest
+sale_prob_frustrated = 0.15  # objective missed frustrated_misses seasons running
+sale_prob_base = 0.03
+frustrated_misses = 2

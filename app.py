@@ -23,6 +23,7 @@ from pyramid.game import Game, advance, decide, new_game
 from pyramid.players import POSITIONS, best_xi, squad_budget_cents, squad_of
 from pyramid.report import REVENUE_CATS, season_of
 from pyramid.staff import band as gm_band
+from pyramid.staff import coach_band
 from pyramid.saves import autosave, list_saves, load_game, pack_game, save_game, unpack_game
 from pyramid.world import CENTS_PER_DOLLAR, load_config, load_world
 
@@ -443,6 +444,10 @@ def screen_club(g: Game) -> None:
                  f"this season's figure {dollars(o.figure_cents)}")
     if club.gm:
         st.write(f"General manager: {gm_band(club.gm.s, g.world.config)}")
+    if club.coach and club.owner:
+        st.write(f"Head coach: {coach_band(club.coach.quality, g.world.config)}; owner's objective "
+                 f"{(club.owner.objective or '-').replace('_', ' ')}, confidence "
+                 f"{club.owner.confidence:.2f}")
     squad = squad_of(cid, g.world)
     if squad:
         xi = {p.player_id for p in best_xi(club, g.world)} if in_league(g, cid) else set()

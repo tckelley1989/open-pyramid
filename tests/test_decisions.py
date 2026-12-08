@@ -34,6 +34,8 @@ def at_point(start):
     g = copy.deepcopy(start)
     while not g.pending:
         advance(g, "decision")
+    if any(p.decision_id == "season_objective" for p in g.pending):
+        decide(g, "season_objective", dict(AUTO))     # BM.5: arrives with the budget
     return g
 
 
@@ -168,7 +170,7 @@ def test_budget_is_not_raised_twice(at_point):
     g = fresh(at_point)
     decide(g, "season_budget", dict(AUTO))
     advance(g, "day")
-    assert g.pending == [] and g.season.raised == ["season_budget"]
+    assert g.pending == [] and g.season.raised == ["season_budget", "season_objective"]
 
 
 @pytest.mark.parametrize("usd", [2_000_000.0, 0.0, -500_000.0])

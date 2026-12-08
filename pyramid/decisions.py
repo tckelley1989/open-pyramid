@@ -50,6 +50,7 @@ class DecisionType:
     forecast: Callable[[Game, dict], dict]   # what a choice would mean, for the interface
     point: Callable[[Game], DecisionPoint | None]   # a point to raise before game.day, if any
     standing: bool = False                   # set once, applies until changed, raises no point
+    anytime: bool = False                    # can be decided with no point waiting (event)
 
 
 def _club(game: Game) -> Club:
@@ -148,15 +149,24 @@ def _budget_apply(game: Game, choice: dict) -> None:
                           else round(choice["owner_figure_usd"] * CENTS_PER_DOLLAR))
 
 
-def _budget_point(game: Game) -> DecisionPoint | None:
-    """Raised the day after settlement, once next season's tier is known; due June 15."""
+def _june_due(game: Game, decision_id: str) -> date | None:
+    """The June decisions' due date (season_budget_due) on the day after settlement, once next
+    season's tier is known, if this one hasn't been raised yet; else None."""
     st, world = game.season, game.world
     if (game.club_id is None or not st.started or game.day != st.settle_on + timedelta(1)
-            or "season_budget" in st.raised or not _in_league(_club(game), world)):
+            or decision_id in st.raised or not _in_league(_club(game), world)):
         return None
     cal = world.config["calendar"]
-    due = _season_date(world.config["decisions"]["season_budget_due"], world.season_year,
-                       cal["season_start"])
+    return _season_date(world.config["decisions"]["season_budget_due"], world.season_year,
+                        cal["season_start"])
+
+
+def _budget_point(game: Game) -> DecisionPoint | None:
+    """Raised the day after settlement, once next season's tier is known; due June 15."""
+    due = _june_due(game, "season_budget")
+    if due is None:
+        return None
+    world = game.world
     club = _club(game)
     lo, hi = _figure_range_usd(club)
     return DecisionPoint("season_budget", due, {
@@ -225,6 +235,84 @@ def _no_point(game: Game) -> None:
     return None
 
 
+# --- season objective (BM.5) ----------------------------------------------------------------------
+
+def _objective_default(game: Game) -> dict:
+    return {}            # the owner's own rule (the fans' expectation for most owners)
+
+
+def _objective_validate(game: Game, choice: dict) -> None:
+    if choice == {}:
+        return
+    _check_keys(choice, {"objective"})
+    names = game.world.config["coach"]["objectives"]
+    if choice["objective"] not in names:
+        raise ValueError(f"objective must be one of {names}")
+
+
+def _objective_apply(game: Game, choice: dict) -> None:
+    _club(game).owner.chosen_objective = choice.get("objective")
+
+
+def objective_forecast(game: Game, choice: dict) -> dict:
+    """The fans' expectation, the owner's own objective, and the target budgets."""
+    from pyramid.goals import budget_ranks, fan_expectation, owner_objective
+    _objective_validate(game, choice)
+    club = _club(game)
+    ranks = budget_ranks(game.world)
+    return {"fan_expectation": fan_expectation(club.club_id, game.world, ranks),
+            "owner_objective": owner_objective(club, game.world, ranks),
+            "chosen": choice.get("objective"),
+            "targets": target_budgets_cents(club, game.world)}
+
+
+def _objective_point(game: Game) -> DecisionPoint | None:
+    """Raised with the season budget, the day after settlement; due with it."""
+    due = _june_due(game, "season_objective")
+    if due is None:
+        return None
+    return DecisionPoint("season_objective", due, {
+        "options": list(game.world.config["coach"]["objectives"]),
+        "forecast": objective_forecast(game, {})})
+
+
+# --- firing the head coach or general manager (BM.5) ---------------------------------------------
+
+def _fire_type(kind: str) -> DecisionType:
+    def default(game: Game) -> dict:
+        return {"fire": _club(game).owner.suggest == kind}
+
+    def validate(game: Game, choice: dict) -> None:
+        _check_keys(choice, {"fire"})
+        if not isinstance(choice["fire"], bool):
+            raise ValueError("fire must be true or false")
+
+    def apply(game: Game, choice: dict) -> None:
+        owner = _club(game).owner
+        if choice["fire"]:                    # takes effect at the start of the due day
+            owner.fire_target, owner.fire_on = kind, owner.suggest_on or game.day
+        owner.suggest = owner.suggest_on = None
+
+    def forecast(game: Game, choice: dict) -> dict:
+        from pyramid.staff import years_left
+        club = _club(game)
+        person = club.coach if kind == "coach" else club.gm
+        return {"confidence": club.owner.confidence,
+                "buyout_cents": person.wage_cents * years_left(person, game.world.season_year)}
+
+    def point(game: Game) -> DecisionPoint | None:
+        if game.club_id is None:
+            return None
+        owner = _club(game).owner
+        if owner.suggest != kind or any(p.decision_id == f"fire_{kind}" for p in game.pending):
+            return None
+        return DecisionPoint(f"fire_{kind}", owner.suggest_on,
+                             {"suggested": True, **forecast(game, {"fire": True})})
+
+    return DecisionType(f"fire_{kind}", "event", default, validate, apply, forecast, point,
+                        anytime=True)
+
+
 # --- registry ------------------------------------------------------------------------------------
 
 REGISTRY: dict[str, DecisionType] = {
@@ -232,6 +320,11 @@ REGISTRY: dict[str, DecisionType] = {
                                   _budget_apply, budget_forecast, _budget_point),
     "travel_policy": DecisionType("travel_policy", "standing", _travel_default, _travel_validate,
                                   _travel_apply, travel_forecast, _no_point, standing=True),
+    "season_objective": DecisionType("season_objective", "window", _objective_default,
+                                     _objective_validate, _objective_apply, objective_forecast,
+                                     _objective_point),
+    "fire_coach": _fire_type("coach"),
+    "fire_gm": _fire_type("gm"),
 }
 
 

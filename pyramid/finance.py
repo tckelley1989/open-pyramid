@@ -43,6 +43,7 @@ class Cat(StrEnum):
     ADMIN = "admin"
     OWNER_EQUITY = "owner_equity"
     OWNER_DIVIDEND = "owner_dividend"
+    STAFF = "staff"
     TRANSFER = "transfer"
 
 
@@ -160,16 +161,21 @@ def annual_media_equal_cents(tier: int, config: dict) -> int:
 
 
 def annual_fixed_costs_cents(club: Club, world: World) -> dict[Cat, int]:
-    """Ops, academy, stadium fixed and admin: ref x (base revenue / tier ref revenue)^elasticity."""
+    """Ops, academy, stadium fixed and admin: ref x (base revenue / tier ref revenue)^elasticity;
+    plus the head coach's and general manager's wages (STAFF, from BM.5)."""
     t = world.tiers[club.tier]
     revenue = base_values(club, world).revenue_cents
     scale = (revenue / tier_reference_revenue_cents(club.tier, world)) ** t.cost_elasticity
-    return {
+    costs = {
         Cat.OPS: round(t.ops_ref_cents * scale),
         Cat.ACADEMY: round(t.academy_ref_cents * scale),
         Cat.STADIUM: round(t.stadium_fixed_ref_cents * scale),
         Cat.ADMIN: round(t.admin_ref_cents * scale),
     }
+    staff = (club.coach.wage_cents if club.coach else 0) + (club.gm.wage_cents if club.gm else 0)
+    if staff:
+        costs[Cat.STAFF] = staff                     # the head coach and general manager (BM.5)
+    return costs
 
 
 # --- the ticks ---------------------------------------------------------------------------------

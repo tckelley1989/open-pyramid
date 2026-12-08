@@ -42,10 +42,14 @@ def test_invariant_14(data_dir, seed):
 
 @pytest.mark.parametrize("seed, tier", [("1", 1), ("2", 2), ("3", 3)])
 def test_invariant_14_auto_game(data_dir, seed, tier):
-    """A Game from new_game with every decision on Auto gives the Phase A hashes."""
+    """A Game from new_game with every decision on Auto gives the Phase A hashes. Your club is
+    never sold (Ruling 5), so the game owns the first club in the tier that run_season keeps
+    with its owner over these seasons."""
     rng = np.random.default_rng(int(seed))
     probe = load_world(data_dir, GOLDEN["start_year"], rng)
-    club_id = next(lg.club_ids[0] for lg in probe.leagues if lg.tier == tier)
+    sold = set(GOLDEN["sold"][seed])
+    club_id = next(c for lg in probe.leagues if lg.tier == tier for c in lg.club_ids
+                   if c not in sold)
     game = new_game(data_dir, int(seed), GOLDEN["start_year"], club_id)
     hashes, decided = [], 0
     while len(hashes) < GOLDEN["seasons"]:
@@ -54,7 +58,7 @@ def test_invariant_14_auto_game(data_dir, seed, tier):
                 hashes.append(result_hash(event.data["result"]))
         for point in list(game.pending):
             decide(game, point.decision_id, dict(AUTO))
-            decided += 1
+            decided += point.decision_id == "season_budget"
     assert hashes == GOLDEN["hashes"][seed]
     in_league = sum(h.new_tier < game.world.config["tier4"]["tier"] for h in game.history)
     assert decided == in_league          # a budget point every June the club is in a league
@@ -63,6 +67,10 @@ def test_invariant_14_auto_game(data_dir, seed, tier):
 # --- invariant 16 ------------------------------------------------------------------------------
 
 BAD_CHOICES = {
+    "season_objective": [{"objective": "glory"}, {"objective": 1}, {"aim": "survival"},
+                         {"objective": "survival", "x": 1}, "survival"],
+    "fire_coach": [{"fire": "yes"}, {"fire": 1}, {}, {"fire": True, "x": 1}],
+    "fire_gm": [{"fire": None}, {}, "fire"],
     "season_budget": [{"owner_figure_usd": -1e15}, {"owner_figure_usd": 1e15},
                       {"owner_figure_usd": "high"}, {"owner_figure_usd": True},
                       {"owner_figure_usd": float("nan")}, {"ambition": 0.5},
@@ -78,6 +86,9 @@ BAD_CHOICES = {
     ],
 }
 GOOD_CHOICES = {
+    "season_objective": [{}, {"objective": "survival"}, {"objective": "profit"}],
+    "fire_coach": [{"fire": False}, {"fire": True}],
+    "fire_gm": [{"fire": False}, {"fire": True}],
     "season_budget": [{}, {"owner_figure_usd": 0}, {"owner_figure_usd": 1_000_000},
                       {"owner_figure_usd": -1.5}],
     "travel_policy": [{}, {"bus_max_miles": 0, "far_mode": "charter", "hotel": "premium",
@@ -152,8 +163,9 @@ def test_invariant_15(data_dir, tmp_path):
     seed = "2"
     expected = GOLDEN["hashes"][seed][:2]
     rng = np.random.default_rng(int(seed))
-    club_id = next(lg.club_ids[0] for lg in load_world(data_dir, GOLDEN["start_year"], rng).leagues
-                   if lg.tier == 1)
+    sold = set(GOLDEN["sold"][seed])               # your club is never sold (Ruling 5)
+    club_id = next(c for lg in load_world(data_dir, GOLDEN["start_year"], rng).leagues
+                   if lg.tier == 1 for c in lg.club_ids if c not in sold)
     path = tmp_path / "saves.sqlite"
     game = new_game(data_dir, int(seed), GOLDEN["start_year"], club_id)
 
@@ -171,7 +183,7 @@ def test_invariant_15(data_dir, tmp_path):
     assert _play(resumed, 2) == expected
 
     resumed = load_game(path, at_point)
-    assert [p.decision_id for p in resumed.pending] == ["season_budget"]
+    assert [p.decision_id for p in resumed.pending] == ["season_budget", "season_objective"]
     assert _play(resumed, 2) == expected
     assert resumed.history == game.history
     assert {c: x.cash_cents for c, x in resumed.world.clubs.items()} == \
@@ -206,7 +218,8 @@ def test_invariant_20(data_dir, seed):
         start = {cid: c.owner.wealth_cents for cid, c in world.clubs.items()}
         chest = {cid: c.owner.chest_cents for cid, c in world.clubs.items()}
         ledger = []
-        run_season(world, ledger, rng)
+        result = run_season(world, ledger, rng)
+        sold = {cid for cid, _, _ in result.owner_changes}   # a new owner, a new purse (Ruling 5)
         flows = _owner_flows(ledger)
         for e in ledger:
             if e.cat == Cat.OWNER_EQUITY and chest.get(e.account) is not None:
@@ -214,6 +227,8 @@ def test_invariant_20(data_dir, seed):
                 chest[e.account] -= draw
                 chest_used += draw
         for cid, c in world.clubs.items():
+            if cid in sold:
+                continue
             assert type(c.owner.wealth_cents) is int
             assert c.owner.wealth_cents - start[cid] == -flows[cid], cid
             assert c.owner.chest_cents == chest[cid], cid
@@ -238,6 +253,7 @@ def test_invariant_20_your_figure(data_dir):
             advance(game, "decision")
         lo, hi = game.pending[0].context["range_usd"]
         decide(game, "season_budget", {"owner_figure_usd": max(lo, min(hi, usd))})
+        decide(game, "season_objective", dict(AUTO))    # BM.5: arrives with the budget
         advance(game, "season")
         capped_figure = you.owner.figure_cents      # the figure after the cash cap
         n = len(game.ledger)
@@ -307,13 +323,16 @@ def test_invariant_17(market_seasons):
 def test_invariant_18(market_seasons):
     """Wages are what was agreed: a player's wage changes only when he signs a new contract
     (nothing moves it during the season, and a player who stays under the same contract
-    through the window keeps his wage)."""
-    for start, mid, world, _ in market_seasons:
+    through the window keeps his wage). A player released and re-signed by the same club in one
+    window signed a new contract, even when it happens to end the same year."""
+    for start, mid, world, report in market_seasons:
+        released = set(report["released"])
         for pid, (club, wage, end) in start.items():
             if pid in mid and mid[pid][0] == club:
                 assert mid[pid][1] == wage, pid
         for pid, p in world.players.items():
-            if pid in start and start[pid][0] == p.club_id and start[pid][2] == p.contract_end:
+            if (pid in start and pid not in released and start[pid][0] == p.club_id
+                    and start[pid][2] == p.contract_end):
                 assert p.wage_cents == start[pid][1], pid
 
 

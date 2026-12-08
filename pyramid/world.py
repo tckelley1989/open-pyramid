@@ -20,7 +20,7 @@ from pyramid.identity import Identity, make_identity
 if TYPE_CHECKING:
     from pyramid.finance import TravelPolicy
     from pyramid.owners import Owner
-    from pyramid.staff import GeneralManager
+    from pyramid.staff import Coach, GeneralManager
 
 # Unit conversions, not tunable constants.
 CENTS_PER_DOLLAR = 100
@@ -106,6 +106,7 @@ class Club:
     college_programs: int = 0   # Power Four college football programs in the metro
     owner: Owner | None = None   # BM: type, wealth, the season's owner figure
     gm: GeneralManager | None = None   # BM.3b: the general manager
+    coach: Coach | None = None   # BM.5: the head coach
     travel_policy: TravelPolicy | None = None   # Phase B owner's policy; None = tier default
 
 
@@ -131,6 +132,7 @@ class World:
     state_divisions: dict = field(default_factory=dict)  # state -> (tier2 conference, tier3 region)
     rating_offset: dict = field(default_factory=dict)   # tier -> mean attack - mean defense (module 4)
     last_window: dict = field(default_factory=dict)   # the latest market's report (BM.3)
+    last_sales: list = field(default_factory=list)    # the latest rollover's club sales (BM.5)
 
 
 def load_tiers(data_dir: Path) -> dict[int, TierRef]:
@@ -186,7 +188,7 @@ def load_world(data_dir: Path, start_year: int, rng: Generator) -> World:
     pro_teams = _read_pro_teams(data_dir)
 
     from pyramid.owners import draw_owner, set_owner_figures  # owners imports this module
-    from pyramid.staff import draw_gm
+    from pyramid.staff import draw_coach, hire_gm
 
     clubs: dict[str, Club] = {}
     for row in rows:  # club_id order, so the draws are reproducible
@@ -209,7 +211,8 @@ def load_world(data_dir: Path, start_year: int, rng: Generator) -> World:
             college_programs=pro_teams.get(row["metro"], (0, 0))[1],
         )
         club.owner = draw_owner(club.tier, config, rng)
-        club.gm = draw_gm(config, rng)
+        club.gm = hire_gm(club.tier, start_year, config, rng)
+        club.coach = draw_coach(club.tier, start_year, config, rng)
         if club.club_id in clubs:
             raise ValueError(f"Duplicate club_id {club.club_id!r} in clubs.csv")
         clubs[club.club_id] = club
@@ -266,6 +269,8 @@ def load_world(data_dir: Path, start_year: int, rng: Generator) -> World:
             club.cash_cents = opening_cash_cents(club, world)
     world.league_cash_cents = 0
     set_owner_figures(world)      # season 1's figures, a dividend at most the opening cash
+    from pyramid.goals import set_objectives
+    set_objectives(world)
     return world
 
 

@@ -54,6 +54,12 @@ def run(seed: int, seasons: int, start: int, data: Path) -> dict:
         gm_at_start = {cid: world.clubs[cid].gm.s for cid in league_ids}
         ledger: list = []
         res = run_season(world, ledger, rng)
+        # BM.5: coaches fired, owners taking a dividend, clubs changing owner.
+        n_league = sum(len(lg.club_ids) for lg in world.leagues)
+        m["coaches_fired"].append(sum(k == "coach" for _, k, _, _ in res.staff_changes) / n_league)
+        m["dividend_clubs"].append(len({e.account for e in ledger
+                                         if str(e.cat) == "owner_dividend"}) / n_league)
+        m["owner_changes"].append(len(res.owner_changes) / len(world.clubs))
         # Ruling 6: rich Tier 1 clubs that flop, and the general manager's effect beyond money.
         for (tier, _), rows in res.tables.items():
             ids = [r.club_id for r in rows]
@@ -135,7 +141,7 @@ def main() -> int:
     print("| Check | Target | Result | |\n|---|---|---|---|")
     misses = 0
     pct = {"home_win", "draws", "t2_spend", "straight_back", "playoff_t1", "top_metro_titles",
-           "top_wage_share", "club_change"}
+           "top_wage_share", "club_change", "coaches_fired", "dividend_clubs", "owner_changes"}
     pooled = sum((r["_metro_titles"] for r in runs), Counter())
     top_metro, top_n = pooled.most_common(1)[0]
     for r in runs:   # structural bias: one metro's share of all titles across every world run

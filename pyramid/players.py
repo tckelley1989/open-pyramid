@@ -786,6 +786,14 @@ def _market(world: World, ledger: list[Entry], rng: Generator) -> dict:
                 for _, ci, _ in bids[j]:
                     void[ci, j] = True                       # beaten by staying or abroad
                 continue                                     # abroad, or staying, still holds him
+            if contracted[j] and not sold[j]:                # can his club afford to sell?
+                s_ci = seller[j]                             # his place reopens at min wage
+                unc = sum(open_slots[s_ci][q] - covered[s_ci][q] for q in POSITIONS)
+                if (hard[s_ci] - committed[s_ci] + fa[j].wage_cents - held_sum[s_ci]
+                        - min_wage[s_ci] * (unc + 1) < 0):
+                    for _, ci, _ in bids[j]:
+                        void[ci, j] = True                   # he stays: no sale breaks a budget
+                    continue
             tier = clubs[winner].tier
             k_need = 0 if not np.isfinite(runner) else max(
                 0, int(math.floor((runner - base_u[winner][j]) / (money[j] * step) + 1e-9)) + 1)
@@ -893,13 +901,15 @@ def opening_market(world: World, rng: Generator) -> None:
 
 
 def update_edges(world: World, rng: Generator) -> None:
-    """Redraw every club's edge: persistence x last edge + a shock with the stationary sd."""
+    """Redraw every club's edge: it reverts toward its head coach's quality (BM.5; 0 without
+    one): quality + persistence x (last edge - quality) + a shock, sd x sqrt(1 - persistence^2)."""
     cfg = world.config["edge"]
     rho, sd = cfg["persistence"], cfg["sd"]
     shock_sd = sd * (1 - rho * rho) ** 0.5
     for cid in sorted(world.clubs):
         club = world.clubs[cid]
-        club.edge = rho * club.edge + float(rng.normal(0.0, shock_sd))
+        q = club.coach.quality if club.coach else 0.0
+        club.edge = q + rho * (club.edge - q) + float(rng.normal(0.0, shock_sd))
 
 
 def transfer_window(world: World, ledger: list[Entry], rng: Generator) -> None:

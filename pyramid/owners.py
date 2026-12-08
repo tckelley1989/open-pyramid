@@ -35,6 +35,15 @@ class Owner:
     figure_cents: int = 0         # this season's owner figure: + invests, - takes a dividend
     chosen_cents: int | None = None   # your decision for next season; None = the type's stance
     chest_cents: int | None = None    # billionaire's war chest, part of wealth; None otherwise
+    confidence: float = 0.7           # BM.5: 0 to 1; starts at [coach] start_confidence
+    objective: str | None = None      # BM.5: this season's objective
+    chosen_objective: str | None = None   # your decision for next season; None = Auto
+    misses: int = 0                   # BM.5: objectives missed in a row
+    yours: bool = False               # your club's owner: never sold, asks before firing
+    fire_target: str | None = None    # "coach" or "gm", fired at the start of fire_on
+    fire_on: date | None = None
+    suggest: str | None = None        # your club: the firing the AI rule would make ...
+    suggest_on: date | None = None    # ... and the day it would take effect
 
 
 def draw_owner(tier: int, config: dict, rng: Generator) -> Owner:
@@ -46,7 +55,8 @@ def draw_owner(tier: int, config: dict, rng: Generator) -> Owner:
     median = cfg["wealth_median_musd"][i] * USD_PER_MUSD
     wealth = median * math.exp(cfg["wealth_sd_ln"][i] * rng.standard_normal())
     owner = Owner(owner_type=cfg["types"][i], wealth_cents=round(wealth * CENTS_PER_DOLLAR),
-                  patience=float(cfg["patience"][i]))
+                  patience=float(cfg["patience"][i]),
+                  confidence=float(config["coach"]["start_confidence"]))
     if owner.owner_type == BILLIONAIRE:
         lo, hi = cfg["chest_range"]
         share = min(max(cfg["chest_median"] * math.exp(cfg["chest_sd_ln"] * rng.standard_normal()),

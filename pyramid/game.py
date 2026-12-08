@@ -17,6 +17,14 @@ import numpy as np
 from numpy.random import Generator
 
 from pyramid.decisions import AUTO, REGISTRY, DecisionPoint, resolve
+from pyramid.goals import (
+    budget_ranks,
+    check_firings,
+    monthly_confidence,
+    run_firings,
+    season_confidence,
+    season_profit,
+)
 from pyramid.finance import (
     Cat,
     away_trip,
@@ -87,6 +95,13 @@ class GateTable:
         position = sorted(league, key=key).index(fx.home_id) + 1
         return form, table_score(position, len(league))
 
+    def tables(self) -> dict[str, list[Row]]:
+        """Every league's table so far, in gate order: points, goal difference, goals, club id."""
+        def key(r: Row) -> tuple[int, int, int, str]:
+            return (-r.points, -(r.goals_for - r.goals_against), -r.goals_for, r.club_id)
+        return {f"{t} {d}": sorted((self.rows[c] for c in ids), key=key)
+                for (t, d), ids in sorted(self.leagues.items())}
+
     def record(self, fx: Fixture) -> None:
         """Add a played match to both clubs' rows."""
         for cid, gf, ga in ((fx.home_id, fx.home_goals, fx.away_goals),
@@ -123,6 +138,8 @@ class SeasonState:
     settle_on: date | None = None
     raised: list[str] = field(default_factory=list)   # decision ids raised this season
     closing_cash: dict[str, int] = field(default_factory=dict)  # last day, before the rollover
+    ranks: dict[str, int] = field(default_factory=dict)        # BM.5: budget rank at the start
+    month_base: dict = field(default_factory=dict)             # BM.5: (points, played) at month start
 
 
 @dataclass
@@ -185,6 +202,7 @@ def _start_season(game: Game) -> None:
     st.playoffs_on, st.settle_on = playoff_start(world), settlement_day(world)
     deposit_media(world, game.ledger, game.day)
     post_owner_figures(world, game.ledger, game.day)
+    st.ranks = budget_ranks(world)
     st.started = True
 
 
@@ -202,6 +220,7 @@ def step_day(game: Game) -> SeasonResult | None:
     elif day > st.last_day:
         raise ValueError(f"{day} is after the last day of season {st.season_year}")
     result = st.result
+    result.staff_changes += run_firings(world, ledger, day, rng)   # firings due today (BM.5)
 
     if day.day == 1:
         monthly_income(world, ledger, day)
@@ -230,12 +249,24 @@ def step_day(game: Game) -> SeasonResult | None:
         season_pool = list(world.tier4_pool)          # the grassroots fund's clubs
         result.movement = move_clubs(world, result.tables, result.playoffs["promotion"], rng)
         settle_media(world, ledger, result.tables, season_pool)
+        entries = ledger[st.ledger_start:]
+        profits = {r.club_id: season_profit(r.club_id, entries)
+                   for rows in result.tables.values() for r in rows}
+        result.objectives = season_confidence(world, result, profits)
+        check_firings(world, {f"{t} {d}": rows for (t, d), rows in sorted(result.tables.items())},
+                      st.ranks, day + timedelta(1))
+    if (day + timedelta(1)).day == 1:                 # month end: owners take stock (BM.5)
+        tables = st.gate.tables()
+        monthly_confidence(world, tables, st.month_base, st.ranks)
+        check_firings(world, tables, st.ranks, day + timedelta(1))
+        st.month_base = {c: (r.points, r.played) for c, r in st.gate.rows.items()}
 
     game.day = day + timedelta(1)
     if day != st.last_day:
         return None
     st.closing_cash = {cid: c.cash_cents for cid, c in sorted(world.clubs.items())}
     roll_over(world, ledger, rng)
+    result.owner_changes = list(world.last_sales)
     new = ledger[st.ledger_start:]
     result.end_cash = {cid: c.cash_cents for cid, c in sorted(world.clubs.items())}
     result.league_cash_cents = world.league_cash_cents
@@ -265,6 +296,7 @@ def new_game(data_dir: Path, seed: int, start_year: int, club_id: str) -> Game:
         raise ValueError(f"{club_id!r} is not a club in a league")
     game = season_game(world, [], rng, club_id)
     game.seed = seed
+    world.clubs[club_id].owner.yours = True       # never sold; asks before firing (BM.5)
     for decision_id, dtype in REGISTRY.items():
         if dtype.standing:
             decide(game, decision_id, dict(AUTO))
@@ -277,7 +309,7 @@ def decide(game: Game, decision_id: str, choice: dict) -> None:
     if dtype is None:
         raise ValueError(f"unknown decision {decision_id!r}")
     points = [p for p in game.pending if p.decision_id == decision_id]
-    if not dtype.standing and not points:
+    if not dtype.standing and not dtype.anytime and not points:
         raise ValueError(f"no {decision_id} decision is waiting")
     effective = resolve(game, decision_id, choice)
     dtype.validate(game, effective)

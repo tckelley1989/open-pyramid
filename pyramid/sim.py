@@ -35,6 +35,10 @@ class SeasonResult:
     ledger_entries: int = 0          # entries this season posted
     ledger_total_cents: int = 0      # their sum
     players_digest: str = ""         # every player's club, ability and wage
+    # BM.5: owners' objectives at settlement, firings, and club sales at the rollover.
+    objectives: list = field(default_factory=list)     # (club, objective, met)
+    staff_changes: list = field(default_factory=list)  # (club, "coach" or "gm", day, buyout)
+    owner_changes: list = field(default_factory=list)  # (club, old owner type, new owner type)
 
 
 def season_days(world: World) -> list[date]:
