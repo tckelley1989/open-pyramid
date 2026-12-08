@@ -278,8 +278,9 @@ def market_seasons(data_dir):
 
 def test_invariant_17(market_seasons):
     """Budget is a ceiling: after every window, each club's wage bill is at most its squad
-    budget, or the floor squad; where wages carried over from earlier contracts already
-    exceed the budget (BM.4 brings releases), the window added nothing but minimum-wage fills."""
+    budget x (1 + its owner type's overspend_tol, Ruling 6), or the floor squad; where wages
+    carried over from earlier contracts already exceed that (BM.4 brings releases), the
+    window added nothing but minimum-wage fills."""
     from pyramid.players import squad_budget_cents, squad_of
     over = 0
     for start, _, world, _ in market_seasons:
@@ -288,7 +289,9 @@ def test_invariant_17(market_seasons):
             for cid in lg.club_ids:
                 squad = squad_of(cid, world)
                 bill = sum(p.wage_cents for p in squad)
-                budget = squad_budget_cents(world.clubs[cid], world)
+                club = world.clubs[cid]
+                tol = world.config["gm"]["overspend_tol"][club.owner.owner_type]
+                budget = squad_budget_cents(club, world) * (1 + tol)   # Ruling 6 tolerance
                 kept = [p for p in squad if start.get(p.player_id, (None,))[0] == cid
                         and start[p.player_id][2] == p.contract_end]
                 carried = sum(p.wage_cents for p in kept)

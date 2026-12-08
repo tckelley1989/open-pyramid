@@ -384,7 +384,7 @@ Club screen: owner type, wealth and confidence; coach and his quality band; each
 | BM.1 | Owners: types, wealth, the owner figure, dividends, the new budget formula, the budget decision in dollars; fixed costs at elasticity 1.0 and the new Tier 2 and 3 levels; invariant 20 (done) |
 | BM.2 | Players: home metro, preferences, names (done) |
 | BM.3 | The market: offers, choice, rounds, fill, locked wages; the abroad offer replaces the drain; invariants 17, 18, 21 (done) |
-| BM.3b | General manager quality: budget plan, price per player, star bias, scouting by skill, overspending by owner type (Ruling 6) |
+| BM.3b | General manager quality: budget plan, price per player, star bias, scouting by skill, overspending by owner type (Ruling 6) (done) |
 | BM.4 | Keeping, selling and releasing; invariant 19 |
 | BM.5 | Owner goals, fan expectation, the head coach, confidence and firing; the season objective and fire-coach decisions; simple club sales (Ruling 5) |
 | BM.6 | Interface (Club and Window screens), playtest CLI, regenerated hashes, full recalibration, a bots run and a playtest round |
@@ -436,6 +436,16 @@ Club screen: owner type, wealth and confidence; coach and his quality band; each
 - **Invariants.** 17: after each window every club's wage bill is at most its budget or the floor, or the excess is all carried-over wages plus minimum-wage fills. 18: a wage changes only when a contract is signed (checked at January 1 and across the window). 21: same seed, same signings and wages; no season window reaches `max_rounds` (world creation's opening market, with every place open, may, and the fill completes it). Phase A's invariant 12 now checks the same budget rule over its window snapshots, and invariant 13 holds vacuously until BM.4: no domestic fees, and no contracted player changes club except through the pool.
 - **Calibration.** `tools/calibration_targets.toml` adds the largest single wage's share of the wage bill at the 95th-percentile club, the share of domestic players under contract who are at a different league club after the window, and the most rounds in any window.
 - **Hashes.** Regenerated: the market replaces the Phase A window.
+
+**Step BM.3b (Ruling 6: general managers).**
+- **General manager.** `pyramid/staff.py`: `GeneralManager(skill, s)` on `Club.gm`, skill ~ N(0, `gm_sd`), s = Φ(skill). Drawn in `load_world` in club_id order, right after each club's owner. Bands by s (new `[gm] bands`, `band_names`): poor below 0.25, average to 0.75, good to 0.95, elite above. The app's Club screen and the playtest CLI show every club's band, never the skill.
+- **Plan.** Before bidding, each club's budget − locked wages (the budget itself; the tolerance only widens the hard limit) is split over its open places by `plan_weight`: at each position, places below the formation's starter count are starter places, the next is rotation, the rest bench. Planned wage for a role = that amount × the role's weight ÷ the sum of weights over all open places. The plan is fixed for the window.
+- **Price.** A club's price for a player = the planned wage for the role he would take there (starter, rotation or bench by the club's perceived rank) × (1 + `overbid`) × (1 + `star_bias_max` × (1 − s) if he would start). In the BM.3 auction a club's best possible offer is the highest grid wage within the smaller of its price and its hard limit, both when it bids and when bids are settled. Import candidates are created at the highest ability affordable within the club's starter price and hard limit.
+- **Scouting.** Each club's perceived-ability error has sd `scout_sd` × (1.5 − s) (the same normal draws, scaled per club).
+- **Hard limit.** budget × (1 + `overspend_tol` for the owner type) − locked wages − held offers − the minimum wage for every other open place, at most `max_wage_share` × budget. Overspending is real money: it shows up as losses and owner cover. Invariants 17 and 12 now allow the owner type's tolerance.
+- **Calibration.** Two new checks in `tools/calibration_targets.toml`: Tier 1 clubs in the top quarter by budget (at the season's start) finishing in the bottom half, per season (0.5 to 1.5); and the general manager's s against league points with budget partialled out (partial Spearman per league per season, averaged; at least 0.2).
+- **Finding.** Until players outside the best XI matter (B3: injuries, fitness), a poor general manager's star bias moves money from the bench into starters, which the best-XI rating rewards, and in a full market overpaying wins contested stars. With budget held equal, a poor general manager's squad rates slightly *higher* (partial Spearman of s and rating −0.12), so the general manager check misses. In a controlled two-club case with no competition for stars, the good general manager's better scouting and discipline win, as the tests check.
+- **Hashes.** Regenerated: the general manager draw adds an rng draw for every club at world creation, and prices, scouting and limits change every signing.
 
 ### Rulings (December 7)
 

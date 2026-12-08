@@ -194,3 +194,10 @@ def test_club_screen_shows_player_names(base_game):
     at = go(app_with(base_game), "Club")
     shown = set(at.dataframe[0].value["Player"])
     assert shown == {p.name for p in squad_of(base_game.club_id, base_game.world)}
+
+
+def test_club_screen_shows_general_manager_band(base_game):
+    from pyramid.staff import band
+    at = go(app_with(base_game), "Club")
+    gm = base_game.world.clubs[base_game.club_id].gm
+    assert any(f"General manager: {band(gm.s, base_game.world.config)}" == m.value for m in at.markdown)

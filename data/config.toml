@@ -258,3 +258,14 @@ max_upload_mb = 25
 # Player preferences (docs/phase_b_spec.md, BM: Players: home and preferences): Dirichlet weights
 # for what a player values in a move. Drawn once per player; used from BM.3.
 dirichlet = [4.0, 3.0, 2.0, 1.0]   # money, time, market, home
+
+[gm]
+# General managers (docs/phase_b_spec.md, BM Ruling 6, from BM.3b). skill ~ N(0, gm_sd), s = Phi(skill).
+gm_sd = 1.0
+plan_weight = { starter = 1.0, rotation = 0.45, bench = 0.2 }   # budget plan by role
+overbid = 0.10               # a club pays up to this much over its planned wage
+star_bias_max = 0.6          # a would-be starter's extra premium x (1 - s)
+new_owner_gm_change = 0.7    # chance a new owner brings a new general manager (from BM.5)
+overspend_tol = { billionaire = 0.20, consortium = 0.05, fan_owned = 0.0, private_equity = 0.0 }
+bands = [0.25, 0.75, 0.95]   # s below: poor, average, good; above the last: elite
+band_names = ["poor", "average", "good", "elite"]

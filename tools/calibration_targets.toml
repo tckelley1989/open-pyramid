@@ -67,3 +67,13 @@ hi = 0.35
 [market_rounds]
 label = "Most offer rounds in any window (invariant 21: below max_rounds)"
 hi = 29
+
+# Ruling 6 (BM.3b): general manager quality.
+[rich_flop]
+label = "Tier 1 clubs in the top quarter by budget finishing in the bottom half, per season"
+lo = 0.5
+hi = 1.5
+
+[gm_partial]
+label = "General manager skill vs points, controlling for budget (partial Spearman)"
+lo = 0.2
