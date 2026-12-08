@@ -277,7 +277,9 @@ def test_invariant_12(windows):
             for cid in lg.club_ids:
                 squad = squad_of(cid, world)
                 bill = sum(p.wage_cents for p in squad)
-                budget = squad_budget_cents(world.clubs[cid], world)
+                club = world.clubs[cid]
+                budget = squad_budget_cents(club, world) * (
+                    1 + world.config["gm"]["overspend_tol"][club.owner.owner_type])
                 assert all(type(p.wage_cents) is int and p.wage_cents >= floor for p in squad)
                 if before is None:          # wages from the off-screen history: no window to check
                     continue

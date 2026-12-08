@@ -20,6 +20,7 @@ from pyramid.identity import Identity, make_identity
 if TYPE_CHECKING:
     from pyramid.finance import TravelPolicy
     from pyramid.owners import Owner
+    from pyramid.staff import GeneralManager
 
 # Unit conversions, not tunable constants.
 CENTS_PER_DOLLAR = 100
@@ -104,6 +105,7 @@ class Club:
     pro_teams: int = 0       # NFL, MLB, NBA and NHL teams in the metro (metro_sports.csv)
     college_programs: int = 0   # Power Four college football programs in the metro
     owner: Owner | None = None   # BM: type, wealth, the season's owner figure
+    gm: GeneralManager | None = None   # BM.3b: the general manager
     travel_policy: TravelPolicy | None = None   # Phase B owner's policy; None = tier default
 
 
@@ -184,6 +186,7 @@ def load_world(data_dir: Path, start_year: int, rng: Generator) -> World:
     pro_teams = _read_pro_teams(data_dir)
 
     from pyramid.owners import draw_owner, set_owner_figures  # owners imports this module
+    from pyramid.staff import draw_gm
 
     clubs: dict[str, Club] = {}
     for row in rows:  # club_id order, so the draws are reproducible
@@ -206,6 +209,7 @@ def load_world(data_dir: Path, start_year: int, rng: Generator) -> World:
             college_programs=pro_teams.get(row["metro"], (0, 0))[1],
         )
         club.owner = draw_owner(club.tier, config, rng)
+        club.gm = draw_gm(config, rng)
         if club.club_id in clubs:
             raise ValueError(f"Duplicate club_id {club.club_id!r} in clubs.csv")
         clubs[club.club_id] = club

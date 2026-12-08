@@ -21,6 +21,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 from pyramid.sim import run_season  # noqa: E402
+from pyramid.players import squad_budget_cents  # noqa: E402
 from pyramid.world import load_world  # noqa: E402
 
 REVENUE = {"matchday", "media", "merit", "broadcast", "parachute", "commercial", "other", "transfer"}
@@ -29,6 +30,12 @@ REVENUE = {"matchday", "media", "merit", "broadcast", "parachute", "commercial",
 def spearman(a: list[float], b: list[float]) -> float:
     ra, rb = np.argsort(np.argsort(a)), np.argsort(np.argsort(b))
     return float(np.corrcoef(ra, rb)[0, 1])
+
+
+def partial_spearman(x: list[float], y: list[float], z: list[float]) -> float:
+    """Spearman correlation of x and y with z partialled out."""
+    rxy, rxz, ryz = spearman(x, y), spearman(x, z), spearman(y, z)
+    return (rxy - rxz * ryz) / max(((1 - rxz ** 2) * (1 - ryz ** 2)) ** 0.5, 1e-12)
 
 
 def run(seed: int, seasons: int, start: int, data: Path) -> dict:
@@ -43,8 +50,19 @@ def run(seed: int, seasons: int, start: int, data: Path) -> dict:
         league_ids = {c for lg in world.leagues for c in lg.club_ids}
         contracted = {pid: p.club_id for pid, p in world.players.items()
                       if p.home_grown and p.club_id in league_ids}
+        budget_at_start = {cid: squad_budget_cents(world.clubs[cid], world) for cid in league_ids}
+        gm_at_start = {cid: world.clubs[cid].gm.s for cid in league_ids}
         ledger: list = []
         res = run_season(world, ledger, rng)
+        # Ruling 6: rich Tier 1 clubs that flop, and the general manager's effect beyond money.
+        for (tier, _), rows in res.tables.items():
+            ids = [r.club_id for r in rows]
+            if tier == 1:
+                top = sorted(ids, key=lambda c: -budget_at_start[c])[:len(ids) // 4]
+                m["rich_flop"].append(sum(ids.index(c) >= len(ids) // 2 for c in top))
+            m["gm_partial"].append(partial_spearman([gm_at_start[c] for c in ids],
+                                                    [r.points for r in rows],
+                                                    [budget_at_start[c] for c in ids]))
         # The window ran at the end of run_season: who moved, and how wages are spread.
         league_ids = {c for lg in world.leagues for c in lg.club_ids}
         stayed = [(pid, cid) for pid, cid in contracted.items()

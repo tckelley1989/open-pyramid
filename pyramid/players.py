@@ -16,6 +16,8 @@ from numpy.random import Generator
 
 from pyramid.finance import Cat, great_circle_miles, post
 from pyramid.identity import is_blocked_player, load_names
+from pyramid.staff import price_multiplier
+from pyramid.staff import scout_sd as gm_scout_sd
 from pyramid.world import CENTS_PER_DOLLAR
 from pyramid.world import squad_budget_cents as _squad_budget_cents
 
@@ -445,6 +447,11 @@ def _market(world: World, ledger: list[Entry], rng: Generator) -> dict:
     ci_of = {cid: i for i, cid in enumerate(club_ids)}
     budgets = np.array([squad_budget_cents(c, world) for c in clubs], dtype=float)
     cap = tcfg["max_wage_share"] * budgets
+    gcfg = world.config["gm"]
+    gm_s = np.array([c.gm.s if c.gm else 0.5 for c in clubs])
+    tol = np.array([gcfg["overspend_tol"].get(c.owner.owner_type, 0.0) if c.owner else 0.0
+                    for c in clubs])
+    hard = budgets * (1 + tol)          # the hard budget: owner type's overspend tolerance
     min_wage = np.array([_min_wage_cents(c.tier, world) for c in clubs], dtype=float)
     squads = {cid: squad_of(cid, world) for cid in club_ids}
     committed = np.array([sum(p.wage_cents for p in squads[cid]) for cid in club_ids], dtype=float)
@@ -452,13 +459,30 @@ def _market(world: World, ledger: list[Entry], rng: Generator) -> dict:
     slots_allowed = [tcfg["import_slots"][c.tier - 1] for c in clubs]
     imports_used = [sum(not p.home_grown for p in squads[cid]) for cid in club_ids]
 
+    # The general manager's plan: budget left after locked wages, split over open places by
+    # the role each place would have (starter, rotation, bench) in proportion to plan_weight.
+    weights = gcfg["plan_weight"]
+    plan = []
+    for i, cid in enumerate(club_ids):
+        roles = []
+        for pos in POSITIONS:
+            have = sum(q.position == pos for q in squads[cid])
+            for extra in range(open_slots[i][pos]):
+                n_ahead = have + extra
+                roles.append("starter" if n_ahead < pcfg["formation"][pos] else
+                             "rotation" if n_ahead == pcfg["formation"][pos] else "bench")
+        total = sum(weights[r] for r in roles)
+        left = max(budgets[i] - committed[i], 0.0)
+        plan.append({r: (left * w / total if total else 0.0) for r, w in weights.items()})
+
     # Import candidates: one per club with an open place and a free import slot.
     candidates: list[str] = []
     for i, club in enumerate(clubs):
         n_open = sum(open_slots[i].values())
         if n_open == 0 or imports_used[i] >= slots_allowed[i]:
             continue
-        afford = min(cap[i], budgets[i] - committed[i] - min_wage[i] * (n_open - 1))
+        afford = min(cap[i], hard[i] - committed[i] - min_wage[i] * (n_open - 1),
+                     plan[i]["starter"] * price_multiplier(gm_s[i], True, world.config))
         ability = _import_ability(afford, int(min_wage[i]), world)
         if ability is None:
             continue
@@ -481,8 +505,9 @@ def _market(world: World, ledger: list[Entry], rng: Generator) -> dict:
     tiers = sorted({c.tier for c in clubs})
     ref = {t: np.array([asking_wage_cents(p, next(c for c in clubs if c.tier == t), world)
                         for p in fa], dtype=float) for t in tiers}
-    perceived = np.array([p.ability for p in fa], dtype=float)[None, :] + rng.normal(
-        0, tcfg["scout_sd"], size=(k, n))
+    sds = np.array([gm_scout_sd(x, world.config) for x in gm_s])
+    perceived = (np.array([p.ability for p in fa], dtype=float)[None, :]
+                 + rng.normal(0, 1, size=(k, n)) * sds[:, None])
     mscore = [market_score(c, world) for c in clubs]
     held_by = np.full(n, NOBODY, dtype=int)
     held_wage = np.zeros(n)
@@ -508,6 +533,7 @@ def _market(world: World, ledger: list[Entry], rng: Generator) -> dict:
     home_lon = np.array([coords[p.home_metro][1] if p.home_metro else np.nan for p in fa])
     start = np.array([formation[POSITIONS[q]] for q in fa_pos])
     base_u = []   # each club's offer utility for each player at his reference wage
+    price = []    # each club's general manager's price for each player (Ruling 6)
     for ci, club in enumerate(clubs):
         rank = np.ones(n)
         for pos in POSITIONS:
@@ -518,20 +544,27 @@ def _market(world: World, ledger: list[Entry], rng: Generator) -> dict:
                         np.where(rank == start + 1, t_cfg["rotation"], t_cfg["bench"]))
         home = _home_scores(home_lat, home_lon, club, world)
         base_u.append(fa_pref[:, 0] * time + fa_pref[:, 1] * mscore[ci] + fa_pref[:, 2] * home)
+        pl = plan[ci]
+        price.append(np.where(
+            rank <= start, pl["starter"] * price_multiplier(gm_s[ci], True, world.config),
+            np.where(rank == start + 1, pl["rotation"], pl["bench"])
+            * price_multiplier(gm_s[ci], False, world.config)))
     held_umax = held_u.copy()     # what the holder could still offer: rivals must beat it
 
     def limit_for(ci: int, extra: float = 0.0, place_open: bool = True) -> float:
-        """Most a club can offer one player: its budget left after locked wages, held offers
-        and `extra`, less the minimum wage for every other open place, at most
-        max_wage_share x budget. place_open: the player's place is not yet covered."""
+        """The hard limit on one more wage: budget x (1 + the owner type's overspend_tol) less
+        locked wages, held offers and `extra`, less the minimum wage for every other open
+        place, at most max_wage_share x budget. place_open: his place is not yet covered."""
         uncovered = sum(open_slots[ci][q] - covered[ci][q] for q in POSITIONS)
         others = max(uncovered - 1, 0) if place_open else uncovered
-        left = budgets[ci] - committed[ci] - held_sum[ci] - extra
+        left = hard[ci] - committed[ci] - held_sum[ci] - extra
         return min(cap[ci], left - min_wage[ci] * others)
 
     def best_offer(ci: int, j: int, limit: float) -> tuple[float, int]:
-        """(utility, raise steps) of a club's highest grid wage within its limit."""
+        """(utility, raise steps) of a club's best possible offer: the highest grid wage within
+        its general manager's price and its hard limit."""
         r = ref[clubs[ci].tier][j]
+        limit = min(limit, price[ci][j])
         if limit < r:
             return -np.inf, -1
         steps = int(math.floor(math.log(limit / r) / step + 1e-9))
@@ -551,8 +584,9 @@ def _market(world: World, ledger: list[Entry], rng: Generator) -> dict:
                         break
                     idx = by_pos[pos]
                     r = ref[tier][idx]
-                    steps = np.floor(np.log(np.maximum(limit / r, 1e-12)) / step + 1e-9)
-                    umax = np.where(limit >= r, base_u[ci][idx] + money[idx] * steps * step, -np.inf)
+                    top = np.minimum(limit, price[ci][idx])         # his price, within the limit
+                    steps = np.floor(np.log(np.maximum(top / r, 1e-12)) / step + 1e-9)
+                    umax = np.where(top >= r, base_u[ci][idx] + money[idx] * steps * step, -np.inf)
                     mask = (held_by[idx] != ci) & ~bid_on[ci, idx] & (umax > held_umax[idx])
                     if imports_used[ci] + held_imports[ci] + pending_imports >= slots_allowed[ci]:
                         mask &= fa_home[idx]
