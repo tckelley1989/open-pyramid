@@ -104,6 +104,7 @@ def test_contracted_star_leaves_abroad_with_fee(base):
     club = next(c for c in w.clubs.values() if c.tier == 3)
     star = max((p for p in squad_of(club.club_id, w) if p.home_grown), key=lambda p: p.ability)
     star.ability = star.potential = 195            # his world offer dwarfs a Tier 3 wage
+    star.age = 25                                   # far from retirement
     star.contract_end = w.season_year + 3
     cash = club.cash_cents
     w2, ledger, _ = window(w)
@@ -114,14 +115,21 @@ def test_contracted_star_leaves_abroad_with_fee(base):
     sold_at = int(fee[0].memo.rsplit("ability ", 1)[1].rstrip(")"))   # after this July's development
     assert abs(sold_at - 195) <= 10
     assert fee[0].cents == round(tcfg["sale_fee_multiple"] * world_wage_cents(sold_at, tcfg))
-    assert w2.clubs[club.club_id].cash_cents >= cash + fee[0].cents   # the window only adds fees
+    assert w2.clubs[club.club_id].cash_cents == cash + sum(
+        e.cents for e in ledger if e.account == club.club_id)    # fees in and out, buyouts
 
 
-def test_contracted_players_stay_unless_abroad(base):
-    w2, _, before = window(base)
+def test_contracted_players_move_only_by_sale(base):
+    w2, ledger, before = window(base)
+    sold = {e.memo.split("(")[1].split(")")[0] for e in ledger if "sold to" in e.memo}
+    released = {e.memo.split("(")[1].split(")")[0] for e in ledger if "released" in e.memo}
+    moved = 0
     for pid, p in w2.players.items():
         if pid in before and before[pid][0] is not None and before[pid][2] >= w2.season_year:
-            assert p.club_id == before[pid][0], pid       # contracts hold (sales come in BM.4)
+            if p.club_id != before[pid][0]:
+                assert pid in sold or pid in released, pid
+                moved += 1
+    assert moved
 
 
 def test_signings_on_the_raise_grid_and_capped(base):

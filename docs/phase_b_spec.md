@@ -296,7 +296,7 @@ pe_take = 0.08               # private equity: profit taken, share of expected r
 [market]
 time_by_role = { starter = 1.0, rotation = 0.5, bench = 0.15 }
 raise_step = 0.10
-max_rounds = 30
+max_rounds = 50              # raised from 30 in BM.4: sales add vacancy chains
 metro_ref = 1_000_000
 metro_scale = 3.0
 tier_bonus = [0.6, 0.3, 0.0]
@@ -385,7 +385,7 @@ Club screen: owner type, wealth and confidence; coach and his quality band; each
 | BM.2 | Players: home metro, preferences, names (done) |
 | BM.3 | The market: offers, choice, rounds, fill, locked wages; the abroad offer replaces the drain; invariants 17, 18, 21 (done) |
 | BM.3b | General manager quality: budget plan, price per player, star bias, scouting by skill, overspending by owner type (Ruling 6) (done) |
-| BM.4 | Keeping, selling and releasing; invariant 19 |
+| BM.4 | Keeping, selling and releasing; invariant 19 (done) |
 | BM.5 | Owner goals, fan expectation, the head coach, confidence and firing; the season objective and fire-coach decisions; simple club sales (Ruling 5) |
 | BM.6 | Interface (Club and Window screens), playtest CLI, regenerated hashes, full recalibration, a bots run and a playtest round |
 
@@ -446,6 +446,17 @@ Club screen: owner type, wealth and confidence; coach and his quality band; each
 - **Calibration.** Two new checks in `tools/calibration_targets.toml`: Tier 1 clubs in the top quarter by budget (at the season's start) finishing in the bottom half, per season (0.5 to 1.5); and the general manager's s against league points with budget partialled out (partial Spearman per league per season, averaged; at least 0.2).
 - **Finding.** Until players outside the best XI matter (B3: injuries, fitness), a poor general manager's star bias moves money from the bench into starters, which the best-XI rating rewards, and in a full market overpaying wins contested stars. With budget held equal, a poor general manager's squad rates slightly *higher* (partial Spearman of s and rating −0.12), so the general manager check misses. In a controlled two-club case with no competition for stars, the good general manager's better scouting and discipline win, as the tests check.
 - **Hashes.** Regenerated: the general manager draw adds an rng draw for every club at world creation, and prices, scouting and limits change every signing.
+
+**Step BM.4 (keeping, selling and releasing).**
+- **Tenure.** `Player.joined` and `joined_club`: the season a player joined his current club. Kept when he re-signs with that club after his contract runs out; reset when he moves. At world creation every contracted player's tenure starts at season 1.
+- **Value to the club** (decided in the BM.4 build: "mostly wage-equivalent over the contract, with some familiarity and loyalty"). (world wage of his ability − world wage of his replacement's) × remaining contract years × (1 + min(`tenure_premium` × seasons at the club, `tenure_cap`)), with `tenure_premium` 0.05 and `tenure_cap` 0.25. The replacement is the club's next-best player at his position, the one who would take his XI place (`ability_min` if there is none). A player who doesn't start is worth 0 to his club.
+- **Sale floor.** His club accepts a fee of at least `sell_fee_floor` × his remaining contract wages (`pe_sell_fee_floor` for a private equity owner and a player at or past `peak_age`), and at least his value to the club.
+- **Sales in the market.** Every player under contract at a league club joins the auction from the start, holding "stay" (his locked wage, his rank and his club's market and home score), as an abroad holder does. A bid must beat staying; its fee is `transfer_fee_multiple` × the offered wage, all fees a club holds must fit `transfer_budget_share` × its budget, and no club bids for its own player. A club targets a contracted player only if he would start for it or beat its weakest player at that position (the BM.3 target rule). At settlement the price is the lowest grid wage that beats every rival and gives a fee at least his club's floor; a bid that can't reach the floor at any grid wage within the buyer's limits is out. The first accepted bid makes the sale certain (held offers only improve), so his place at the seller opens at once and his wage leaves the seller's commitments; the seller bids for a replacement in later rounds. At signing the fee posts out of the buyer ("bought from") and into the seller ("sold to"), both `TRANSFER`.
+- **Releases.** Before offers, after the abroad departures: while a league club's locked wages plus the minimum wage for every open place exceed budget × (1 + its owner type's `overspend_tol`), it releases its player with the lowest ability per dollar of wage (ties by player_id), posting `release_buyout` × his remaining contract wages (`TRANSFER`, "released"). Released players are free agents in this window's market.
+- **Memos.** Sale, purchase, release and abroad memos carry the player id, so every departure traces to its ledger entry.
+- **Market convergence.** A bidder beaten by staying, by the abroad offer or by a holder who defends, or whose bid is out of reach at settlement, does not bid on that player again in the window (BM.3's market repeated such bids every round). Even so, sales create vacancy chains (A buys from B, then B buys from C), one link per round, and 3 of 90 calibration windows reached the old `max_rounds` of 30; `max_rounds` is raised to 50 (decided in the BM.4 build).
+- **Invariants.** 19: over three seasons, every contracted player who leaves his league club before his contract ends does so by a domestic sale (matching fees on both sides), an abroad sale (fee in), a release (buyout out), retirement (gone, at retirement age, no fee) or his club's drop into the Tier 4 pool. Invariant 13 checks sales again: fees paid = received, every bought player is at his buyer, and no contracted player changes club without a sale.
+- **Hashes.** Regenerated: sales, releases and tenure change every window.
 
 ### Rulings (December 7)
 
