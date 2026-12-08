@@ -29,6 +29,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 from pyramid.staff import band as gm_band  # noqa: E402
+from pyramid.staff import coach_band  # noqa: E402
 from pyramid.decisions import AUTO, budget_forecast, resolve, travel_forecast  # noqa: E402
 from pyramid.finance import Cat  # noqa: E402
 from pyramid.game import UNITS, Game, advance, decide, new_game  # noqa: E402
@@ -115,6 +116,8 @@ def show_status(g: Game) -> None:
     print(f"You own {name(g, g.club_id)} ({c.market}, {c.state}), Tier {c.tier} {c.division}")
     print(f"Cash {usd(c.cash_cents)}  |  owner {c.owner.owner_type}, wealth {usd(c.owner.wealth_cents)},"
           f" figure {usd(c.owner.figure_cents)}  |  general manager {gm_band(c.gm.s, g.world.config)}"
+          f"  |  coach {coach_band(c.coach.quality, g.world.config)}"
+          f"  |  objective {c.owner.objective}, owner confidence {c.owner.confidence:.2f}"
           f"  |  attack {c.attack:.1f}"
           f"  defense {c.defense:.1f}  edge {c.edge:+.1f}  morale {c.morale:+.2f}")
     if league_of(g, g.club_id):

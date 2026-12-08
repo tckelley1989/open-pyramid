@@ -78,3 +78,19 @@ hi = 1.5
 # Expected to miss until B3 brings player availability (docs/phase_b_spec.md, Ruling 6).
 label = "General manager skill vs points, controlling for budget (partial Spearman; target from B3)"
 lo = 0.2
+
+# BM.5: owners and coaches.
+[coaches_fired]
+label = "Coaches fired per season, share of clubs"
+lo = 0.15
+hi = 0.30
+
+[dividend_clubs]
+label = "Clubs whose owner takes a dividend, per season"
+lo = 0.15
+hi = 0.35
+
+[owner_changes]
+label = "Clubs changing owner, per season"
+lo = 0.05
+hi = 0.10

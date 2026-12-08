@@ -132,22 +132,18 @@ def test_same_seed_gives_identical_clubs(data_dir, world):
 
 
 def test_different_seed_changes_owners(data_dir, world):
-    other = load_world(data_dir, START_YEAR, np.random.default_rng(SEED + 1))
+    from conftest import player_free_world
+    other = player_free_world(data_dir, START_YEAR, np.random.default_rng(SEED + 1))
     assert [c.owner for c in other.clubs.values()] != [c.owner for c in world.clubs.values()]
 
 
 def test_owner_draws_match_config(data_dir, tmp_path):
     """Types follow each tier's shares (the pool uses Tier 3's) and wealth is lognormal around
-    each type's median. Owners are drawn before the off-screen history, so worlds without
-    history test them just as well, in a fraction of the time."""
-    import shutil
+    each type's median. Owners are drawn before the player pool, so worlds built without
+    players test them exactly, in a fraction of the time."""
     from collections import Counter
-    quick = tmp_path / "data"
-    shutil.copytree(data_dir, quick)
-    cfg = (quick / "config.toml").read_text()
-    years = load_world(data_dir, START_YEAR, np.random.default_rng(SEED)).config["world"]["history_years"]
-    (quick / "config.toml").write_text(cfg.replace(f"history_years = {years}", "history_years = 0", 1))
-    worlds = [load_world(quick, START_YEAR, np.random.default_rng(s)) for s in range(40)]
+    from conftest import player_free_world
+    worlds = [player_free_world(data_dir, START_YEAR, np.random.default_rng(s)) for s in range(40)]
     o = worlds[0].config["owners"]
     counts = {t: Counter() for t in (1, 2, 3)}
     log_wealth = {t: [] for t in o["types"]}

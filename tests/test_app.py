@@ -36,8 +36,13 @@ def base_game(data_dir):
 @pytest.fixture(scope="module")
 def point_game(base_game):
     g = copy.deepcopy(base_game)
-    while not g.pending:
+    while not any(p.decision_id == "season_budget" for p in g.pending):
+        for p in list(g.pending):                     # BM.5: a firing suggestion, on Auto
+            decide(g, p.decision_id, dict(AUTO))
         advance(g, "decision")
+    for p in list(g.pending):                         # BM.5: the objective, and a firing
+        if p.decision_id != "season_budget":          # suggestion after the season's end
+            decide(g, p.decision_id, dict(AUTO))
     return g
 
 

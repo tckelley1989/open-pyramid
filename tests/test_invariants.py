@@ -15,6 +15,7 @@ from pyramid.players import squad_budget_cents, squad_of, transfer_window
 from pyramid.schedule import build_schedule
 from pyramid.sim import result_hash, run_season
 from pyramid.world import load_world, validate_world
+from conftest import player_free_world
 from season_helper import full_season, mini_season
 
 MEDIA_CATS = {Cat.MEDIA, Cat.MERIT, Cat.BROADCAST, Cat.PARACHUTE, Cat.GRASSROOTS}
@@ -74,7 +75,7 @@ def schedules(data_dir):
     """(world, fixtures) for several seeds and season years."""
     out = []
     for seed, year in SCHEDULE_CASES:
-        world = load_world(data_dir, year, np.random.default_rng(seed))
+        world = player_free_world(data_dir, year, np.random.default_rng(seed))   # leagues only
         out.append((world, build_schedule(world, np.random.default_rng(seed))))
     return out
 
