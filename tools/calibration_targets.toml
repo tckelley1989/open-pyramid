@@ -87,8 +87,8 @@ hi = 0.30
 
 [dividend_clubs]
 label = "Clubs whose owner takes a dividend, per season"
-lo = 0.15
-hi = 0.35
+lo = 0.10
+hi = 0.25
 
 [owner_changes]
 label = "Clubs changing owner, per season"

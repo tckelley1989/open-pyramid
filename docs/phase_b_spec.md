@@ -361,7 +361,7 @@ The Phase A targets stay, with two changed and five added:
 | Largest single wage, share of wage bill, 95th percentile club | at most 25% | new: the $35M goalkeeper check |
 | Players changing club each window, share of domestic players | 20% to 35% | new: was 40 to 90% churn in playtests |
 | Coaches fired per season, share of clubs | 15% to 30% | new: roughly English Football League and MLS rates |
-| Clubs whose owner takes a dividend, per season | 15% to 35% | new |
+| Clubs whose owner takes a dividend, per season | 10% to 25% | new (Ruling 7) |
 | Clubs changing owner, per season | 5% to 10% | new (Ruling 5) |
 | Tier 1 top-quarter budgets finishing in the bottom half, per season | 0.5 to 1.5 | new (Ruling 6) |
 | General manager skill vs points, controlling for budget (partial Spearman) | at least 0.2 | new (Ruling 6) |
@@ -504,6 +504,10 @@ Club screen: owner type, wealth and confidence; coach and his quality band; each
    - **Firing.** In BM.5, owner confidence can fire the general manager as well as the coach, and you can fire yours (decision cadence "event").
    - **Calibration.** New checks: Tier 1 clubs in the top quarter by budget that finish in the bottom half, per season (target 0.5 to 1.5); the general manager's skill correlates with points after controlling for budget (partial Spearman at least 0.2). The BM.3 misses (spending vs finish, underdogs in the top four) are re-measured after BM.3b.
    - **Depth waits for B3** (decided after BM.3b). Team rating counts only the best XI, so a careless general manager's star bias moves money from the bench to starters at no cost, and the skill check measured −0.09. Player availability (injuries, suspensions, rest) arrives with B3; until then the general manager skill check is expected to miss and is not a target for BM.4 to BM.6. B3 must bring it into range.
+
+7. **Dividends stay with private equity** (from the BM.5 review). Real lower-league clubs rarely pay their owners, so only private equity takes money out. The dividend target becomes 10% to 25% of clubs a season.
+
+8. **No release and re-sign in one window** (from the BM.5 review). A released player can't sign again with the club that released him in the same window; otherwise a club could cut a wage mid-contract by paying half of it. Invariant 18 returns to its full form: a wage changes only when a player signs a new contract with a different club, or re-signs after his contract ends.
 
 ## B1 to B4 in outline
 
