@@ -473,6 +473,41 @@ Club screen: owner type, wealth and confidence; coach and his quality band; each
 - **Calibration.** Three checks added: coaches fired per season (share of league clubs), clubs whose owner takes a dividend per season, and clubs changing owner per season (share of all clubs).
 - **Hashes.** Regenerated: coaches, contracts, staff wages, confidence, firings, sales and the new SeasonResult fields change every season.
 
+**Step BM.6b (calibrating BM).** Config only (`data/config.toml`, `data/tiers.csv`); no code changed. Each variant ran 30 seasons on a set of seeds. Three seeds are too noisy to tune on: one Spearman moves about ±0.03 and the underdog count about ±0.08 between seed sets with no change at all. So candidates were compared on 8 to 12 other seeds (1 to 15, and 12 to 19), and seeds 42, 7 and 11 were used only for the final table. Every candidate was also checked against `test_gm.py`'s two-club test (Ruling 6: a careless general manager's club rates below a well-run one), on its own world and on five more.
+
+| Value | Before | After | Why |
+|---|---|---|---|
+| `[coach] objective_missed` | −0.25 | −0.35 | Coaches fired 10% → 21%: a missed objective now costs a billionaire's owner 0.49 of confidence and a consortium's 0.28, so one bad season plus a poor run gets below `fire_threshold`. |
+| `[coach] confidence_step` | 0.05 | 0.10 | With the above: a month a full point per game below expectation now costs 0.14 for a billionaire (0.10 × 1.4). `fire_threshold` 0.4 alone reached only 14%; 0.4 with this step overshot to 29%. |
+| `tiers.csv` Tier 2 `ops_ref_usd` | 1,650,000 | 900,000 | Tier 2 squad spending / revenue 57% → 72 to 74%: fixed costs plus travel left too little of revenue for the squad. Fixed costs at the Tier 2 reference fall from 40% to 23% of revenue ($4.35M to $2.5M of $10.9M). Ruling 2's level was a starting value for this step. |
+| `tiers.csv` Tier 2 `admin_ref_usd` | 1,650,000 | 900,000 | As above. |
+| `tiers.csv` Tier 2 `stadium_fixed_ref_usd` | 600,000 | 400,000 | As above. |
+| `tiers.csv` Tier 2 `academy_ref_usd` | 450,000 | 300,000 | As above. |
+| `[market] contract_years_by_age` | [3, 4], [2, 3], [1, 2] | [4, 5], [3, 4], [1, 2] | Players changing club 45% → 34%: fewer contracts end each window. Longer contracts also raised spending vs finish (0.55 → 0.61 alone), because wages paid track the squad a club fields. Shorter contracts did the opposite (0.41). |
+| `[transfers] transfer_fee_multiple` | 3.0 | 4.0 | Players changing club: dearer sales, about 1.5 points fewer moves. `sell_fee_floor` 1.5 cut moves as much but lowered spending vs finish (0.58 against 0.65). |
+| `[gm] star_bias_max` | 0.6 | 0.3 | Less of a careless club's budget goes on one starter, so money turns into rating a little more reliably: spending vs finish +0.02, underdogs −0.10 (on the same 8 seeds). The two-club test still shows the careless general manager well behind (+37 points of attack + defense on average over six worlds, against +20 before). |
+| `[owners] revenue_cap` | 1.5 | 0.5 | Top / bottom Tier 1 spending: longer contracts pushed it to 5.1 to 5.4 at 1.5, and at 0.75 on two of three seed sets; at 0.5 it is 4.8. |
+| `[owners] target_margin` | 0.05 | 0.0 | As above: a billionaire matches the second-highest budget instead of beating it. |
+| `[owner_sales] sale_prob_base` | 0.03 | 0.04 | Clubs changing owner fell to 4.3 to 4.8% once fewer owners were frustrated; 0.04 gives 5.6 to 6.0%. |
+
+Unchanged levers: `fire_threshold`, `sell_fee_floor`, `overbid` (0 and 0.25 moved nothing beyond noise), owner wealth and type shares (more Tier 1 billionaires pushed top / bottom spending above 5 and moved nothing else beyond noise).
+
+**Tried and not kept: `[gm] plan_weight`.** A plan that pays more for depth (rotation 0.6 to 0.9, bench 0.35 to 0.6, from 0.45 and 0.2) brought spending vs finish to 0.63 to 0.69 and underdogs to 0.28 to 0.45. It also brought the top metro's share of titles up to 40% and the top-quarter flops down to 0.43 to 0.6. Most important, it broke Ruling 6: in the two-club test the careless general manager's club then rated level with or above the well-run one (−10 points on average; −34 on the test's own world). With more of the plan on depth, his star bias moves money from the bench to the XI, and team rating counts only the XI, so it no longer costs him. The plan weights stay as they are until B3 makes depth count.
+
+**What config can't reach.** On seeds 42, 7 and 11, three checks miss besides general manager skill, which waits for B3 (Ruling 6). Results on 12 tuning seeds are in brackets. All three trace back to team rating counting only the best XI.
+- **Promoted clubs relegated straight back: 4% (5.5%).** No value tried moved it above 9%, including Tier 2 costs up or down, billionaire caps, plan weights and contract lengths. Promoted clubs arrive with a cheap, locked Tier 2 bench and put their new Tier 1 money into starters: 84% of their wage bill goes to the XI, against 72% at established Tier 1 clubs. So they rate about 8th of 20 on about the 14th-largest bill. A club that spends nothing on depth loses nothing for it until player availability (injuries, suspensions, rest) arrives in B3.
+- **Bottom-half-budget clubs in the top four: 0.52 (0.53).** The same cause: most of these underdogs are recently promoted clubs. It can be reached only with the depth-heavy plan above, which breaks Ruling 6.
+- **Tier 1 spending vs finish: 0.58 (0.58).** The same: established clubs pay for benches that never play, so spending tracks rating loosely (Spearman about 0.6). The depth-heavy plan reached 0.65, with the costs above.
+
+The top metro's share of titles is a related tension to watch in B3. New York has the most revenue, so the more reliably money buys results, the more often its clubs win: 17 to 30% at spending vs finish 0.55, 31 to 40% at 0.65.
+
+**Tests.** Four tests assumed things about one world that the new values changed, and none checks less than before:
+- `test_invariant_15` and `test_invariant_20_your_figure` assumed the season budget is the first point raised. Firing suggestions now come more often, so both decide other points on Auto until the budget point waits, as `_play` does.
+- `test_budget_figure_sets_next_season` now expects a dividend to post at most the cash left on July 1. This is the rule in `post_owner_figures`: dearer transfer fees can spend cash between the figure and the post.
+- `test_tenure_premium_and_cap` takes the best player with contract years left, since longer contracts changed who that is.
+
+**Hashes.** Regenerated: every value above changes results from the first window.
+
 ### Rulings (December 7)
 
 1. **Owner wealth and type shares** stay as written as starting values. BM.6 calibrates them, together with the cost levels below, until the spending and finish targets hold.

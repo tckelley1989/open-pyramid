@@ -59,7 +59,7 @@ def test_tenure_premium_and_cap(base):
     m = w.config["market"]
     club = a_club(w)
     squad = squad_of(club.club_id, w)
-    star = max(squad, key=lambda p: p.ability)
+    star = max((p for p in squad if _years_left(p, w) > 0), key=lambda p: p.ability)
     star.joined = w.season_year
     v0 = value_to_club_cents(star, squad, w)
     assert v0 > 0
