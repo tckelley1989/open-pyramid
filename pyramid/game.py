@@ -16,7 +16,7 @@ from typing import TYPE_CHECKING, Any
 import numpy as np
 from numpy.random import Generator
 
-from pyramid.decisions import AUTO, REGISTRY, DecisionPoint, resolve
+from pyramid.decisions import AUTO, REGISTRY, DecisionPoint, refresh_points, resolve
 from pyramid.goals import (
     budget_ranks,
     check_firings,
@@ -324,7 +324,9 @@ def decide(game: Game, decision_id: str, choice: dict) -> None:
 
 
 def _raise_points(game: Game) -> list[Event]:
-    """Raise every decision point due to appear before game.day runs."""
+    """Raise every decision point due to appear before game.day runs, after bringing any
+    waiting point's context up to date."""
+    refresh_points(game)
     events = []
     for decision_id, dtype in REGISTRY.items():
         point = dtype.point(game)

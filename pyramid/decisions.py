@@ -93,10 +93,11 @@ def _policy_choice(club: Club) -> dict:
             "day_before_miles": p.day_before_miles}
 
 
-def _figure_range_usd(club: Club) -> tuple[float, float]:
-    """Take at most the club's cash; put in at most the owner's wealth (dollars)."""
-    return (-max(club.cash_cents, 0) / CENTS_PER_DOLLAR,
-            max(club.owner.wealth_cents, 0) / CENTS_PER_DOLLAR)
+def _figure_range_usd(club: Club) -> tuple[int, int]:
+    """Take at most the club's cash; put in at most the owner's wealth. Whole dollars, rounded
+    toward zero, so both ends as shown are allowed (BM.7a)."""
+    return (-(max(club.cash_cents, 0) // CENTS_PER_DOLLAR),
+            max(club.owner.wealth_cents, 0) // CENTS_PER_DOLLAR)
 
 
 def _figure_cents(game: Game, choice: dict) -> int:
@@ -192,17 +193,28 @@ def _budget_point(game: Game) -> DecisionPoint | None:
     due = _june_due(game, "season_budget")
     if due is None:
         return None
-    world = game.world
-    club = _club(game)
+    return DecisionPoint("season_budget", due, _budget_context(game))
+
+
+def _budget_context(game: Game) -> dict:
+    """The budget prompt: owner, stance, the allowed range and the forecasts, as of today."""
+    world, club = game.world, _club(game)
     lo, hi = _figure_range_usd(club)
-    return DecisionPoint("season_budget", due, {
+    return {
         "owner": {"type": club.owner.owner_type, "wealth_cents": club.owner.wealth_cents},
         "stance_figure_cents": stance_figure_cents(club, world),
         "range_usd": [lo, hi],
         "forecast": {"stance": budget_forecast(game, {}),
                      "min": budget_forecast(game, {"owner_figure_usd": lo}),
                      "max": budget_forecast(game, {"owner_figure_usd": hi})},
-    })
+    }
+
+
+def refresh_points(game: Game) -> None:
+    """Bring a waiting budget point's range and forecasts up to today: cash moves between
+    the day it is raised and the day it is due (BM.7a)."""
+    game.pending = [replace(p, context=_budget_context(game)) if p.decision_id == "season_budget"
+                    else p for p in game.pending]
 
 
 # --- travel policy ------------------------------------------------------------------------------

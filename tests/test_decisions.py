@@ -149,7 +149,7 @@ def test_budget_point_raised_day_after_settlement(at_point):
                                   "wealth_cents": club.owner.wealth_cents}
     assert p.context["stance_figure_cents"] == stance_figure_cents(club, g.world)
     lo, hi = p.context["range_usd"]
-    assert lo == -max(club.cash_cents, 0) / 100 and hi == max(club.owner.wealth_cents, 0) / 100
+    assert lo == -(max(club.cash_cents, 0) // 100) and hi == max(club.owner.wealth_cents, 0) // 100
     f = p.context["forecast"]
     assert f["min"]["squad_budget_cents"] <= f["stance"]["squad_budget_cents"] <= f["max"]["squad_budget_cents"]
     assert all(v["owner_money_cents"] >= 0 for v in f.values())
@@ -417,3 +417,31 @@ def test_status_shows_owner_money(start, capsys):
     spec.loader.exec_module(playtest)
     playtest.show_status(fresh(start))
     assert "Owner money this season: figure" in capsys.readouterr().out
+
+
+# --- BM.7a: the figure range (round 3, bug 5 of the findings) ------------------------------------
+
+def test_figure_range_is_whole_dollars_and_both_ends_allowed(at_point):
+    g = fresh(at_point)
+    club = g.world.clubs[g.club_id]
+    from pyramid.decisions import refresh_points
+    club.cash_cents = 3_160_676_284                      # $31,606,762.84: a fraction of a dollar
+    refresh_points(g)                                    # what the clock does each day it waits
+    point = next(p for p in g.pending if p.decision_id == "season_budget")
+    lo, hi = point.context["range_usd"]
+    assert lo == -31_606_762 and hi == club.owner.wealth_cents // 100
+    assert all(float(x).is_integer() for x in (lo, hi))
+    for end in (lo, hi):
+        REGISTRY["season_budget"].validate(g, {"owner_figure_usd": end})   # both ends allowed
+
+
+def test_figure_range_is_recomputed_while_the_point_waits(at_point):
+    """Cash moves between the day the point is raised and the day it is due; the prompt's range
+    and forecasts follow it."""
+    g = fresh(at_point)
+    club = g.world.clubs[g.club_id]
+    club.cash_cents += 5_000_000_00
+    advance(g, "day")
+    point = next(p for p in g.pending if p.decision_id == "season_budget")
+    assert point.context["range_usd"][0] == -(max(club.cash_cents, 0) // 100)
+    assert point.context["forecast"]["min"]["owner_figure_cents"] == -(max(club.cash_cents, 0) // 100) * 100
