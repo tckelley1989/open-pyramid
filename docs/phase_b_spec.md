@@ -387,7 +387,7 @@ Club screen: owner type, wealth and confidence; coach and his quality band; each
 | BM.3b | General manager quality: budget plan, price per player, star bias, scouting by skill, overspending by owner type (Ruling 6) (done) |
 | BM.4 | Keeping, selling and releasing; invariant 19 (done) |
 | BM.5 | Owner goals, fan expectation, the head coach, confidence and firing; the season objective and fire-coach decisions; simple club sales (Ruling 5) (done) |
-| BM.6 | Interface (Club and Window screens), playtest CLI, regenerated hashes, full recalibration, a bots run and a playtest round |
+| BM.6 | Interface (Club and Window screens), playtest CLI, regenerated hashes, full recalibration, a bots run and a playtest round (6a determinism, Ruling 8 and the interface, and 6b calibration, done; the playtest round remains) |
 
 ### BM implementation decisions
 
@@ -525,6 +525,14 @@ The top metro's share of titles is a related tension to watch in B3. New York ha
 - **Check.** Invariant 14 (run_season, a Game stepped by day, and an all-Auto Game owning a Tier 2 club that is never sold give the same five season hashes) holds on seeds 1 to 10. The hashes are identical with numpy's AVX-512, AVX2 and baseline (SSE) paths.
 - **Hashes.** Regenerated: rounding, the whole-cent limits and the exact grid change near-ties from the first window.
 - **Ruling 8.** The market notes each released player's club before `release_over_budget` runs. That club is barred from him for the window: it can't bid for him (his bids are void from the start) and the fill can't pick him. Invariant 18 is back to its full form, and `test_ruling_8_no_release_and_resign` checks that no released player appears among his old club's signings in the same window. Both fail without the bar (p005662 re-signed at a lower wage). Hashes regenerated again: some released players now sign elsewhere or stay free.
+- **The Window screen's lines.** `world.last_window["detail"]` holds one line per move: kind (signing, sale, fill, release, abroad), player, position, age, ability, from, to, fee, wage and top reason. Fee is the transfer fee for a sale or a departure abroad and the buyout for a release; a release has no reason, since it isn't his choice.
+  - **Top reason.** The term (money, playing time, market or home, the four weighted terms of his utility, `players.utility_terms`) in which the alternative he took beat his runner-up most. That is chosen here; the spec named the reasons but not the rule.
+  - **Runner-up.** At each settlement of a player the market notes his second-best entry: a rival club's best offer, staying at his club, or abroad. A contracted player leaving abroad is weighed against staying, and a free agent leaving abroad against his best domestic offer.
+  - **No runner-up.** A fill, or a signing no one contested, shows his offer's largest term.
+  - **Results unchanged.** The lines are a record only: they draw nothing and the result hashes are unchanged.
+- **Club screen.** Owner type, wealth and confidence, and the head coach's and general manager's bands, as metrics. The owner's figure and objective, the two staff contracts (wage and end), and each player's role (starter, rotation or bench by ability rank at his position, `players.squad_roles`) with wage and contract.
+- **Window screen.** Counts by kind, a filter for your club and for kinds, and the table of lines with club names (a free agent's "from" and a departure's "to" say so).
+- **Playtest CLI.** `window [--mine] [--kind ...]` prints the same lines. `club` adds the owner's wealth, confidence and objective, both staff bands with wage and contract, and each player's role.
 
 ### Rulings (December 7)
 

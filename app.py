@@ -20,7 +20,7 @@ import streamlit as st
 from pyramid.decisions import AUTO, REGISTRY
 from pyramid.finance import Cat, TravelPolicy
 from pyramid.game import Game, advance, decide, new_game
-from pyramid.players import POSITIONS, best_xi, squad_budget_cents, squad_of
+from pyramid.players import POSITIONS, best_xi, squad_budget_cents, squad_of, squad_roles
 from pyramid.report import REVENUE_CATS, season_of
 from pyramid.staff import band as gm_band
 from pyramid.staff import coach_band
@@ -52,7 +52,7 @@ def _save_key() -> bytes | None:
 
 SAVE_KEY = _save_key()
 HOSTED = SAVE_KEY is not None
-SCREENS = ["Home", "Decisions", "League", "Club", "Finances", "History"]
+SCREENS = ["Home", "Decisions", "League", "Club", "Window", "Finances", "History"]
 TRAVEL_FIELDS = ("bus_max_miles", "far_mode", "hotel", "day_before_miles")
 
 
@@ -437,30 +437,69 @@ def screen_club(g: Game) -> None:
     cols[2].metric("Edge", f"{club.edge:+.1f}")
     cols[3].metric("Morale", f"{club.morale:+.2f}")
     cols[4].metric("Cash", dollars(club.cash_cents))
+    cfg, o = g.world.config, club.owner
+    if o:
+        cols = st.columns(5)
+        cols[0].metric("Owner", o.owner_type.replace("_", " "))
+        cols[1].metric("Wealth", dollars(o.wealth_cents))
+        cols[2].metric("Confidence", f"{o.confidence:.2f}")
+        cols[3].metric("Head coach", coach_band(club.coach.quality, cfg) if club.coach else "-")
+        cols[4].metric("General manager", gm_band(club.gm.s, cfg) if club.gm else "-")
     if in_league(g, cid):
-        o = club.owner
-        st.write(f"Squad budget {dollars(squad_budget_cents(club, g.world))}; owner: "
-                 f"{o.owner_type.replace('_', ' ')}, wealth {dollars(o.wealth_cents)}, "
-                 f"this season's figure {dollars(o.figure_cents)}")
-    if club.gm:
-        st.write(f"General manager: {gm_band(club.gm.s, g.world.config)}")
-    if club.coach and club.owner:
-        st.write(f"Head coach: {coach_band(club.coach.quality, g.world.config)}; owner's objective "
-                 f"{(club.owner.objective or '-').replace('_', ' ')}, confidence "
-                 f"{club.owner.confidence:.2f}")
+        st.write(f"Squad budget {dollars(squad_budget_cents(club, g.world))}; owner's figure this "
+                 f"season {dollars(o.figure_cents)}; objective "
+                 f"{(o.objective or '-').replace('_', ' ')}")
+    staff = [(label, x) for label, x in (("Head coach", club.coach), ("General manager", club.gm)) if x]
+    if staff:
+        st.write("; ".join(f"{label}: {dollars(x.wage_cents)} a season to {x.contract_end}"
+                           for label, x in staff if x.contract_end is not None))
     squad = squad_of(cid, g.world)
     if squad:
         xi = {p.player_id for p in best_xi(club, g.world)} if in_league(g, cid) else set()
+        roles = squad_roles(squad, g.world)
         st.dataframe(pd.DataFrame(
             [{"XI": "*" if p.player_id in xi else "", "Player": p.name or p.player_id,
-              "Home": (p.home_metro or "abroad").split("-")[0], "Pos": p.position,
-              "Age": p.age, "Ability": p.ability, "Home-grown": p.home_grown,
+              "Role": roles[p.player_id], "Pos": p.position, "Age": p.age, "Ability": p.ability,
+              "Home": (p.home_metro or "abroad").split("-")[0], "Home-grown": p.home_grown,
               "Wage": dollars(p.wage_cents), "Contract to": p.contract_end} for p in
              sorted(squad, key=lambda p: (POSITIONS.index(p.position),
                                           -p.ability))]),
             hide_index=True)
     else:
         st.write("No players: the club is in the Tier 4 pool.")
+
+
+KIND_LABELS = {"signing": "Signing", "sale": "Sale", "fill": "Signing (fill)",
+               "release": "Release", "abroad": "Left for abroad"}
+
+
+def screen_window(g: Game) -> None:
+    window = g.world.last_window or {}
+    lines = window.get("detail", [])
+    st.subheader(f"Transfer window, July {g.world.season_year}")
+    if not lines:
+        st.write("No window yet: the first runs at the end of this season.")
+        return
+    counts = {k: sum(x["kind"] == k for x in lines) for k in KIND_LABELS}
+    cols = st.columns(len(KIND_LABELS))
+    for col, (k, label) in zip(cols, KIND_LABELS.items()):
+        col.metric(label, counts[k])
+    mine = st.checkbox("Only my club", key="window_mine", value=False)
+    kinds = st.multiselect("Moves", list(KIND_LABELS), default=list(KIND_LABELS),
+                           format_func=KIND_LABELS.get, key="window_kinds")
+    where = lambda c, gone: name(g, c) if c else gone
+    rows = [x for x in lines if x["kind"] in kinds
+            and (not mine or g.club_id in (x["from"], x["to"]))]
+    st.dataframe(pd.DataFrame(
+        [{"Move": KIND_LABELS[x["kind"]], "Player": x["name"], "Pos": x["position"],
+          "Age": x["age"], "Ability": x["ability"], "From": where(x["from"], "free agent"),
+          "To": where(x["to"], "abroad" if x["kind"] == "abroad" else "free agent"),
+          "Fee": dollars(x["fee_cents"]) if x["fee_cents"] else "",
+          "Wage": dollars(x["wage_cents"]), "Top reason": x["reason"]} for x in rows]),
+        hide_index=True)
+    st.caption("Fee: the transfer fee for a sale or a departure abroad, the buyout for a "
+               "release. Top reason: where the move he made beat his next-best alternative most "
+               "(money, playing time, market or home).")
 
 
 def screen_finances(g: Game) -> None:
@@ -528,7 +567,8 @@ def main() -> None:
     screen = st.radio("Screen", SCREENS, horizontal=True, key="screen",
                       label_visibility="collapsed")
     {"Home": screen_home, "Decisions": screen_decisions, "League": screen_league,
-     "Club": screen_club, "Finances": screen_finances, "History": screen_history}[screen](g)
+     "Club": screen_club, "Window": screen_window, "Finances": screen_finances,
+     "History": screen_history}[screen](g)
 
 
 main()

@@ -406,6 +406,18 @@ def _home_scores(home_of: np.ndarray, homes: list[tuple[float, float]], club: Cl
     return scores[home_of]          # -1 picks the import score at the end
 
 
+def squad_roles(squad: list[Player], world: World) -> dict[str, str]:
+    """Each player's role in his squad: starter, rotation or bench, by ability rank at his
+    position (ties: player_id), as role_time counts it."""
+    formation, out = world.config["players"]["formation"], {}
+    for pos in POSITIONS:
+        at_pos = sorted((p for p in squad if p.position == pos), key=lambda p: (-p.ability, p.player_id))
+        for rank, p in enumerate(at_pos, start=1):
+            out[p.player_id] = ("starter" if rank <= formation[pos] else
+                                "rotation" if rank == formation[pos] + 1 else "bench")
+    return out
+
+
 def role_time(rank: int, position: str, world: World) -> float:
     """Playing time for the rank a player would hold at his position (1 = best)."""
     starters = world.config["players"]["formation"][position]
@@ -420,6 +432,29 @@ def utility(p: Player, wage: float, reference: float, time: float, market: float
     w = p.pref
     return (w.money * math.log(wage / reference) + w.time * time + w.market * market
             + w.home * home)
+
+
+REASONS = ("money", "playing time", "market", "home")   # the Window screen's top reason
+
+
+def utility_terms(p: Player, wage: float, reference: float, time: float, market: float,
+                  home: float) -> list[float]:
+    """utility's four weighted terms, in REASONS order (they sum to the utility)."""
+    w = p.pref
+    return [w.money * math.log(wage / reference), w.time * time, w.market * market,
+            w.home * home]
+
+
+def top_reason(gain: list[float]) -> str:
+    """The REASONS entry with the largest gain (ties: the first)."""
+    return REASONS[max(range(len(REASONS)), key=lambda i: (gain[i], -i))]
+
+
+def _abroad_terms(p: Player, world: World) -> list[float]:
+    tcfg, m = world.config["transfers"], world.config["market"]
+    ww = world_wage_cents(p.ability, tcfg)
+    return utility_terms(p, ww, ww / tcfg["home_preference"], m["abroad_time"], m["abroad_market"],
+                         0.0)
 
 
 def abroad_eligible(p: Player, world: World) -> bool:
@@ -441,9 +476,10 @@ def _rank_at(ability: float, position: str, squad: list[Player], exclude: str | 
                    and q.ability > ability)
 
 
-def _abroad_departures(world: World, ledger: list[Entry], coords: dict) -> list[str]:
+def _abroad_departures(world: World, ledger: list[Entry], coords: dict) -> list[dict]:
     """Contracted players weigh abroad against staying; those who prefer abroad leave and
-    their club books the sale fee (sale_fee_multiple x world wage, TRANSFER)."""
+    their club books the sale fee (sale_fee_multiple x world wage, TRANSFER). Returns the
+    Window screen's line for each."""
     tcfg = world.config["transfers"]
     in_window = set(_league_club_ids(world))
     day = _window_day(world)
@@ -455,19 +491,29 @@ def _abroad_departures(world: World, ledger: list[Entry], coords: dict) -> list[
         if p.club_id not in in_window or not abroad_eligible(p, world):
             continue
         club = world.clubs[p.club_id]
-        stay = fix(utility(p, p.wage_cents, asking_wage_cents(p, club, world),
-                           role_time(_rank_at(p.ability, p.position, squads[club.club_id], pid),
-                                     p.position, world),
-                           market_score(club, world), home_score(p, club, world, coords)),
-                   world.config)
+        stay_args = (p, p.wage_cents, asking_wage_cents(p, club, world),
+                     role_time(_rank_at(p.ability, p.position, squads[club.club_id], pid),
+                               p.position, world),
+                     market_score(club, world), home_score(p, club, world, coords))
+        stay = fix(utility(*stay_args), world.config)
         if abroad_utility(p, world) > stay:
             fee = round(tcfg["sale_fee_multiple"] * world_wage_cents(p.ability, tcfg))
             post(world, ledger, club.club_id, day, Cat.TRANSFER, fee,
                  f"{p.name or pid} ({pid}) sold abroad (ability {p.ability})")
-            gone.append(pid)
-    for pid in gone:
-        del world.players[pid]
+            gain = [a - b for a, b in zip(_abroad_terms(p, world), utility_terms(*stay_args))]
+            gone.append(_line("abroad", p, club.club_id, None, fee,
+                              world_wage_cents(p.ability, tcfg), top_reason(gain)))
+    for line in gone:
+        del world.players[line["player_id"]]
     return gone
+
+
+def _line(kind: str, p: Player, from_club: str | None, to_club: str | None, fee: int,
+          wage: int, reason: str) -> dict:
+    """One line of the Window screen (world.last_window["detail"])."""
+    return {"kind": kind, "player_id": p.player_id, "name": p.name or p.player_id,
+            "position": p.position, "age": p.age, "ability": p.ability, "from": from_club,
+            "to": to_club, "fee_cents": int(fee), "wage_cents": int(wage), "reason": reason}
 
 
 OWN = -3             # a contracted player holding his own club (staying)
@@ -540,7 +586,14 @@ def _market(world: World, ledger: list[Entry], rng: Generator) -> dict:
     coords = _metro_coords(world)
     abroad_gone = _abroad_departures(world, ledger, coords)
     was_at = {pid: p.club_id for pid, p in world.players.items() if p.club_id is not None}
+    wage_was = {pid: p.wage_cents for pid, p in world.players.items() if p.club_id is not None}
+    n_posted = len(ledger)
     released = release_over_budget(world, ledger)
+    buyout = {pid: -e.cents for e in ledger[n_posted:] for pid in released
+              if e.memo.endswith(f"({pid}) released")}
+    detail = list(abroad_gone)
+    detail += [_line("release", world.players[pid], was_at[pid], None, buyout.get(pid, 0),
+                     wage_was[pid], "") for pid in released]
 
     club_ids = _league_club_ids(world)
     clubs = [world.clubs[cid] for cid in club_ids]
@@ -633,14 +686,19 @@ def _market(world: World, ledger: list[Entry], rng: Generator) -> dict:
     held_by = np.full(n, NOBODY, dtype=int)
     held_wage = np.zeros(n)
     held_u = np.full(n, -np.inf)
+    stay_terms: dict[int, list[float]] = {}   # a contracted player's terms for staying
+    runner_up = np.full(n, NOBODY, dtype=int)  # his best other alternative at the last settlement
+    runner_steps = np.zeros(n, dtype=int)
+    held_steps = np.zeros(n, dtype=int)        # raise steps of the offer he holds
     for j, p in enumerate(fa):
         if contracted[j]:                                # he holds staying at his club
             club = world.clubs[p.club_id]
             rank = _rank_at(p.ability, p.position, squads[p.club_id], p.player_id)
-            held_by[j], held_u[j] = OWN, fix(utility(
-                p, p.wage_cents, asking_wage_cents(p, club, world),
-                role_time(rank, p.position, world), market_score(club, world),
-                home_score(p, club, world, coords)), world.config)
+            stay_args = (p, p.wage_cents, asking_wage_cents(p, club, world),
+                         role_time(rank, p.position, world), market_score(club, world),
+                         home_score(p, club, world, coords))
+            held_by[j], held_u[j] = OWN, fix(utility(*stay_args), world.config)
+            stay_terms[j] = utility_terms(*stay_args)
         elif abroad_eligible(p, world):
             held_by[j], held_u[j] = ABROAD, abroad_utility(p, world)
     covered = [{pos: 0 for pos in POSITIONS} for _ in clubs]
@@ -698,6 +756,7 @@ def _market(world: World, ledger: list[Entry], rng: Generator) -> dict:
     metro_at = {m: i for i, m in enumerate(metros)}
     home_of = np.array([metro_at[p.home_metro] if p.home_metro else -1 for p in fa], dtype=int)
     start = np.array([formation[POSITIONS[q]] for q in fa_pos])
+    time_of, home_of_club = [], []   # each club's playing time and home score, per player
     useful = []   # spec: a contracted target must start for the club or beat its weakest there
     base_u = []   # each club's offer utility for each player at his reference wage
     price = []    # each club's general manager's price for each player (Ruling 6)
@@ -713,6 +772,8 @@ def _market(world: World, ledger: list[Entry], rng: Generator) -> dict:
                                 default=0.0) for pos in POSITIONS])
         useful.append(~contracted | (rank <= start) | (perceived[ci] > weakest[fa_pos]))
         home = _home_scores(home_of, homes, club, world)
+        time_of.append(time)
+        home_of_club.append(home)
         base_u.append(fix_array(fa_pref[:, 0] * time + fa_pref[:, 1] * mscore[ci]
                                 + fa_pref[:, 2] * home, world.config))
         pl = plan[ci]
@@ -849,6 +910,7 @@ def _market(world: World, ledger: list[Entry], rng: Generator) -> dict:
                          reverse=True)
             u_win, winner, max_steps = entries[0]
             runner = entries[1][0] if len(entries) > 1 else -np.inf
+            runner_up[j], runner_steps[j] = entries[1][1:] if len(entries) > 1 else (NOBODY, 0)
             if winner in (ABROAD, OWN):
                 for _, ci, _ in bids[j]:
                     void[ci, j] = True                       # beaten by staying or abroad
@@ -890,7 +952,7 @@ def _market(world: World, ledger: list[Entry], rng: Generator) -> dict:
                 imports_used[s_ci] -= not fa[j].home_grown
             if contracted[j]:
                 fees_held[winner] += fee_mult * wage
-            held_by[j], held_wage[j] = winner, wage
+            held_by[j], held_wage[j], held_steps[j] = winner, wage, k_need
             held_u[j] = fix(base_u[winner][j] + money[j] * k_need * step, world.config)
             if u_win < held_umax[j]:
                 pos_ver[pos] += 1
@@ -898,6 +960,27 @@ def _market(world: World, ledger: list[Entry], rng: Generator) -> dict:
             covered[winner][pos] += 1
             held_sum[winner] += wage
             held_imports[winner] += not fa[j].home_grown
+
+    def terms(j: int, who: int, steps: int) -> list[float]:
+        """Player j's four utility terms for an alternative: a club's offer at `steps` raise
+        steps, staying (OWN), or abroad."""
+        p = fa[j]
+        if who == OWN:
+            return stay_terms[j]
+        if who == ABROAD:
+            return _abroad_terms(p, world)
+        w = p.pref
+        return [w.money * steps * step, w.time * time_of[who][j], w.market * mscore[who],
+                w.home * home_of_club[who][j]]
+
+    def reason(j: int, who: int, steps: int) -> str:
+        """Where the alternative he took beat his runner-up most (his offer's largest term if
+        he had no other)."""
+        mine = terms(j, who, steps)
+        if runner_up[j] == NOBODY:
+            return top_reason(mine)
+        other = terms(j, int(runner_up[j]), int(runner_steps[j]))
+        return top_reason([a - b for a, b in zip(mine, other)])
 
     # Signing: players sign the offers they hold; free agents holding abroad leave.
     signed, left_abroad, moves = 0, [], []
@@ -912,6 +995,14 @@ def _market(world: World, ledger: list[Entry], rng: Generator) -> dict:
             post(world, ledger, from_club, day, Cat.TRANSFER, fee,
                  f"{p.name or p.player_id} ({p.player_id}) sold to {buyer}")
             sales.append((p.player_id, from_club, buyer, fee))
+            detail.append(_line("sale", p, from_club, buyer, fee, int(held_wage[j]),
+                                reason(j, int(held_by[j]), int(held_steps[j]))))
+        elif held_by[j] >= 0:
+            detail.append(_line("signing", p, None, clubs[held_by[j]].club_id, 0,
+                                int(held_wage[j]), reason(j, int(held_by[j]), int(held_steps[j]))))
+        elif held_by[j] == ABROAD and not contracted[j]:
+            detail.append(_line("abroad", p, None, None, 0, world_wage_cents(p.ability, tcfg),
+                                reason(j, ABROAD, 0)))
         if held_by[j] >= 0:
             _sign(p, clubs[held_by[j]], world, rng, int(held_wage[j]))
             open_slots[held_by[j]][p.position] -= 1
@@ -945,6 +1036,8 @@ def _market(world: World, ledger: list[Entry], rng: Generator) -> dict:
                     cost = np.where(at_pos, ref[club.tier], np.inf)
                     cheapest = at_pos & (cost == cost.min())
                     j = int(np.argmax(np.where(cheapest, perceived[ci], -np.inf)))
+                detail.append(_line("fill", fa[j], None, club.club_id, 0, int(ref[club.tier][j]),
+                                    top_reason(terms(j, ci, 0))))
                 _sign(fa[j], club, world, rng, int(ref[club.tier][j]))
                 alive[j] = False
                 open_slots[ci][pos] -= 1
@@ -955,7 +1048,8 @@ def _market(world: World, ledger: list[Entry], rng: Generator) -> dict:
     report = {"rounds": rounds, "signed": signed, "fills": fills,
               "abroad_contracted": len(abroad_gone), "abroad_free": len(left_abroad),
               "released": released, "sales": sales,
-              "moves": moves, "held_by_round": history, "bids_by_round": bid_counts}
+              "moves": moves, "held_by_round": history, "bids_by_round": bid_counts,
+              "detail": detail}   # the Window screen: one line per move (BM.6a)
     world.last_window = report
     return report
 

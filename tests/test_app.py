@@ -72,7 +72,8 @@ def test_start_screen_and_new_game(base_game):
     assert [m.label for m in at.metric][:2] == ["Date", "Cash"]
 
 
-@pytest.mark.parametrize("screen", ["Home", "Decisions", "League", "Club", "Finances", "History"])
+@pytest.mark.parametrize("screen", ["Home", "Decisions", "League", "Club", "Window", "Finances",
+                                    "History"])
 def test_every_screen_renders(base_game, screen):
     at = app_with(base_game)
     go(at, screen)
@@ -205,4 +206,24 @@ def test_club_screen_shows_general_manager_band(base_game):
     from pyramid.staff import band
     at = go(app_with(base_game), "Club")
     gm = base_game.world.clubs[base_game.club_id].gm
-    assert any(f"General manager: {band(gm.s, base_game.world.config)}" == m.value for m in at.markdown)
+    shown = {m.label: m.value for m in at.metric}
+    assert shown["General manager"] == band(gm.s, base_game.world.config)
+
+
+def test_window_screen_lists_moves(base_game):
+    at = go(app_with(base_game), "Window")
+    lines = base_game.world.last_window["detail"]
+    assert len(at.dataframe[0].value) == len(lines)
+    at.checkbox(key="window_mine").check().run()
+    assert not at.exception, at.exception
+    mine = [x for x in lines if base_game.club_id in (x["from"], x["to"])]
+    assert len(at.dataframe[0].value) == len(mine)
+
+
+def test_club_screen_shows_owner_staff_and_roles(base_game):
+    at = go(app_with(base_game), "Club")
+    labels = [m.label for m in at.metric]
+    assert {"Owner", "Wealth", "Confidence", "Head coach", "General manager"} <= set(labels)
+    table = at.dataframe[0].value
+    assert set(table["Role"]) <= {"starter", "rotation", "bench"} and "Wage" in table and \
+        "Contract to" in table
