@@ -556,6 +556,10 @@ The top metro's share of titles is a related tension to watch in B3. New York ha
   - **`decide … auto`:** says what Auto chose (the owner figure and whether it is the stance, the objective and whether it is the owner's own rule, fire or keep, the travel policy). Every `decide` reports the decision as it now stands.
   - **Status:** once season budget and objective are decided, status shows the decided figure (your figure capped at cash, or the stance) and objective, before they take effect at the rollover or, in the first June, on June 30.
   - Results are unchanged.
+- **7. Champions in the history.** Checked: `SeasonSummary.champion_id` is the title playoff's winner (the winner of its final), and `title` is true when that is your club. Over six seasons of seed 301 the playoff champion was not the table winner in two. The data was right; what the testers met was an unexplained playoff. The fix is labels:
+  - **CLI history:** starts with one line on the title playoff (the top `title_playoff_clubs` of Tier 1 play it). Each season names both the Tier 1 table winner and the title playoff champion, and your row is marked TITLE PLAYOFF CHAMPIONS or TOP OF THE TABLE.
+  - **App History screen:** has both columns and the same note.
+  - Results are unchanged.
 ### Rulings (December 7)
 
 1. **Owner wealth and type shares** stay as written as starting values. BM.6 calibrates them, together with the cost levels below, until the spending and finish targets hold.

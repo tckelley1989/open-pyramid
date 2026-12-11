@@ -266,17 +266,30 @@ def show_finances(g: Game) -> None:
               f"profit {usd(h.profit_cents)}, end cash {usd(h.end_cash_cents)}")
 
 
+def table_winner(h) -> str | None:
+    """The club top of Tier 1's table in a finished season (not the champion: BM.7a)."""
+    key = next((k for k in h.tables if k.startswith("1 ")), None)
+    return h.tables[key][0].club_id if key and h.tables[key] else None
+
+
 def show_history(g: Game) -> None:
     if not g.history:
         print("No finished seasons yet.")
+        return
+    n = g.world.config["movement"]["title_playoff_clubs"]
+    print(f"The Tier 1 title goes to the winner of a playoff among the top {n} of the table, "
+          "so the champion is not always the club that finished first.")
     for h in g.history:
         champ = name(g, h.champion_id) if h.champion_id else "-"
+        top = table_winner(h)
         place = (f"finished {h.position}/{h.league_size}" if h.position
                  else "in the Tier 4 pool (no league games)")
-        print(f"{h.season_year}: Tier {h.tier} {h.division}, {place}"
-              f"{' (CHAMPIONS)' if h.title else ''}{', ' + h.movement if h.movement else ''}; "
-              f"Tier 1 champion {champ}; owner money {usd(h.owner_cents)} (figure "
-              f"{usd(h.figure_cents)} + cover {usd(h.cover_cents)})")
+        marks = ((" (TITLE PLAYOFF CHAMPIONS)" if h.title else "")
+                 + (" (TOP OF THE TABLE)" if top == g.club_id else ""))
+        print(f"{h.season_year}: Tier {h.tier} {h.division}, {place}{marks}"
+              f"{', ' + h.movement if h.movement else ''}; Tier 1 table winner "
+              f"{name(g, top) if top else '-'}, title playoff champion {champ}; owner money "
+              f"{usd(h.owner_cents)} (figure {usd(h.figure_cents)} + cover {usd(h.cover_cents)})")
 
 
 def print_events(events) -> None:

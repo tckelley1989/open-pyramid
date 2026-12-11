@@ -240,3 +240,16 @@ def test_window_screen_labels_from_your_side(base_game):
     g.world.last_window = {"detail": [line, {**line, "from": g.club_id, "to": other}]}
     at = go(app_with(g), "Window")
     assert list(at.dataframe[0].value["Move"]) == ["Buy", "Sale"]
+
+
+def test_history_labels_table_winner_and_playoff_champion(point_game):
+    g = copy.deepcopy(point_game)
+    decide(g, "season_budget", dict(AUTO))
+    while not g.history:
+        for p in list(g.pending):
+            decide(g, p.decision_id, dict(AUTO))
+        advance(g, "season")
+    at = go(app_with(g), "History")
+    table = at.dataframe[0].value
+    assert {"Tier 1 table winner", "Title playoff champion"} <= set(table.columns)
+    assert any("playoff among the top" in c.value for c in at.caption)

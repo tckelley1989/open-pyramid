@@ -67,3 +67,30 @@ def test_status_shows_the_decided_figure_and_objective_at_once(june, capsys):
     playtest.show_status(g)
     assert "Decided for season 1: owner figure $1,000,000, objective survival" in \
         capsys.readouterr().out
+
+
+@pytest.fixture(scope="module")
+def one_season(june):
+    from pyramid.decisions import AUTO
+    from pyramid.game import advance, decide
+    g = copy.deepcopy(june)
+    while not g.history:
+        for p in list(g.pending):
+            decide(g, p.decision_id, dict(AUTO))
+        advance(g, "season")
+    return g
+
+
+def test_history_champion_is_the_title_playoff_winner(one_season, capsys):
+    """The champion column is the title playoff's winner (it was: the testers saw the table
+    winner differ from it), and both are labelled so neither is mistaken for the other."""
+    g = one_season
+    (h,) = g.history
+    final = h.title_rounds[-1]                           # the final: one tie
+    assert h.champion_id == final[0][2]
+    t1 = h.tables[next(k for k in h.tables if k.startswith("1 "))]
+    playtest.show_history(g)
+    out = capsys.readouterr().out
+    assert "winner of a playoff among the top" in out
+    assert (f"Tier 1 table winner {playtest.name(g, t1[0].club_id)}, title playoff champion "
+            f"{playtest.name(g, h.champion_id)}") in out

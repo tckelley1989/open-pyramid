@@ -548,21 +548,31 @@ def screen_finances(g: Game) -> None:
             "End cash": dollars(h.end_cash_cents)} for h in reversed(past)]), hide_index=True)
 
 
+def _table_winner(h) -> str | None:
+    """The club top of Tier 1's table in a finished season (not the champion: BM.7a)."""
+    key = next((k for k in h.tables if k.startswith("1 ")), None)
+    return h.tables[key][0].club_id if key and h.tables[key] else None
+
+
 def screen_history(g: Game) -> None:
     if not g.history:
         st.info("No finished seasons yet.")
         return
+    st.caption(f"The Tier 1 title goes to the winner of a playoff among the top "
+               f"{g.world.config['movement']['title_playoff_clubs']} of the table, so the "
+               "champion is not always the club that finished first.")
     titles = sum(h.title for h in g.history)
     cols = st.columns(3)
     cols[0].metric("Seasons", len(g.history))
-    cols[1].metric("Titles", titles)
+    cols[1].metric("Titles (playoff)", titles)
     cols[2].metric("Best finish in Tier 1",
                    min((h.position for h in g.history if h.tier == 1), default="-"))
     st.dataframe(pd.DataFrame([{
         "Season": h.season_year, "Tier": h.tier, "Division": h.division,
         "Finish": h.position, "Points": h.row.points if h.row else None,
-        "Champion": name(g, h.champion_id) if h.champion_id else "",
-        "Title": "yes" if h.title else "", "Moved": h.movement or "",
+        "Tier 1 table winner": name(g, top) if (top := _table_winner(h)) else "",
+        "Title playoff champion": name(g, h.champion_id) if h.champion_id else "",
+        "Your title": "playoff champions" if h.title else "", "Moved": h.movement or "",
         "Owner money": dollars(h.owner_cents), "Figure": dollars(h.figure_cents),
         "Cover": dollars(h.cover_cents)} for h in g.history]),
         hide_index=True)
