@@ -1,0 +1,1241 @@
+Transfer window, July 2032: 734 signing, 399 sale, 42 fill, 63 release, 0 abroad
+Move     Player                 Pos Age Abil From                   To                              Fee         Wage  Reason
+release  Chase Castillo         FW   31   93 Rose City Albion       free agent               $4,802,353   $9,604,706  
+release  Justin Tran            MF   19  122 Rose City Albion       free agent              $13,097,327   $8,731,551  
+release  Adama Meijer           GK   28  144 Rose City Albion       free agent               $3,401,298   $6,802,597  
+release  Daniel Fernandez       MF   30   68 Rose City Albion       free agent               $2,782,141   $2,782,141  
+release  Mateo Wright           GK   30  129 Rose City Albion       free agent               $2,376,778   $4,753,557  
+release  Juan Salazar           FW   27  114 Dallas Rovers          free agent               $4,409,874   $8,819,749  
+release  Gabriel Kelley         MF   24   73 Real Cincinnati        free agent               $4,928,733   $4,928,733  
+release  Jack Ford              FW   25   69 Real Cincinnati        free agent               $3,703,030   $3,703,030  
+release  Alan Shaw              FW   20  144 Real Cincinnati        free agent               $6,560,144   $6,560,144  
+release  Jason Bailey           FW   24   76 Real Cincinnati        free agent               $3,366,391   $3,366,391  
+release  Peter Rice             MF   29   70 Real Cincinnati        free agent               $1,391,071   $2,782,141  
+release  Larry Sanders          DF   19   97 Real Cincinnati        free agent               $5,049,586   $3,366,391  
+release  Declan Mason           FW   32   21 Harbor Athletic        free agent                 $250,196     $500,393  
+release  Theo Rivera            GK   31   96 Harbor Athletic        free agent               $1,727,491   $1,727,491  
+release  Arthur Martin          MF   23   54 Harbor Athletic        free agent                 $953,454     $476,727  
+release  Alexander Dixon        MF   24   92 Harbor Athletic        free agent                 $908,212     $605,475  
+release  Gonzalo Romero         DF   27   95 Harbor Athletic        free agent                 $801,195     $534,130  
+release  Jerry Russell          DF   21   96 Harbor Athletic        free agent                 $787,979     $393,989  
+release  Evan Butler            FW   30   47 Harbor Athletic        free agent                 $207,136     $138,091  
+release  Eric Reyes             MF   24   44 Harbor Athletic        free agent                 $171,187     $114,125  
+release  Terrell Diaz           GK   18   59 Harbor Athletic        free agent                 $227,850     $151,900  
+release  Donald Myers           DF   23   77 Harbor Athletic        free agent                 $250,635     $167,090  
+release  Cameron Baker          MF   29   85 Gulf United            free agent               $1,854,761   $1,236,507  
+release  Cole Murray            DF   31   58 Gulf United            free agent                 $767,774     $767,774  
+release  Darius Green           MF   28   88 Gulf United            free agent                 $510,953   $1,021,907  
+release  Gregory Wilson         DF   22  108 Gulf United            free agent               $1,337,770     $668,885  
+release  Rowan Palmer           DF   28   61 Gulf United            free agent                 $222,397     $222,397  
+release  Blake Green            DF   31   54 River City County      free agent                 $383,887     $767,774  
+release  Thomas Robertson       GK   32   39 River City County      free agent                 $238,364     $476,727  
+release  Jonathan Reynolds      DF   21  101 River City County      free agent                 $383,887     $767,774  
+release  Benjamin Morales       FW   27   40 River City County      free agent                 $148,005     $296,010  
+release  Logan Griffin          FW   21   78 River City County      free agent                 $262,200     $524,400  
+release  Albert Morris          DF   25   57 River City County      free agent                 $358,172     $358,172  
+release  Kwame Andersen         DF   26  110 River City County      free agent                 $651,907     $651,907  
+release  Hunter Wagner          FW   20   48 River City County      free agent                 $244,636     $244,636  
+release  Raymond Hunt           MF   25   66 River City County      free agent                 $651,222     $325,611  
+release  Jason Jenkins          MF   25   47 River City County      free agent                 $183,799     $183,799  
+release  Richard Jimenez        DF   22   49 River City County      free agent                 $250,635     $167,090  
+release  Cameron Alexander      DF   22   84 River City County      free agent                 $244,636     $244,636  
+release  Jacob Mills            MF   25   87 Hill Country City      free agent              $13,097,327   $8,731,551  
+release  Blake Fox              MF   30   67 Santa Clara Athletic   free agent                 $929,006     $929,006  
+release  Isaac Jackson          MF   26   67 Santa Clara Athletic   free agent                 $844,551     $844,551  
+release  Graham Tran            MF   27   51 Santa Clara Athletic   free agent                 $634,524     $634,524  
+release  Christian Salazar      MF   22   67 Santa Clara Athletic   free agent               $1,151,661     $767,774  
+release  Luis Turner            GK   22   81 Santa Clara Athletic   free agent                 $786,600     $524,400  
+release  Spencer Holmes         GK   25   90 Santa Clara Athletic   free agent                 $716,344     $358,172  
+release  Jose Palmer            DF   26   62 Santa Clara Athletic   free agent                 $222,397     $222,397  
+release  Vincent King           GK   22   58 Patapsco AFC           free agent                 $393,989     $196,995  
+release  Gerald Gutierrez       DF   27   42 Bulloch Wanderers      free agent                 $148,005     $148,005  
+release  Daniel Myers           MF   23   52 Bulloch Wanderers      free agent                 $296,010     $148,005  
+release  Carlos Snyder          DF   22   37 Bulloch Wanderers      free agent                 $137,849      $91,899  
+release  Terrell Phillips       MF   19   52 Bulloch Wanderers      free agent                 $166,798     $111,198  
+release  Liam Brooks            DF   25   71 Bulloch Wanderers      free agent                 $222,008     $148,005  
+release  Blake Shaw             DF   23   72 Bulloch Wanderers      free agent                 $134,550     $134,550  
+release  Isaac Soto             FW   21   38 Bulloch Wanderers      free agent                 $103,568      $69,045  
+release  Jesse López            DF   34   80 Bulloch Wanderers      free agent                  $57,787     $115,574  
+release  Nathan Alvarez         MF   31   50 Bulloch Wanderers      free agent                  $31,384      $62,769  
+release  Eric Murray            DF   28   49 Union Corpus Christi   free agent                 $166,798     $111,198  
+release  Paul Ruiz              DF   32   45 Union Corpus Christi   free agent                  $50,545     $101,089  
+release  Randy Reed             FW   29   44 Glass City Albion      free agent                  $98,497     $196,995  
+release  Kevin Vasquez          GK   23   57 Emerald County         free agent                 $202,179     $101,089  
+release  Bruce Cole             DF   23   45 Emerald County         free agent                 $151,900      $75,950  
+release  Noah Nichols           MF   20   49 Racing Oxnard          free agent                 $113,925      $75,950  
+signing  Mason Morris           MF   35   61 free agent             Tulsa Albion                            $524,400  home
+signing  Dylan Washington       MF   35   38 free agent             Real Four Lakes                         $202,179  market
+signing  Stephen Woods          GK   34   55 free agent             Chattahoochee County                    $148,005  market
+signing  Patrick Gonzalez       GK   34   55 free agent             Indianapolis SC                         $358,172  home
+signing  Nicholas Kim           GK   34   53 free agent             Wachusett SC                             $75,950  playing time
+sale     Cole Tran              DF   34  119 Chicago Wanderers      Sound Rovers             $6,363,543   $1,590,886  market
+signing  Reid Kelly             DF   34   38 free agent             Charter Oak County                       $40,000  market
+signing  Chase Hernandez        DF   34   41 free agent             Cascade Albion                           $90,000  market
+signing  Russell Fernandez      DF   34   54 free agent             Lone Star United                         $91,899  market
+signing  Miles Adams            MF   34   34 free agent             Racing Oxnard                            $20,000  playing time
+signing  Rafael Taylor          MF   34   59 free agent             Chattanooga City                         $70,862  money
+signing  Kenneth Stevens        MF   34   43 free agent             Memphis Wanderers                       $162,806  money
+signing  Michael Ryan           MF   34   48 free agent             Chattanooga City                         $40,000  playing time
+signing  Michael Marshall       MF   34   65 free agent             Rio Grande AFC                          $476,727  money
+signing  Austin Moore           MF   34   49 free agent             Los Angeles Wanderers                    $42,872  market
+signing  Timothy Ford           MF   34   45 free agent             Chattahoochee County                     $20,000  playing time
+signing  Peter Young            FW   34   48 free agent             Chattanooga City                        $476,727  money
+signing  Roger Wright           FW   34   35 free agent             Wasatch Athletic                         $20,000  playing time
+signing  Joe Morris             FW   34  146 free agent             Santa Ana River Rovers                $2,917,626  money
+signing  Hunter Kelley          GK   33   75 free agent             Estuary Rovers                          $433,388  playing time
+signing  James Olson            GK   33   37 free agent             Wasatch Wanderers                        $20,000  playing time
+signing  Calvin Rice            GK   33   57 free agent             Rio Grande AFC                          $393,989  playing time
+signing  Omar Murray            DF   33   39 free agent             Racing Oxnard                            $20,000  home
+signing  Austin Long            DF   33   73 free agent             Rio Grande AFC                          $697,976  home
+signing  Samuel Castro          DF   33   57 free agent             Missouri Valley Athlet                  $393,989  market
+signing  Jeffrey Mills          DF   33   52 free agent             Lone Star United                         $83,545  playing time
+signing  Brooks Crawford        DF   33   39 free agent             Mobile Bay Albion                        $20,000  playing time
+signing  Arthur Murphy          MF   33   41 free agent             Federal City United                      $40,000  market
+signing  Jason Harrison         MF   33   70 free agent             First Coast AFC                         $358,172  money
+signing  Larry James            MF   33   42 free agent             Wasatch Athletic                         $51,875  market
+signing  Joshua Green           MF   33   54 free agent             Myakka United                           $183,799  money
+signing  Carlos Myers           MF   33  127 free agent             Sonoran United                       $14,040,869  money
+signing  Owen Nelson            MF   33   82 free agent             Five Boroughs City                    $1,124,097  market
+signing  Carter Boyd            FW   33   55 free agent             Biscayne Rovers                       $1,072,636  market
+signing  Christopher Salazar    FW   33   54 free agent             Erie SC                                  $32,210  market
+signing  Cameron Ramos          FW   33   65 free agent             Chattanooga City                      $1,021,907  playing time
+signing  Douglas Cox            FW   33   74 free agent             Greenville City                         $325,611  money
+signing  Wyatt Flores           FW   33   40 free agent             Foothills SC                             $51,875  market
+signing  Mark Clark             FW   33   62 free agent             Strawberry Hill Albion                  $393,989  market
+signing  Colin Kelly            FW   33   37 free agent             Real Genesee                             $20,000  playing time
+signing  Thomas Robertson       GK   32   39 free agent             Illinois River Albion                    $20,000  playing time
+signing  Peter Myers            GK   32   50 free agent             River City County                        $91,899  money
+signing  Donald Wilson          GK   32   43 free agent             Santa Clara Athletic                     $47,159  market
+signing  Billy Freeman          GK   32   58 free agent             Red Earth Rovers                        $148,005  market
+signing  Xavier Ortiz           GK   32   42 free agent             Salt City Wanderers                      $26,620  playing time
+signing  Gary Salazar           DF   32   40 free agent             Mobile Bay Albion                        $20,000  playing time
+signing  Gabriel Ruiz           DF   32   43 free agent             Myakka United                            $40,000  market
+signing  Theo Spencer           DF   32   58 free agent             Sonoran United                          $605,475  money
+signing  Brian Taylor           DF   32   50 free agent             Franklin Mountain SC                    $202,179  market
+signing  Paul Ruiz              DF   32   45 free agent             Wasatch Athletic                         $91,899  playing time
+signing  Liam White             DF   32   21 free agent             San Francisco Athletic                   $20,000  playing time
+signing  Frank Chen             DF   32  107 free agent             Peachtree Athletic                    $2,299,290  money
+signing  Bruce Meyer            DF   32   50 free agent             Lone Star United                         $32,210  market
+signing  Wyatt Griffin          DF   32  102 free agent             Sonoran United                        $2,529,219  market
+signing  Declan Henderson       DF   32   53 free agent             First Coast AFC                         $269,100  money
+signing  Charles Porter         DF   32   41 free agent             Granite State AFC                        $20,000  playing time
+sale     Declan Wilson          DF   32   42 Wasatch Wanderers      Gulf United                 $80,000      $20,000  market
+signing  Jason Stone            DF   32   95 free agent             Santa Ana River Rovers                $5,421,606  playing time
+sale     Patrick Woods          DF   32   59 Tulsa Albion           Atlético Empire            $207,499      $51,875  playing time
+signing  Miguel Gibson          DF   32   45 free agent             Real Cincinnati                          $77,949  market
+signing  Jesse Graham           MF   32  100 free agent             Back Bay Rovers                       $4,073,333  money
+signing  Aaron Myers            MF   32   49 free agent             Wachusett SC                             $20,000  playing time
+signing  John Moore             MF   32   48 free agent             Erie SC                                  $75,950  market
+signing  Desmond Adams          MF   32   71 free agent             Lake Erie Rovers                        $433,388  money
+signing  Owen Thompson          MF   32   64 free agent             Inter Fore River                        $317,262  money
+signing  Terry Ford             MF   32   45 free agent             Patapsco AFC                             $51,875  market
+signing  Calvin Brooks          MF   32   64 free agent             Estuary Rovers                          $296,010  market
+signing  Scott Porter           MF   32   59 free agent             Dallas Rovers                         $1,179,899  market
+signing  Vincent Carter         MF   32  111 free agent             Chicago Wanderers                    $12,783,864  home
+signing  Ronald Jimenez         MF   32   32 free agent             Bulloch Wanderers                        $20,000  playing time
+signing  Christian Johnson      FW   32   28 free agent             Harbor Athletic                          $20,000  playing time
+signing  Raymond Crawford       FW   32  104 free agent             Pacific County                       $11,621,694  market
+signing  Cameron Patel          FW   32   58 free agent             Sporting Minneapolis                    $697,976  playing time
+sale     Spencer Cook           FW   32  103 Pacific County         Rose City Albion         $1,568,058     $392,015  money
+sale     Albert Clark           FW   32   44 Spokane Athletic       Dallas Rovers              $360,000      $90,000  market
+signing  Nathan Jackson         FW   32   47 free agent             Spokane Athletic                        $134,550  money
+signing  Joseph Cook            GK   31   55 free agent             Red Earth Rovers                        $134,550  playing time
+signing  Terrell West           GK   31   65 free agent             Real Genesee                            $238,364  money
+signing  Theo Rivera            GK   31   96 free agent             Narragansett SC                       $1,496,174  money
+signing  Silas Parker           GK   31   52 free agent             Pagoda Albion                            $38,974  home
+signing  Eric Hunt              GK   31   65 free agent             Raccoon River Wanderer                  $196,995  money
+signing  Juan Medina            GK   31   52 free agent             Emerald City County                      $83,545  playing time
+signing  Frank Ryan             DF   31   33 free agent             Mohawk Rovers                            $20,000  playing time
+signing  Andrew Carter          DF   31   40 free agent             Charter Oak County                       $40,000  market
+signing  Bruce Patterson        DF   31   36 free agent             Old Town County                          $20,000  playing time
+signing  Jason Thompson         DF   31   67 free agent             Lake Erie Rovers                        $929,006  market
+signing  Blake Green            DF   31   54 free agent             Granite State AFC                       $111,198  market
+signing  Cole Murray            DF   31   58 free agent             Monument Albion                         $576,840  money
+sale     Jeremy Moreno          DF   31   48 Fresno United          Raccoon River Wanderer      $88,000      $22,000  money
+signing  Chase Gordon           DF   31   38 free agent             Erie SC                                 $111,198  market
+sale     Emmanuel Cook          DF   31  117 Keystone United        Jones Valley Athletic   $31,520,684   $7,880,171  money
+signing  Terrell Chen           DF   31   56 free agent             Atlético Empire                          $42,872  home
+signing  Nathan Alvarez         MF   31   50 free agent             Sporting Minneapolis                    $222,397  market
+signing  Thomas Mendez          MF   31   44 free agent             Spokane Athletic                         $38,974  money
+signing  Frank Miller           MF   31   39 free agent             Erie SC                                  $20,000  playing time
+signing  Rafael Flores          MF   31   33 free agent             Golden Empire United                     $20,000  playing time
+signing  Graham Romero          MF   31   30 free agent             Racing Oxnard                            $20,000  playing time
+signing  Declan Powell          MF   31  137 free agent             Sound Rovers                          $6,588,017  market
+signing  Anthony Gordon         MF   31   33 free agent             Federal City United                      $40,000  market
+signing  Rafael Cox             MF   31   65 free agent             Greenville City                       $1,645,791  money
+signing  Marcus Richardson      MF   31   49 free agent             Limestone Wanderers                     $244,636  market
+sale     Brandon Jones          FW   31   68 Five Boroughs City     Real Heritage Hill       $1,076,400     $269,100  money
+signing  Anthony Vargas         FW   31   32 free agent             Mohawk Rovers                            $20,000  playing time
+signing  Marcus Sanchez         FW   31   59 free agent             Sonoran United                           $90,000  market
+signing  Silas Bryant           FW   31   30 free agent             Mobile Bay Albion                        $20,000  playing time
+signing  Chase Castillo         FW   31   93 free agent             Corktown SC                           $1,645,791  money
+signing  Kevin Martin           FW   31   42 free agent             Mobile Bay Albion                        $20,000  playing time
+signing  Roy Perez              FW   31   62 free agent             Peachtree Athletic                    $3,366,391  market
+sale     Jeffrey Cruz           FW   31   68 Myakka United          Fresno United              $276,182      $69,045  home
+signing  Edward King            FW   31   47 free agent             Erie SC                                  $62,769  market
+signing  Wyatt Mason            FW   31   55 free agent             San Francisco Athletic                  $111,198  market
+sale     Rowan Herrera          FW   31   60 Atlético Smoky Mountai Granite State AFC           $80,000      $20,000  market
+signing  Rafael Ferguson        FW   31   69 free agent             Platte FC                               $433,388  market
+sale     Colin Graham           GK   30   80 First Coast AFC        Missouri Valley Athlet   $1,575,957     $393,989  money
+signing  Paul Dixon             GK   30   42 free agent             Cascade Albion                           $90,000  market
+sale     Kevin Sullivan         GK   30   60 Tulsa Albion           Old Town County            $171,487      $42,872  playing time
+signing  Mateo Wright           GK   30  129 free agent             Gateway Wanderers                     $8,087,547  playing time
+signing  James Bell             GK   30   47 free agent             Allentown United                        $122,318  home
+signing  Brandon Morales        GK   30   32 free agent             Commonwealth Wanderers                   $20,000  playing time
+sale     Frank Castro           DF   30   55 Riverfront FC          River City County          $155,897      $38,974  market
+signing  Brian Herrera          DF   30   24 free agent             Cascade Albion                           $90,000  market
+signing  Keegan Hunt            DF   30   45 free agent             Furniture Athletic                       $20,000  playing time
+signing  Lucas Gonzales         DF   30   33 free agent             Lone Star United                         $20,000  playing time
+sale     Peter Ross             DF   30  101 Sonoran United         San Antonio County       $1,536,679     $384,170  money
+sale     Juan Castro            DF   30   46 Monument Albion        Everglades County          $106,480      $26,620  playing time
+signing  Omar Munoz             DF   30   42 free agent             Illinois River Albion                    $20,000  playing time
+signing  Reid Tucker            DF   30   40 free agent             Savannah County                          $35,431  market
+signing  Hunter Scott           DF   30   48 free agent             Sporting New York                       $125,537  market
+sale     David Mason            DF   30  104 Peachtree Athletic     Sporting New York        $2,432,309     $608,077  market
+signing  Gregory Thomas         DF   30   87 free agent             Sonoran United                        $3,703,030  market
+signing  Raymond Cole           DF   30   44 free agent             Hill Country City                       $233,437  market
+signing  Andre Dunn             DF   30   85 free agent             Northern Virginia FC                    $767,774  market
+signing  Andrew Patel           MF   30   30 free agent             Bulloch Wanderers                        $20,000  playing time
+signing  Daniel Fernandez       MF   30   68 free agent             Rio Grande AFC                        $1,021,907  market
+sale     Stephen Aguilar        MF   30   72 Capital Wanderers      Santa Ana Wanderers        $234,256      $58,564  market
+signing  Blake Fox              MF   30   67 free agent             Sporting New York                       $393,989  playing time
+signing  Jeffrey Jimenez        MF   30   85 free agent             Jones Valley Athletic                 $2,529,219  money
+signing  Anthony Weaver         MF   30   62 free agent             Capital Wanderers                       $413,548  market
+signing  James Gibson           MF   30   58 free agent             Chattahoochee County                     $83,545  money
+signing  Declan Edwards         MF   30   61 free agent             Strawberry Hill Albion                  $767,774  playing time
+sale     Owen Butler            MF   30   85 Sound Rovers           Chicago Wanderers          $527,076     $131,769  playing time
+signing  Mark Rogers            MF   30   48 free agent             Real Cincinnati                         $244,636  market
+signing  Jose Thompson          MF   30  102 free agent             Back Bay Rovers                       $5,421,606  market
+signing  Emmanuel Young         MF   30   63 free agent             Lake Erie Rovers                        $433,388  money
+signing  Caleb Tucker           MF   30   40 free agent             Emerald County                           $20,000  playing time
+signing  Albert Woods           MF   30   39 free agent             Real Plaza                               $20,000  playing time
+signing  Joseph Gardner         MF   30  103 free agent             Gulf Coast Wanderers                  $1,072,636  market
+sale     Liam Cole              FW   30  155 Keystone United        Santa Ana River Rovers  $14,746,333   $3,686,583  money
+sale     Scott Ellis            FW   30   60 Atlético Smoky Mountai Westside Albion             $80,000      $20,000  market
+signing  Daniel Harrison        FW   30   42 free agent             Atlético Smoky Mountai                  $196,995  money
+signing  Samuel Martinez        FW   30   75 free agent             Myakka United                           $325,611  market
+signing  Richard Adams          FW   30   65 free agent             Narragansett SC                         $358,172  market
+signing  Kenneth Sullivan       FW   30   38 free agent             Summit SC                                $20,000  playing time
+signing  Stephen Ryan           FW   30   46 free agent             Everglades County                        $57,062  money
+signing  Evan Butler            FW   30   47 free agent             Wachusett SC                             $83,545  money
+signing  Cameron Rivera         FW   30   73 free agent             Keystone United                       $1,179,899  market
+sale     Nathan Cruz            FW   30   66 Cascade Albion         First Coast AFC            $234,256      $58,564  money
+signing  Joe Shaw               FW   30   52 free agent             Sierra AFC                               $83,545  market
+signing  Walter Sanders         FW   30   54 free agent             Monterey Bay County                      $91,899  playing time
+sale     Gabriel Sanchez        FW   30   80 Wasatch Athletic       Wright City                $444,793     $111,198  money
+signing  Andrew Romero          FW   30   32 free agent             Mobile Bay Albion                        $20,000  playing time
+signing  Kenneth Wright         GK   29   69 free agent             Federal City United                     $576,840  money
+signing  Owen Bryant            GK   29   38 free agent             New Orleans Wanderers                    $20,000  playing time
+signing  Declan Boyd            GK   29   50 free agent             Silver State Albion                     $269,100  market
+signing  George Hicks           GK   29   33 free agent             River City County                        $20,000  market
+signing  Robert Gray            GK   29   56 free agent             Seattle United                           $75,950  market
+sale     Joshua Boyd            GK   29   45 Red Earth Rovers       Old Town County             $96,800      $24,200  money
+signing  Darius Miller          GK   29   84 free agent             Gulf Coast Wanderers                  $4,480,666  money
+signing  Grant Bell             GK   29   43 free agent             Raccoon River Wanderer                   $38,974  market
+sale     Larry Young            DF   29   53 Inter Fore River       Rose City Albion           $456,499     $114,125  market
+signing  Christopher Long       DF   29   92 free agent             Hudson SC                               $375,952  market
+signing  Elias Medina           DF   29   37 free agent             Foothills SC                             $22,000  market
+signing  Shane Fox              DF   29   69 free agent             Arroyo United                           $576,840  market
+signing  Jack Silva             DF   29   42 free agent             Golden Empire United                     $26,620  home
+signing  Joe Diaz               DF   29   34 free agent             Cream City Albion                        $20,000  playing time
+sale     Connor Brooks          DF   29   54 Racing Oxnard          Westside Albion             $96,800      $24,200  market
+sale     Donald Morales         DF   29   56 Allegheny City         Gulf United                 $88,000      $22,000  playing time
+signing  George Turner          DF   29  107 free agent             Sonoran United                        $4,928,733  market
+sale     Andrew Adams           DF   29   54 Arroyo United          Sunshine Albion            $283,450      $70,862  money
+signing  Terry Peterson         DF   29   38 free agent             Commonwealth Wanderers                   $20,000  market
+signing  William Romero         DF   29   42 free agent             Inter Queen City                         $90,000  market
+signing  Declan Coleman         DF   29   56 free agent             St. Marys FC                            $148,005  home
+signing  Eric Cook              DF   29   36 free agent             Union Corpus Christi                     $20,000  playing time
+signing  Blake Black            DF   29   93 free agent             Sonoran United                          $886,476  market
+signing  Logan Kim              DF   29  183 free agent             Hudson SC                            $15,354,724  market
+signing  Terry Munoz            DF   29   45 free agent             Biscayne Rovers                         $144,946  market
+signing  Bobby Cox              DF   29   86 free agent             Sunset Albion                         $3,060,355  market
+signing  Brendan Torres         MF   29   64 free agent             Federal City United                     $524,400  market
+sale     Bruce Watson           MF   29  117 Sound Rovers           Five Boroughs City       $5,153,884   $1,288,471  money
+signing  Harold Kelley          MF   29   33 free agent             St. Marys FC                             $20,000  playing time
+signing  Zachary Torres         MF   29   40 free agent             Wachusett SC                             $20,000  playing time
+sale     Mark Grant             MF   29   52 Dallas Rovers          Santa Clara Athletic       $188,636      $47,159  money
+signing  Diego Dixon            MF   29   30 free agent             Rose City Albion                         $40,000  playing time
+signing  Grant Porter           MF   29   33 free agent             Commonwealth Wanderers                   $20,000  playing time
+signing  Blake Howard           MF   29   79 free agent             Five Boroughs City                    $1,496,174  market
+signing  Cameron Baker          MF   29   85 free agent             Gulf Coast Wanderers                  $1,900,240  market
+sale     Zachary Weaver         MF   29   49 Granite State AFC      Sunshine Albion            $160,000      $40,000  market
+sale     Stephen Mendez         MF   29   67 Platte FC              Sunset Albion              $360,000      $90,000  market
+signing  Jesse Kennedy          MF   29   68 free agent             Strawberry Hill Albion                  $844,551  market
+sale     Alexander Smith        MF   29   46 San Francisco Athletic Westside Albion             $80,000      $20,000  market
+signing  Roger Weaver           MF   29  102 free agent             Hudson SC                             $1,900,240  market
+signing  Zachary Myers          MF   29   34 free agent             Mobile Bay Albion                        $20,000  playing time
+sale     Vincent Murphy         MF   29  127 Capital Wanderers      Gulf Coast Wanderers     $7,589,402   $1,897,351  market
+sale     Nicholas Reyes         MF   29   68 Real Four Lakes        Monterey Bay County        $367,598      $91,899  home
+signing  Walter Kim             MF   29   65 free agent             Inter Fore River                        $162,806  money
+sale     Spencer Dixon          MF   29   72 Santa Ana Wanderers    Pacific County             $360,000      $90,000  market
+signing  Paul Marshall          MF   29   42 free agent             Bulloch Wanderers                        $20,000  playing time
+signing  Randy Mason            MF   29   59 free agent             First Coast AFC                         $524,400  home
+signing  Peter Rice             MF   29   70 free agent             Arroyo United                           $269,100  market
+signing  Roy Evans              MF   29   82 free agent             Five Boroughs City                      $103,750  market
+sale     Jeremy Brooks          MF   29   83 Cascade Albion         Inter Queen City         $2,001,570     $500,393  money
+signing  Daniel Ford            MF   29  103 free agent             Back Bay Rovers                       $2,090,264  market
+signing  Albert Flores          FW   29   77 free agent             Indianapolis SC                         $325,611  money
+signing  Lucas Taylor           FW   29   46 free agent             Commonwealth Wanderers                   $20,000  market
+signing  Tyler Barnes           FW   29   56 free agent             Spokane Athletic                        $134,550  money
+signing  Carlos Wood            FW   29   46 free agent             Allentown United                         $91,899  money
+signing  Liam Gutierrez         FW   29   48 free agent             Real Plaza                               $20,000  playing time
+signing  Devin Stone            FW   29   57 free agent             Rio Grande AFC                          $524,400  money
+signing  Logan James            FW   29   39 free agent             Westside Albion                          $20,000  market
+sale     Carl Hall              FW   29   63 Allegheny City         Capital Wanderers        $6,909,963   $1,727,491  money
+signing  Noah Lee               FW   29   70 free agent             Spokane Athletic                        $148,005  home
+signing  Randy Reed             FW   29   44 free agent             Sunshine Albion                          $40,000  playing time
+signing  Liam Black             FW   29   37 free agent             Union Corpus Christi                     $20,000  playing time
+signing  Malik Wallace          FW   29   50 free agent             Gulf Coast Wanderers                     $90,000  market
+signing  Brooks Boyd            FW   29  111 free agent             Keystone United                      $12,783,864  money
+signing  Joe Jimenez            FW   29   67 free agent             Memphis Wanderers                       $111,198  money
+signing  Alexander Hunter       FW   29   62 free agent             Real Cincinnati                         $125,537  market
+signing  Alan Alvarez           FW   29   35 free agent             Emerald County                           $20,000  playing time
+signing  Ethan Howard           GK   28  125 free agent             Allegheny City                        $4,384,325  playing time
+signing  Benjamin Chen          GK   28   41 free agent             Atlético Smoky Mountai                   $57,062  money
+signing  Brooks Jimenez         GK   28   46 free agent             Wachusett SC                             $20,000  playing time
+sale     Roger Russell          GK   28  130 Peachtree Athletic     Hudson SC               $12,012,769   $3,003,192  market
+signing  Frank West             GK   28   65 free agent             Fresno United                           $134,550  home
+signing  Jacob Baker            GK   28   41 free agent             Emerald County                           $20,000  playing time
+sale     Keith Robertson        GK   28   58 Spokane Athletic       Savannah County            $207,499      $51,875  money
+sale     Joe Vasquez            GK   28   51 River City County      Everglades County          $171,487      $42,872  playing time
+signing  Eric Murray            DF   28   49 free agent             Piedmont SC                              $20,000  market
+sale     Xavier Coleman         DF   28   66 Emerald County         Memphis Wanderers          $367,598      $91,899  market
+signing  Bradley Mills          DF   28   77 free agent             Arroyo United                           $767,774  market
+sale     Dylan Cook             DF   28   56 Missouri Valley Athlet Sporting Minneapolis       $160,000      $40,000  playing time
+signing  Stephen Fox            DF   28   42 free agent             Charter Oak County                       $40,000  home
+signing  Edward Rice            DF   28   48 free agent             Real Plaza                               $83,545  playing time
+sale     Patrick Griffin        DF   28   58 Cooper River FC        Tulsa Albion               $160,000      $40,000  playing time
+sale     Brian Powell           DF   28   45 Glass City Albion      Riverfront FC               $80,000      $20,000  playing time
+sale     Peter Wells            DF   28   54 Charter Oak County     Emerald County              $80,000      $20,000  playing time
+signing  Terry Ruiz             DF   28   40 free agent             Old Town County                          $20,000  playing time
+sale     Jack Russell           DF   28   41 Illinois River Albion  Harbor Athletic             $80,000      $20,000  market
+signing  Rowan Palmer           DF   28   61 free agent             Hampton Roads Athletic                  $179,086  market
+sale     Evan Lee               DF   28   74 Greenville City        New Orleans Wanderers      $303,800      $75,950  money
+signing  Reid Robinson          DF   28   35 free agent             Real Port St. Lucie                      $20,000  playing time
+signing  Bobby Reed             DF   28   31 free agent             Mobile Bay Albion                        $20,000  playing time
+sale     Keegan Carter          DF   28   53 Inter Fore River       Commonwealth Wanderers     $155,897      $38,974  market
+sale     Douglas Price          DF   28   61 San Francisco Athletic Gulf United                $251,074      $62,769  money
+signing  Carl Phillips          DF   28   80 free agent             San Diego United                        $134,550  money
+sale     Colin Mendoza          DF   28   58 Cream City Albion      Estuary Rovers             $176,000      $44,000  market
+signing  Luke Mills             DF   28   61 free agent             Franklin Mountain SC                    $844,551  market
+signing  Miles Castillo         DF   28   45 free agent             Old Town County                          $35,431  money
+signing  Steven Simmons         MF   28   36 free agent             River City County                        $20,000  playing time
+signing  Darius Green           MF   28   88 free agent             Peachtree Athletic                   $12,783,864  money
+signing  Steven Myers           MF   28   43 free agent             Nashville United                         $20,000  market
+sale     Stephen Parker         MF   28   48 Golden Empire United   Piedmont SC                 $80,000      $20,000  market
+signing  Terrell Bennett        MF   28   69 free agent             Sonoran United                        $1,297,889  market
+signing  Kenneth Hayes          MF   28   38 free agent             Commonwealth Wanderers                   $20,000  playing time
+signing  Scott Mitchell         MF   28   49 free agent             Real Genesee                            $122,318  market
+signing  Rafael West            MF   28   46 free agent             Lone Star United                         $20,000  market
+signing  Carl Griffin           MF   28   35 free agent             Patapsco AFC                             $20,000  playing time
+sale     Andre Taylor           MF   28   55 Lake Erie Rovers       Corktown SC                $257,682      $64,420  market
+sale     James Cooper           MF   28   64 Arroyo United          Sunshine Albion            $283,450      $70,862  money
+signing  Kenneth Patterson      MF   28   58 free agent             Silver State Albion                     $183,799  market
+signing  Luke Chavez            MF   28   37 free agent             River City County                        $20,000  market
+signing  Noah Fox               MF   28   38 free agent             Westside Albion                          $20,000  playing time
+signing  Richard Sullivan       MF   28   67 free agent             Lake Erie Rovers                        $393,989  home
+sale     Roger Miller           MF   28   47 Jones Valley Athletic  Sunshine Albion            $160,000      $40,000  playing time
+signing  Spencer King           MF   28  113 free agent             Chicago Wanderers                    $13,407,067  money
+sale     Thomas Sanders         FW   28   53 Jones Valley Athletic  Racing Oxnard               $80,000      $20,000  money
+signing  Darius Wright          FW   28   34 free agent             Mobile Bay Albion                        $20,000  playing time
+sale     Spencer Cole           FW   28   49 Sunshine Albion        Capital Wanderers          $360,000      $90,000  market
+sale     Patrick Cook           FW   28   58 Tulsa Albion           Los Angeles Wanderers      $303,800      $75,950  market
+signing  Spencer Owens          FW   28   45 free agent             Sonoran United                           $90,000  market
+signing  Samuel Walker          FW   28   54 free agent             Illinois River Albion                    $20,000  playing time
+signing  Ethan Robertson        FW   28   67 free agent             Estuary Rovers                          $576,840  market
+sale     Garrett Jenkins        FW   28   65 Tulsa Albion           Indianapolis SC            $311,795      $77,949  home
+signing  Steven Reed            FW   28   37 free agent             First Coast AFC                          $40,000  market
+signing  Scott Tucker           FW   28   48 free agent             Mountain City                            $83,545  money
+signing  Peter Carter           FW   28   31 free agent             St. Marys FC                             $20,000  playing time
+sale     Jacob West             FW   28   41 Atlantic Athletic      Furniture Athletic          $80,000      $20,000  playing time
+sale     Omar Watson            FW   28   60 Racing Oxnard          Foothills SC                $80,000      $20,000  playing time
+signing  Vincent Perry          GK   27   52 free agent             Indianapolis SC                         $202,179  market
+sale     Alexander Owens        GK   27   85 Missouri Valley Athlet Real Genesee               $651,222     $162,806  money
+signing  Willie Meyer           GK   27   41 free agent             Pagoda Albion                            $83,545  money
+sale     Justin West            GK   27   46 Patapsco AFC           Winooski City               $96,800      $24,200  money
+signing  Andre Munoz            DF   27   45 free agent             Furniture Athletic                       $20,000  playing time
+sale     Jacob Holmes           DF   27   57 Atlético Empire        Spokane Athletic           $276,182      $69,045  money
+signing  Matthew Stephens       DF   27   94 free agent             Corktown SC                           $1,991,407  money
+sale     Wayne Holmes           DF   27   73 Lake Erie Rovers       Sierra AFC                 $276,182      $69,045  money
+signing  Jonathan Olson         DF   27   53 free agent             Sonoran United                          $550,432  market
+sale     Colin Torres           DF   27   46 Arroyo United          Bulloch Wanderers           $80,000      $20,000  money
+sale     Albert Cook            DF   27   63 Mountain City          Inter Fore River           $276,182      $69,045  money
+signing  Dylan Crawford         DF   27   42 free agent             Granite State AFC                        $20,000  playing time
+signing  Graham Sanchez         DF   27   39 free agent             First Coast AFC                         $524,400  money
+sale     Miguel Silva           DF   27   50 Nashville United       Fresno United              $251,074      $62,769  market
+signing  Lucas Chavez           MF   27   37 free agent             Summit SC                                $26,620  market
+signing  Evan Gray              MF   27   42 free agent             Capital Wanderers                        $90,000  market
+signing  Larry Long             MF   27   45 free agent             Raccoon River Wanderer                  $148,005  playing time
+signing  Mark Stevens           MF   27   33 free agent             Union Corpus Christi                     $20,000  playing time
+signing  Graham Tran            MF   27   51 free agent             Riverfront FC                           $148,005  money
+sale     Lawrence Cole          MF   27  104 Peachtree Athletic     Capital Wanderers        $4,290,544   $1,072,636  money
+signing  Christian Flores       MF   27   42 free agent             Tennessee River Rovers                   $22,000  market
+sale     Scott Webb             MF   27   76 Meadowlands County     Chattahoochee County       $444,793     $111,198  playing time
+signing  Raymond Rodriguez      MF   27   76 free agent             Sporting New York                       $697,976  market
+signing  Thomas Schmidt         MF   27   37 free agent             Missouri Valley Athlet                   $40,000  home
+signing  Roger Sanders          MF   27  117 free agent             Hudson SC                             $5,920,489  market
+signing  Brian Johnson          MF   27   54 free agent             Sunshine Albion                       $1,124,097  market
+signing  Jeffrey Soto           FW   27   53 free agent             Wachusett SC                             $20,000  playing time
+signing  Christopher Hicks      FW   27   34 free agent             New Orleans Wanderers                    $20,000  playing time
+signing  Blake Weaver           FW   27   48 free agent             Lone Star United                         $20,000  playing time
+signing  Reid Wilson            FW   27   53 free agent             Winooski City                           $101,089  home
+signing  Juan Salazar           FW   27  114 free agent             Sunset Albion                         $8,017,953  market
+signing  Gerald Price           FW   27   37 free agent             Harbor Athletic                          $20,000  playing time
+signing  Benjamin Morales       FW   27   40 free agent             First Coast AFC                          $44,000  market
+signing  Keegan Thompson        FW   27   30 free agent             Mobile Bay Albion                        $20,000  playing time
+sale     Darius Kelly           FW   27   48 St. Marys FC           Chattanooga City           $160,000      $40,000  market
+sale     Logan Dixon            FW   27   48 Memphis Wanderers      Atlético Empire             $80,000      $20,000  market
+sale     Donald Rivera          FW   27   49 Sierra AFC             Santa Clara Athletic        $88,000      $22,000  market
+signing  Stephen Rogers         FW   27   61 free agent             Franklin Mountain SC                     $40,000  playing time
+signing  Spencer Wagner         FW   27   29 free agent             Wachusett SC                             $20,000  playing time
+signing  Dylan Boyd             FW   27  105 free agent             Sonoran United                        $1,727,491  market
+signing  Desmond Reynolds       FW   27  126 free agent             Sound Rovers                          $1,111,983  market
+signing  Samuel Collins         FW   27   31 free agent             St. Marys FC                             $20,000  playing time
+signing  Sergio Neumann         DF   34   87 free agent             Emerald County                           $34,161  playing time
+sale     Arthur Rogers          GK   26  166 Keystone United        Sonoran United          $44,832,364  $11,208,091  money
+sale     Gary Wallace           GK   26   90 Indianapolis SC        Real Heritage Hill         $978,545     $244,636  home
+sale     Silas Marshall         GK   26  142 Jones Valley Athletic  Keystone United         $31,977,992   $7,994,498  market
+sale     Andre Simmons          GK   26   71 Wasatch Athletic       Harbor Athletic            $334,180      $83,545  home
+signing  Paul Jones             GK   26   39 free agent             Charter Oak County                       $40,000  playing time
+sale     Emmanuel Burns         DF   26   75 Mohawk Rovers          Strawberry Hill Albion   $1,184,040     $296,010  market
+signing  Jose Palmer            DF   26   62 free agent             Hampton Roads Athletic                  $196,995  playing time
+signing  Richard Cox            DF   26   34 free agent             Bulloch Wanderers                        $20,000  playing time
+signing  Carl Morgan            DF   26   68 free agent             Chicago Wanderers                     $1,179,899  market
+sale     Ryan Bryant            DF   26   55 Fresno United          Racing Oxnard              $334,180      $83,545  money
+signing  Michael Myers          DF   26   38 free agent             Bulloch Wanderers                        $20,000  playing time
+sale     Jack Ramirez           DF   26   64 Inter Fore River       Red Earth Rovers           $367,598      $91,899  market
+signing  Trevor Evans           DF   26   73 free agent             Chattanooga City                        $576,840  money
+sale     Sean Allen             DF   26   47 Lone Star United       Gulf United                 $88,000      $22,000  money
+signing  Vincent Ryan           DF   26   46 free agent             Wachusett SC                            $101,089  market
+signing  Jesse Thompson         DF   26   41 free agent             Hill Country City                       $159,440  market
+sale     Kyle Hall              DF   26  116 Sonoran United         Hudson SC                $2,745,950     $686,488  market
+sale     Xavier Powell          DF   26   99 Franklin Mountain SC   Indianapolis SC          $2,425,312     $606,328  market
+sale     Declan Miller          DF   26  118 Sonoran United         Sound Rovers             $8,793,947   $2,198,487  home
+signing  Douglas Watson         DF   26   30 free agent             Everglades County                        $20,000  playing time
+signing  Reid Smith             DF   26   38 free agent             Red Earth Rovers                         $20,000  playing time
+signing  Mark Daniels           DF   26   52 free agent             River City County                        $51,875  money
+signing  Brooks Campbell        DF   26   53 free agent             Sporting New York                       $114,125  market
+sale     Austin Ruiz            DF   26   89 Santa Ana River Rovers Lake Erie Rovers         $3,071,095     $767,774  money
+sale     Alan Chavez            DF   26   43 Allegheny City         Foothills SC               $117,128      $29,282  money
+signing  Austin Richardson      MF   26   30 free agent             Harbor Athletic                          $20,000  playing time
+signing  Raymond Wagner         MF   26   36 free agent             Bulloch Wanderers                        $20,000  playing time
+signing  Bruce Jimenez          MF   26   51 free agent             Westside Albion                          $51,875  market
+signing  Harold Brown           MF   26   34 free agent             San Francisco Athletic                   $20,000  playing time
+signing  Calvin Castro          MF   26   80 free agent             Peachtree Athletic                    $2,090,264  market
+sale     Mark King              MF   26   76 Peachtree Athletic     Patapsco AFC               $592,020     $148,005  money
+sale     Albert Kim             MF   26   59 Highlands SC           Salt City Wanderers        $334,180      $83,545  playing time
+signing  Jordan King            MF   26   52 free agent             Rose City Albion                        $358,172  market
+sale     Sean Hunter            MF   26  138 Chicago Wanderers      Hill Country City        $8,087,152   $2,021,788  money
+signing  Isaac Jackson          MF   26   67 free agent             Estuary Rovers                          $524,400  market
+signing  Russell Wood           MF   26   48 free agent             Atlético Empire                          $20,000  home
+sale     Justin Spencer         MF   26  112 Sunset Albion          Hill Country City        $5,710,713   $1,427,678  money
+signing  Reid Hall              MF   26   36 free agent             Granite State AFC                        $20,000  playing time
+signing  Kevin Morris           MF   26   38 free agent             River City County                        $20,000  playing time
+signing  Graham Guzman          MF   26   57 free agent             Granite State AFC                        $83,545  market
+signing  Dominic Morgan         MF   26   75 free agent             Greenville City                       $1,236,507  money
+signing  Mason Henry            MF   26   32 free agent             Red Earth Rovers                         $20,000  playing time
+signing  Cole Reyes             MF   26   88 free agent             Capital Wanderers                     $2,782,141  money
+sale     William Aguilar        MF   26  116 Capital Wanderers      Biscayne Rovers          $5,351,081   $1,337,770  money
+sale     Jason Wilson           MF   26   57 Furniture Athletic     Real Genesee               $207,499      $51,875  market
+signing  Carl Aguilar           MF   26  112 free agent             Chicago Wanderers                    $12,783,864  market
+signing  James Brown            MF   26   72 free agent             Lake Erie Rovers                        $183,799  market
+sale     Samuel Snyder          MF   26   57 Meadowlands County     Granite State AFC          $106,480      $26,620  playing time
+signing  David Martin           MF   26   44 free agent             Hampton Roads Athletic                   $20,000  playing time
+sale     Grant Cruz             MF   26   58 Piedmont SC            Patapsco AFC               $117,128      $29,282  money
+signing  Jalen Hall             MF   26   77 free agent             Narragansett SC                         $393,989  money
+signing  Russell Ramos          MF   26   29 free agent             Everglades County                        $20,000  playing time
+signing  Willie Grant           MF   26   37 free agent             Emerald County                           $20,000  playing time
+sale     Alan Medina            FW   26   64 Santa Ana River Rovers Myakka United              $160,000      $40,000  money
+signing  Eric Rivera            FW   26   32 free agent             Sunshine Albion                         $103,750  market
+signing  Brian Hayes            FW   26   30 free agent             Union Corpus Christi                     $20,000  playing time
+signing  Rafael Reed            FW   26   43 free agent             Real Genesee                             $20,000  playing time
+signing  Cameron Roberts        FW   26   35 free agent             Emerald County                           $20,000  playing time
+signing  Willie Vargas          FW   26  110 free agent             Sound Rovers                          $2,529,219  market
+signing  Emmanuel Stewart       FW   26   55 free agent             Federal City United                     $634,524  market
+signing  Nicholas Wallace       FW   26  106 free agent             Jones Valley Athletic                 $8,731,551  money
+signing  Steven Dixon           FW   26   32 free agent             Wachusett SC                             $20,000  playing time
+signing  Liam Payne             FW   26   46 free agent             Foothills SC                             $20,000  playing time
+signing  Patrick Cooper         FW   26   68 free agent             Santa Ana Wanderers                     $767,774  market
+signing  Malik Murphy           FW   26  106 free agent             Chicago Wanderers                     $7,937,774  market
+signing  Marcus Nguyen          FW   26   39 free agent             Old Town County                          $20,000  playing time
+sale     Benjamin Robertson     FW   26   60 Charter Oak County     San Antonio County         $160,000      $40,000  playing time
+sale     Edward Allen           FW   26   64 Pagoda Albion          Narragansett SC            $160,000      $40,000  home
+signing  Matías Díaz            DF   33  132 free agent             Indianapolis SC                         $985,235  market
+signing  Bastien Mulder         DF   34  109 free agent             Winooski City                           $121,737  playing time
+signing  Erik Bonnet            DF   33  107 free agent             Wachusett SC                            $108,456  playing time
+signing  Sander Colombo         DF   34   91 free agent             Nashville United                         $52,079  market
+signing  Timothy Bennett        GK   25   39 free agent             Wasatch Athletic                         $20,000  playing time
+sale     Lawrence Wilson        GK   25  111 Gulf Coast Wanderers   Estuary Rovers           $4,850,625   $1,212,656  money
+sale     Aaron Perry            GK   25   65 Raccoon River Wanderer Furniture Athletic         $303,800      $75,950  market
+signing  Carter Tucker          GK   25   33 free agent             Summit SC                                $20,000  playing time
+signing  Mateo Diaz             GK   25   86 free agent             Peachtree Athletic                    $2,299,290  market
+sale     Mark Parker            GK   25   77 Cooper River FC        Real Cincinnati            $978,545     $244,636  market
+signing  Carter Howard          GK   25   33 free agent             Lakes Athletic                           $20,000  playing time
+signing  Spencer Holmes         GK   25   90 free agent             Sound Rovers                          $2,529,219  market
+signing  Liam Ramos             GK   25   43 free agent             Lakes Athletic                           $20,000  market
+sale     Donald Bryant          GK   25   70 Real Genesee           Spokane Athletic           $592,020     $148,005  money
+sale     Ryan Chen              DF   25   52 Furniture Athletic     San Francisco Athletic      $96,800      $24,200  market
+signing  Keith Dunn             DF   25   36 free agent             Real Cincinnati                          $40,000  playing time
+signing  James Jenkins          DF   25   73 free agent             Corktown SC                             $576,840  market
+sale     Larry Cole             DF   25   95 Sporting New York      Allentown United           $418,930     $104,732  home
+sale     Xavier Watson          DF   25   54 Furniture Athletic     Capital City               $193,600      $48,400  market
+sale     Jacob Fisher           DF   25   60 Real Four Lakes        Westside Albion             $80,000      $20,000  market
+signing  Liam Brooks            DF   25   71 free agent             Missouri Valley Athlet                  $244,636  market
+signing  Albert Morris          DF   25   57 free agent             Cooper River FC                         $325,611  money
+signing  Billy Rogers           DF   25   45 free agent             San Francisco Athletic                   $29,282  market
+sale     Willie Bennett         DF   25   57 Granite State AFC      Real Cincinnati            $257,682      $64,420  money
+sale     Gregory Jones          DF   25   69 Federal City United    Rose City Albion           $502,149     $125,537  playing time
+signing  Rafael Palmer          DF   25   37 free agent             Mobile Bay Albion                        $20,000  playing time
+signing  Brian Jimenez          MF   25   85 free agent             Capital Wanderers                     $3,366,391  money
+sale     Steven Jones           MF   25   55 Emerald City County    Wasatch Wanderers          $228,249      $57,062  money
+sale     Henry Jenkins          MF   25   93 Corktown SC            Sound Rovers             $1,242,818     $310,704  market
+signing  Jason Jenkins          MF   25   47 free agent             Mohawk Rovers                            $38,974  market
+sale     Wyatt Vasquez          MF   25   48 Westside Albion        Real Heritage Hill         $160,000      $40,000  home
+sale     Samuel Turner          MF   25   53 Northern Virginia FC   Santa Clara Athletic        $80,000      $20,000  playing time
+sale     Christian Bell         MF   25   74 Real Genesee           Cascade Albion           $1,654,190     $413,548  market
+sale     Christopher Black      MF   25   88 Dallas Rovers          Indianapolis SC          $1,432,688     $358,172  market
+signing  Jesse Porter           MF   25   74 free agent             Arroyo United                           $138,091  market
+signing  Larry Gomez            MF   25   39 free agent             Wachusett SC                             $20,000  playing time
+signing  Jacob Mills            MF   25   87 free agent             Allegheny City                        $3,060,355  money
+sale     Nicholas Wood          MF   25  144 Cascade Albion         Jones Valley Athletic    $8,592,758   $2,148,189  money
+signing  Roger Hunter           MF   25   57 free agent             Charter Oak County                      $244,636  market
+sale     Lucas Perry            MF   25   60 Platte FC              Summit SC                  $367,598      $91,899  money
+signing  Raymond Hunt           MF   25   66 free agent             Biscayne Rovers                       $2,299,290  market
+sale     Gregory Chen           MF   25   62 Strawberry Hill Albion Memphis Wanderers          $334,180      $83,545  money
+signing  Harold Payne           MF   25   43 free agent             Atlético Empire                          $26,620  market
+sale     Calvin Garza           FW   25   81 Dallas Rovers          Chicago Wanderers        $9,197,161   $2,299,290  market
+signing  Connor West            FW   25   87 free agent             Allegheny City                        $2,299,290  market
+signing  Willie Roberts         FW   25   39 free agent             Indianapolis SC                          $40,000  market
+signing  Elias Kim              FW   25   57 free agent             Cream City Albion                        $20,000  playing time
+signing  Chase Morales          FW   25   33 free agent             Foothills SC                             $20,000  playing time
+sale     Gerald Patterson       FW   25  119 Biscayne Rovers        Capital Wanderers        $1,258,993     $314,748  home
+sale     Willie Watson          FW   25  123 Santa Ana River Rovers Chicago Wanderers        $3,400,229     $850,057  market
+sale     Marcus James           FW   25   84 Allegheny City         Sunset Albion              $527,076     $131,769  market
+signing  Thomas Vargas          FW   25   74 free agent             Capital City                            $325,611  market
+signing  Shane Morales          FW   25   66 free agent             Hudson SC                               $732,625  market
+signing  Jack Ford              FW   25   69 free agent             Strawberry Hill Albion                  $524,400  market
+signing  Carl Henry             FW   25   34 free agent             Illinois River Albion                    $20,000  playing time
+signing  Billy Rodriguez        FW   25   33 free agent             Old Town County                          $20,000  playing time
+signing  Luis Powell            FW   25   41 free agent             New Orleans Wanderers                    $20,000  playing time
+sale     Elijah Murray          FW   25   89 Susquehanna City       Arroyo United              $808,715     $202,179  market
+signing  Ousmane Vázquez        DF   32  164 free agent             Pacific County                        $2,918,401  market
+signing  Gonzalo de Groot       GK   32  169 free agent             Hudson SC                            $11,114,597  market
+signing  Jens Ferreira          DF   33  120 free agent             Jones Valley Athletic                   $959,972  market
+signing  Giacomo Jansen         GK   32  117 free agent             Narragansett SC                       $1,074,433  money
+signing  Davide Sow             GK   33   88 free agent             Lake Erie Rovers                        $222,397  market
+signing  Nicolò Fischer         DF   33   81 free agent             Bulloch Wanderers                        $24,156  playing time
+signing  Bruce Hughes           GK   24   45 free agent             Wasatch Athletic                        $111,198  market
+signing  Mateo Tran             GK   24   34 free agent             Santa Clara Athletic                     $20,000  playing time
+sale     Bruce Marshall         GK   24   58 Real Genesee           Union Corpus Christi       $117,128      $29,282  playing time
+sale     Ethan Ferguson         GK   24   46 Furniture Athletic     Granite State AFC          $128,841      $32,210  market
+sale     Peter Peterson         GK   24   56 Tennessee River Rovers Piedmont SC                 $88,000      $22,000  market
+sale     Alan Ward              GK   24   46 San Francisco Athletic Patapsco AFC                $80,000      $20,000  playing time
+signing  Elias Barnes           GK   24   37 free agent             Wright City                              $20,000  playing time
+sale     Garrett Fisher         GK   24   77 Santa Ana Wanderers    Foothills SC               $444,793     $111,198  money
+sale     Paul Wallace           GK   24   69 First Coast AFC        Rose City Albion           $414,999     $103,750  playing time
+signing  Colin Ramos            GK   24   42 free agent             Erie SC                                  $20,000  playing time
+sale     Raymond Stephens       DF   24   39 St. Marys FC           Salt City Wanderers         $80,000      $20,000  market
+sale     Brooks Jordan          DF   24   56 St. Marys FC           New Orleans Wanderers      $155,897      $38,974  market
+signing  Ryan Cruz              DF   24   63 free agent             Franklin Mountain SC                    $393,989  market
+sale     Brendan Baker          DF   24   55 Tennessee River Rovers Mountain City              $106,480      $26,620  home
+signing  Cole Perez             DF   24   48 free agent             Real Four Lakes                         $183,799  money
+signing  Trevor Moore           DF   24   39 free agent             Wachusett SC                             $20,000  playing time
+signing  Brian Gonzalez         DF   24   87 free agent             Peachtree Athletic                    $1,179,899  market
+sale     Thomas Powell          DF   24   70 Erie SC                Narragansett SC            $668,360     $167,090  money
+sale     Stephen Stone          DF   24   55 Real Heritage Hill     Wachusett SC               $155,897      $38,974  money
+sale     Cameron Stevens        DF   24   40 Mohawk Rovers          Santa Clara Athletic        $80,000      $20,000  playing time
+sale     Mason Perry            DF   24   46 Furniture Athletic     Pagoda Albion              $171,487      $42,872  money
+signing  Carlos Gonzalez        DF   24   47 free agent             Los Angeles Wanderers                    $22,000  market
+sale     Frank Porter           DF   24  103 Rose City Albion       Biscayne Rovers          $6,281,785   $1,570,446  market
+signing  Mateo Foster           MF   24   46 free agent             Monument Albion                         $269,100  market
+signing  Gary Olson             MF   24   34 free agent             Foothills SC                             $69,045  market
+signing  Dylan Sanchez          MF   24   39 free agent             Savannah County                          $20,000  playing time
+signing  Eric Reyes             MF   24   44 free agent             Silver State Albion                     $103,750  market
+signing  Gabriel Kelley         MF   24   73 free agent             Pacific County                        $5,963,767  market
+signing  Mateo Martin           MF   24   39 free agent             Mountain City                            $20,000  playing time
+signing  Dylan Meyer            MF   24   36 free agent             Los Angeles Wanderers                    $20,000  market
+signing  Bruce Weaver           MF   24   40 free agent             Real Plaza                               $20,000  playing time
+signing  Alexander Dixon        MF   24   92 free agent             Northern Virginia FC                  $1,645,791  money
+signing  Willie Fisher          MF   24   52 free agent             Indianapolis SC                         $151,900  market
+signing  Brian Campbell         MF   24   34 free agent             Mobile Bay Albion                        $20,000  playing time
+signing  Juan Wilson            FW   24   39 free agent             River City County                        $20,000  playing time
+signing  Jalen Moore            FW   24   52 free agent             Savannah County                          $69,045  money
+sale     Albert Rice            FW   24   50 New Orleans Wanderers  Tennessee River Rovers      $80,000      $20,000  playing time
+sale     Justin Hughes          FW   24   46 Racing Oxnard          Real Plaza                  $80,000      $20,000  playing time
+signing  Emmanuel Nichols       FW   24   37 free agent             Gulf United                              $20,000  playing time
+sale     Tyler Romero           FW   24   53 Fresno United          Commonwealth Wanderers      $80,000      $20,000  market
+signing  Carlos Jordan          FW   24   27 free agent             Bulloch Wanderers                        $20,000  playing time
+sale     Trevor Ward            FW   24   66 Rio Grande AFC         Lake Erie Rovers           $257,682      $64,420  playing time
+signing  Jason Bailey           FW   24   76 free agent             Narragansett SC                         $358,172  money
+signing  Colin Hunt             FW   24   70 free agent             Estuary Rovers                        $1,021,907  market
+signing  Keegan Barnes          FW   24   32 free agent             Racing Oxnard                            $20,000  playing time
+signing  Stephen Gutierrez      FW   24   54 free agent             Raccoon River Wanderer                  $148,005  market
+sale     Jordan Wagner          FW   24   54 Real Genesee           Pagoda Albion               $80,000      $20,000  playing time
+signing  Joost Romano           DF   35  151 free agent             Gateway Wanderers                     $2,016,508  money
+signing  Lukas Lombardi         MF   31  145 free agent             Greenville City                         $973,900  playing time
+sale     Anders Andersen        GK   31  141 Cascade Albion         Dallas Rovers            $8,821,661   $2,205,415  playing time
+signing  Pedro Smit             DF   34   97 free agent             Wasatch Athletic                         $60,869  market
+signing  Ousmane Rossi          DF   33  100 free agent             Furniture Athletic                      $141,059  market
+signing  Viktor Hendriks        DF   34   82 free agent             Mobile Bay Albion                        $37,469  market
+signing  Nicolás Smit           MF   32  108 free agent             New Orleans Wanderers                   $114,905  playing time
+signing  Franco García          DF   33   98 free agent             River City County                       $103,859  market
+signing  Raymond Hernandez      GK   23   47 free agent             Atlético Empire                          $29,282  market
+signing  Richard Barnes         GK   23   40 free agent             Wasatch Wanderers                       $111,198  market
+sale     Terrell Kennedy        GK   23  105 Chattanooga City       Platte FC                $2,834,636     $708,659  market
+signing  Kevin Vasquez          GK   23   57 free agent             Rio Grande AFC                          $269,100  money
+signing  Jordan Weaver          GK   23   43 free agent             Memphis Wanderers                        $75,950  money
+sale     Omar Brown             DF   23   47 Nashville United       Real Plaza                  $80,000      $20,000  playing time
+signing  Eric Nguyen            DF   23   48 free agent             Myakka United                            $40,000  playing time
+sale     Gary Long              DF   23  103 Pacific County         Inter Queen City         $4,290,544   $1,072,636  market
+signing  Donald Myers           DF   23   77 free agent             Sunshine Albion                       $1,124,097  market
+signing  Jack McDonald          DF   23   33 free agent             Mohawk Rovers                            $20,000  playing time
+signing  Joseph Butler          DF   23   54 free agent             Hill Country City                       $454,902  market
+sale     Roger Salazar          DF   23   88 Sporting New York      Monument Albion          $1,076,400     $269,100  playing time
+sale     Carlos Wagner          DF   23   46 Atlético Empire        Wasatch Athletic            $80,000      $20,000  playing time
+signing  Blake James            DF   23   46 free agent             Los Angeles Wanderers                    $20,000  playing time
+sale     Graham West            DF   23  112 Sunset Albion          Chicago Wanderers        $5,710,713   $1,427,678  money
+signing  Blake Shaw             DF   23   72 free agent             Indianapolis SC                         $767,774  market
+signing  Owen Stephens          DF   23   41 free agent             Old Town County                          $20,000  playing time
+sale     Ronald Gray            DF   23   77 Charter Oak County     Real Heritage Hill         $668,360     $167,090  money
+signing  Malik West             DF   23   36 free agent             Foothills SC                             $20,000  playing time
+sale     Spencer Sullivan       DF   23   47 Susquehanna City       Harbor Athletic             $80,000      $20,000  playing time
+sale     Adam Watson            DF   23   58 Five Boroughs City     Pacific County             $360,000      $90,000  money
+signing  Billy Cook             DF   23   36 free agent             Foothills SC                             $20,000  playing time
+signing  John Jordan            DF   23   36 free agent             Mobile Bay Albion                        $20,000  playing time
+sale     Gary Jordan            DF   23   58 Lone Star United       Emerald County             $117,128      $29,282  money
+sale     Terrell Rivera         DF   23   47 Salt City Wanderers    Wasatch Wanderers           $80,000      $20,000  market
+sale     Richard Foster         DF   23  151 Biscayne Rovers        Keystone United         $27,597,827   $6,899,457  money
+signing  Adam Bell              DF   23   73 free agent             Greenville City                       $1,236,507  money
+signing  Bruce Cole             DF   23   45 free agent             Sporting New York                        $77,949  market
+sale     Elias Schmidt          MF   23   65 Five Boroughs City     Myakka United              $160,000      $40,000  money
+sale     Peter Morris           MF   23   63 Biscayne Rovers        Capital City               $377,272      $94,318  playing time
+signing  William Gomez          MF   23   40 free agent             Allentown United                         $20,000  market
+sale     Thomas West            MF   23   51 Capital City           Real Heritage Hill         $160,000      $40,000  playing time
+sale     Colin Simpson          MF   23   85 Limestone Wanderers    Sonoran United           $1,654,190     $413,548  market
+sale     Robert Henderson       MF   23   42 Wasatch Athletic       San Diego United            $80,000      $20,000  home
+signing  Brendan Mason          MF   23   48 free agent             Foothills SC                             $20,000  playing time
+signing  Eric Hughes            MF   23   43 free agent             Limestone Wanderers                      $40,000  playing time
+sale     Christian Castillo     MF   23   54 Lake Erie Rovers       Emerald County             $141,725      $35,431  money
+signing  Peter Ferguson         MF   23   45 free agent             Foothills SC                            $122,318  playing time
+signing  Daniel Myers           MF   23   52 free agent             Foothills SC                             $20,000  playing time
+signing  Arthur Martin          MF   23   54 free agent             Fresno United                           $101,089  home
+signing  Xavier Burns           MF   23   52 free agent             First Coast AFC                         $244,636  money
+sale     Tyler Porter           MF   23   75 Real Heritage Hill     Winooski City              $538,200     $134,550  money
+sale     Matthew Mitchell       MF   23   43 Patapsco AFC           Missouri Valley Athlet     $176,000      $44,000  money
+sale     Hunter Bryant          MF   23  154 Keystone United        Sunset Albion           $16,841,609   $4,210,402  market
+signing  Edward Brooks          MF   23   43 free agent             Real Four Lakes                         $325,611  market
+signing  Jerry Alexander        MF   23   31 free agent             Gulf United                              $20,000  playing time
+signing  Cameron White          FW   23   52 free agent             Franklin Mountain SC                    $524,400  money
+signing  Devin Wilson           FW   23   44 free agent             Real Genesee                             $20,000  playing time
+signing  Emmanuel Chen          FW   23   40 free agent             Golden Empire United                     $20,000  playing time
+signing  Carl Henderson         FW   23   42 free agent             River City County                        $62,769  market
+signing  Graham Howard          FW   23   36 free agent             Real Four Lakes                          $40,000  playing time
+signing  Patrick Herrera        FW   23   44 free agent             Salt City Wanderers                      $20,000  playing time
+sale     Bruce Ferguson         FW   23   60 Charter Oak County     Tulsa Albion               $212,960      $53,240  money
+signing  Christian Gonzales     FW   23   38 free agent             Wachusett SC                             $20,000  playing time
+signing  Matthew Nichols        FW   23   38 free agent             Savannah County                          $20,000  playing time
+signing  Alan Hughes            FW   23   37 free agent             Inter Fore River                         $20,000  playing time
+signing  Alan Long              FW   23   40 free agent             Old Town County                          $38,974  market
+sale     Jeremy Hughes          FW   23   68 Strawberry Hill Albion Real Cincinnati            $978,545     $244,636  home
+sale     Nathan Chavez          FW   23  148 Gulf Coast Wanderers   Allegheny City          $11,908,816   $2,977,204  money
+signing  Terrell Nelson         FW   23   38 free agent             Memphis Wanderers                        $20,000  playing time
+sale     Charles Simpson        FW   23  111 Sunset Albion          Biscayne Rovers          $2,421,900     $605,475  playing time
+sale     Théo Morales           DF   34  150 Dallas Rovers          Sunset Albion            $9,212,117   $2,303,029  market
+signing  Bakary Dupont          DF   31  136 free agent             Dallas Rovers                         $1,365,450  market
+sale     Lamine Coulibaly       DF   30   92 Real Cincinnati        Chicago Wanderers          $360,000      $90,000  market
+signing  Tiago Andersen         DF   31   98 free agent             Real Port St. Lucie                      $64,488  playing time
+signing  Maxime Moreno          DF   33   92 free agent             Old Town County                          $45,600  market
+signing  Matteo Gauthier        GK   33   90 free agent             Hampton Roads Athletic                  $169,701  market
+sale     Edward Simmons         GK   22   53 Commonwealth Wanderers Federal City United        $377,272      $94,318  money
+sale     Benjamin Young         GK   22   54 Wright City            First Coast AFC            $502,149     $125,537  market
+signing  Patrick Black          GK   22   47 free agent             Foothills SC                             $35,431  playing time
+signing  Miles Barnes           GK   22   43 free agent             Piedmont SC                              $32,210  market
+signing  Luis Turner            GK   22   81 free agent             Sunset Albion                           $805,887  market
+sale     Roy Ramirez            GK   22   62 Seattle United         Tulsa Albion               $502,149     $125,537  money
+sale     Dylan Allen            GK   22  137 Dallas Rovers          Gulf Coast Wanderers    $12,293,434   $3,073,359  market
+sale     Bradley Dunn           GK   22   65 Sporting New York      Santa Ana Wanderers        $377,272      $94,318  market
+signing  Vincent King           GK   22   58 free agent             Atlético Empire                         $148,005  market
+signing  Mark Gonzalez          GK   22   51 free agent             Los Angeles Wanderers                    $69,045  market
+sale     Rowan Watson           GK   22   80 Sunset Albion          Sporting Minneapolis     $1,432,688     $358,172  money
+signing  Willie Shaw            GK   22   36 free agent             Cascade Albion                           $90,000  market
+sale     James Boyd             GK   22   85 Gulf Coast Wanderers   Rose City Albion         $1,302,444     $325,611  playing time
+sale     Kyle Perez             GK   22   66 Winooski City          Wachusett SC               $444,793     $111,198  market
+sale     Luke Williams          GK   22   69 Piedmont SC            Nashville United           $251,074      $62,769  home
+signing  Jesse Fernandez        DF   22   53 free agent             San Antonio County                       $40,000  playing time
+signing  Gregory Alvarez        DF   22   33 free agent             Foothills SC                             $20,000  playing time
+signing  Benjamin Richardson    DF   22   32 free agent             Biscayne Rovers                          $90,000  market
+signing  Cameron Alexander      DF   22   84 free agent             Northern Virginia FC                  $1,124,097  market
+signing  Richard Jimenez        DF   22   49 free agent             Sunshine Albion                         $183,799  market
+sale     Tyler Payne            DF   22   66 Golden Empire United   San Diego United           $155,897      $38,974  market
+signing  Wayne Schmidt          DF   22   36 free agent             Red Earth Rovers                         $20,000  playing time
+signing  Miguel Herrera         DF   22   56 free agent             Mohawk Rovers                           $122,318  market
+sale     Caleb Medina           DF   22   80 Meadowlands County     Seattle United             $251,074      $62,769  money
+sale     Graham Richardson      DF   22  147 Hudson SC              Gateway Wanderers       $32,070,247   $8,017,562  market
+sale     Wyatt Munoz            DF   22   77 Sunshine Albion        San Diego United           $404,358     $101,089  money
+sale     Henry Gray             DF   22   74 Cream City Albion      Golden Empire United       $444,793     $111,198  market
+sale     Raymond Kim            DF   22   58 Bulloch Wanderers      Atlético Empire             $80,000      $20,000  market
+sale     Joshua Spencer         DF   22   76 Raccoon River Wanderer Cream City Albion          $651,222     $162,806  market
+sale     Albert Robertson       DF   22   49 Red Earth Rovers       Charter Oak County         $257,682      $64,420  money
+signing  Elias Perry            DF   22   34 free agent             Foothills SC                             $20,000  playing time
+signing  Carlos Snyder          DF   22   37 free agent             Atlético Empire                          $20,000  playing time
+signing  Gregory Wilson         DF   22  108 free agent             Peachtree Athletic                    $4,928,733  market
+signing  Jose Gray              DF   22   31 free agent             Sierra AFC                               $20,000  playing time
+sale     Spencer Mendoza        DF   22   52 Los Angeles Wanderers  Dallas Rovers              $360,000      $90,000  market
+sale     Vincent Hill           DF   22  113 Biscayne Rovers        Capital Wanderers        $3,718,764     $929,691  market
+sale     Terry Foster           DF   22  101 Indianapolis SC        Charter Oak County       $3,294,008     $823,502  money
+signing  Andre Grant            DF   22   50 free agent             Los Angeles Wanderers                    $20,000  market
+signing  Rafael Hicks           DF   22   39 free agent             Mountain City                            $51,875  playing time
+signing  Tyler Silva            DF   22   89 free agent             Allegheny City                        $7,216,158  home
+sale     Noah Brooks            DF   22   92 Charter Oak County     Myakka United            $2,097,599     $524,400  money
+signing  Cameron Taylor         DF   22   37 free agent             Tennessee River Rovers                   $20,000  playing time
+signing  Jason Olson            MF   22   67 free agent             Sunset Albion                           $805,887  market
+signing  Patrick Henry          MF   22   33 free agent             St. Marys FC                             $51,875  money
+sale     Aaron Woods            MF   22  121 Sunset Albion          Keystone United          $6,493,486   $1,623,372  money
+signing  Omar Long              MF   22   33 free agent             Harbor Athletic                          $20,000  playing time
+signing  Joseph Grant           MF   22   38 free agent             Wachusett SC                             $20,000  playing time
+sale     Vincent Lewis          MF   22   67 Federal City United    Chattanooga City           $342,974      $85,744  playing time
+sale     Kevin Jackson          MF   22   58 Los Angeles Wanderers  Nashville United            $96,800      $24,200  money
+signing  Charles Medina         MF   22   46 free agent             Santa Clara Athletic                     $47,159  market
+signing  Miguel Gonzales        MF   22   68 free agent             Keystone United                         $975,124  market
+sale     Donald Tucker          MF   22   99 Northern Virginia FC   Sporting New York        $1,131,426     $282,857  market
+signing  Dominic King           MF   22   58 free agent             Real Four Lakes                         $634,524  money
+sale     Larry Wells            MF   22   83 River City County      Chattanooga City         $2,097,599     $524,400  money
+signing  Raymond Marshall       MF   22   58 free agent             Gateway Wanderers                       $413,548  market
+signing  Luke Richardson        MF   22   68 free agent             Indianapolis SC                         $576,840  market
+signing  George Ferguson        MF   22   74 free agent             Sporting New York                       $151,900  market
+signing  Andre King             MF   22   32 free agent             Hampton Roads Athletic                   $20,000  playing time
+signing  William Grant          MF   22   43 free agent             Tennessee River Rovers                   $83,545  money
+signing  Daniel Bailey          MF   22   36 free agent             Old Town County                          $20,000  playing time
+signing  Blake Aguilar          MF   22   43 free agent             Dallas Rovers                           $192,923  market
+sale     Owen Ellis             MF   22   68 Highlands SC           St. Marys FC               $334,180      $83,545  money
+signing  Benjamin Vargas        MF   22   40 free agent             Mobile Bay Albion                        $38,974  money
+signing  Walter Castro          MF   22   63 free agent             Estuary Rovers                          $433,388  playing time
+signing  Christian Salazar      MF   22   67 free agent             Northern Virginia FC                    $767,774  market
+signing  Jeremy Nelson          MF   22   37 free agent             Mobile Bay Albion                        $20,000  playing time
+sale     Ethan Ward             MF   22   45 Mohawk Rovers          Everglades County           $96,800      $24,200  money
+sale     Carter Grant           MF   22  102 Myakka United          Monument Albion          $1,969,947     $492,487  money
+signing  Jesse Fisher           MF   22   49 free agent             Cooper River FC                          $64,420  market
+signing  Miles Phillips         MF   22   36 free agent             Wachusett SC                             $20,000  playing time
+sale     Roger Boyd             MF   22   65 Federal City United    Gateway Wanderers          $360,000      $90,000  playing time
+sale     Gregory Soto           MF   22   53 Los Angeles Wanderers  Dallas Rovers              $360,000      $90,000  market
+signing  Emmanuel Ortiz         MF   22   88 free agent             Five Boroughs City                    $1,496,174  market
+signing  Aaron Thompson         MF   22   89 free agent             Peachtree Athletic                    $2,529,219  money
+sale     Gabriel Daniels        MF   22   71 Sunset Albion          Strawberry Hill Albion     $502,149     $125,537  market
+sale     Jason Mendez           MF   22   50 Racing Oxnard          Santa Clara Athletic       $117,128      $29,282  money
+signing  Daniel Butler          MF   22   59 free agent             Keystone United                       $1,072,636  market
+signing  Adam Evans             FW   22   32 free agent             Inter Fore River                         $20,000  playing time
+signing  Cole Thomas            FW   22   47 free agent             River City County                        $75,950  playing time
+sale     Bradley Evans          FW   22   55 Meadowlands County     Hill Country City          $360,000      $90,000  home
+signing  Frank Watson           FW   22   37 free agent             Emerald City County                      $20,000  playing time
+signing  Gregory Graham         FW   22   61 free agent             Charter Oak County                      $325,611  money
+signing  Blake Hicks            FW   22   42 free agent             Wachusett SC                             $20,000  playing time
+signing  Eric Aguilar           FW   22   36 free agent             Illinois River Albion                   $101,089  playing time
+signing  Edward Moreno          FW   22   84 free agent             Sporting New York                       $296,010  market
+signing  Ronald Wilson          FW   22   96 free agent             Allegheny City                        $3,703,030  market
+sale     Timothy Rogers         FW   22  101 Narragansett SC        Allegheny City           $1,503,809     $375,952  market
+sale     Sean Marshall          FW   22   48 Real Port St. Lucie    Nashville United            $80,000      $20,000  market
+sale     Dominic Mendoza        FW   22   61 Santa Clara Athletic   Cascade Albion             $579,784     $144,946  market
+signing  Cameron Tran           FW   22   45 free agent             Real Cincinnati                          $40,000  playing time
+signing  Jordan Roberts         FW   22   61 free agent             Rose City Albion                        $393,989  market
+sale     Anthony Lopez          FW   22   46 Spokane Athletic       Atlético Empire             $80,000      $20,000  market
+signing  Jason Evans            FW   22  110 free agent             Gulf Coast Wanderers                  $6,560,144  playing time
+signing  Charles Ramirez        FW   22   38 free agent             Lakes Athletic                           $20,000  playing time
+signing  Valentín Mensah        DF   34  156 free agent             Sonoran United                        $6,981,616  market
+signing  Idrissa Krause         DF   32  166 free agent             Sunset Albion                         $8,496,568  market
+signing  Nicolás Visser         DF   33  141 free agent             Gateway Wanderers                     $1,028,843  market
+signing  Joost Girard           DF   35  131 free agent             Hill Country City                       $929,938  market
+sale     Moussa Conti           DF   30  139 Real Cincinnati        Dallas Rovers            $2,754,604     $688,651  market
+sale     Franco Nwosu           DF   29  146 Dallas Rovers          Hill Country City        $4,993,964   $1,248,491  money
+signing  Hugo Bianchi           MF   33  144 free agent             Tulsa Albion                            $919,239  playing time
+signing  Davide Delgado         DF   33  125 free agent             Platte FC                               $306,759  playing time
+signing  Vinícius Morales       DF   32   85 free agent             Commonwealth Wanderers                   $30,434  playing time
+signing  Niklas Müller          DF   34   87 free agent             Foothills SC                             $55,017  market
+sale     Raymond Perry          GK   21   67 Erie SC                Limestone Wanderers        $414,999     $103,750  playing time
+signing  Mark Diaz              GK   21   37 free agent             Harbor Athletic                          $20,000  playing time
+sale     Hunter Holmes          GK   21   79 Inter Fore River       Cooper River FC          $1,733,553     $433,388  market
+signing  Raymond Morris         GK   21  151 free agent             Sonoran United                        $3,540,512  money
+signing  Graham Green           GK   21   37 free agent             Santa Clara Athletic                     $22,000  market
+sale     Darius Lee             GK   21   73 Lake Erie Rovers       Mohawk Rovers              $303,800      $75,950  money
+signing  Roger Morales          GK   21   31 free agent             Racing Oxnard                            $20,000  playing time
+sale     Albert Russell         GK   21   53 Emerald City County    Tennessee River Rovers     $106,480      $26,620  money
+sale     David Murphy           GK   21   42 Wasatch Wanderers      Riverfront FC               $80,000      $20,000  playing time
+sale     Tyler Ward             GK   21  115 Rio Grande AFC         Sunshine Albion          $4,591,588   $1,147,897  money
+sale     Jeffrey Webb           GK   21   83 Sporting Minneapolis   Limestone Wanderers      $1,575,957     $393,989  market
+sale     Justin Rose            GK   21   57 Chattahoochee County   Granite State AFC           $80,000      $20,000  playing time
+sale     Landon Martin          GK   21   84 Silver State Albion    Sporting Minneapolis       $889,587     $222,397  market
+sale     Paul Tucker            GK   21   53 Savannah County        Sierra AFC                 $106,480      $26,620  market
+signing  Owen Bell              GK   21   82 free agent             Jones Valley Athletic                 $4,928,733  money
+signing  Spencer Russell        DF   21   70 free agent             Northern Virginia FC                    $929,006  money
+sale     Kyle Lewis             DF   21   84 Capital City           Atlético Smoky Mountai     $866,776     $216,694  money
+signing  Russell Adams          DF   21   55 free agent             Wachusett SC                             $91,899  money
+sale     Theo Campbell          DF   21   94 Back Bay Rovers        Rio Grande AFC           $2,097,599     $524,400  money
+sale     Landon Holmes          DF   21  105 Highlands SC           Missouri Valley Athlet   $3,118,099     $779,525  money
+signing  Jonathan Reynolds      DF   21  101 free agent             Keystone United                       $1,727,491  market
+signing  Jerry Russell          DF   21   96 free agent             Allegheny City                        $4,073,333  money
+signing  Thomas Nelson          DF   21   97 free agent             Capital Wanderers                     $4,480,666  money
+signing  Timothy Cook           DF   21   36 free agent             Wasatch Wanderers                        $20,000  playing time
+sale     Thomas Harrison        DF   21   67 Raccoon River Wanderer San Francisco Athletic     $228,249      $57,062  money
+sale     Reid Salazar           DF   21   49 Hampton Roads Athletic Raccoon River Wanderer      $80,000      $20,000  playing time
+sale     Kyle Peterson          DF   21   60 Mountain City          St. Marys FC               $251,074      $62,769  market
+signing  Trevor West            DF   21   31 free agent             Mobile Bay Albion                        $20,000  playing time
+sale     Dominic Miller         DF   21   55 Mohawk Rovers          Union Corpus Christi        $96,800      $24,200  home
+signing  Rowan Jimenez          DF   21   40 free agent             Old Town County                          $35,431  playing time
+sale     Darius Nelson          DF   21   72 Furniture Athletic     Lone Star United           $489,273     $122,318  market
+sale     Carter Payne           DF   21   74 Tulsa Albion           River City County          $367,598      $91,899  money
+sale     Jonathan Dunn          DF   21   58 Tennessee River Rovers Real Cincinnati            $377,272      $94,318  market
+sale     Malik Griffin          DF   21   68 Westside Albion        Raccoon River Wanderer     $276,182      $69,045  playing time
+sale     Garrett Long           DF   21   54 Real Genesee           River City County           $96,800      $24,200  market
+sale     Billy Ward             DF   21   50 Sierra AFC             Real Four Lakes            $257,682      $64,420  money
+sale     Thomas Davis           DF   21   54 Chattahoochee County   Mobile Bay Albion           $80,000      $20,000  playing time
+signing  Cameron Medina         DF   21   35 free agent             Hampton Roads Athletic                   $20,000  playing time
+sale     Rowan Gray             DF   21   66 San Francisco Athletic Sunset Albion              $396,000      $99,000  market
+sale     Gerald Reynolds        DF   21   95 Monument Albion        Silver State Albion      $2,097,599     $524,400  market
+signing  Daniel Reyes           DF   21   37 free agent             St. Marys FC                             $20,000  playing time
+sale     Edward Hill            DF   21  114 Federal City United    Allegheny City           $1,837,989     $459,497  market
+signing  Bobby Munoz            DF   21   30 free agent             Cream City Albion                        $20,000  playing time
+signing  Stephen Dixon          DF   21   30 free agent             Racing Oxnard                            $20,000  playing time
+signing  Andrew Jones           DF   21   67 free agent             Greenville City                         $433,388  playing time
+sale     Miles Scott            DF   21  100 Sporting New York      Sound Rovers             $2,001,570     $500,393  market
+sale     Cole Graham            DF   21   67 Mohawk Rovers          Illinois River Albion      $367,598      $91,899  home
+sale     Cameron Ferguson       DF   21  102 Allegheny City         Dallas Rovers            $3,545,904     $886,476  home
+signing  Noah Fisher            MF   21   76 free agent             Capital City                            $844,551  home
+signing  Gregory Munoz          MF   21   38 free agent             Illinois River Albion                    $20,000  playing time
+signing  Malik Moore            MF   21   42 free agent             Old Town County                          $47,159  market
+signing  Jerry Moreno           MF   21   40 free agent             Raccoon River Wanderer                   $20,000  playing time
+signing  Raymond Gibson         MF   21   40 free agent             Wachusett SC                            $111,198  market
+sale     Shane Patterson        MF   21   91 Biscayne Rovers        Cascade Albion           $1,819,609     $454,902  money
+sale     Joshua Gonzalez        MF   21   90 Meadowlands County     Strawberry Hill Albion   $1,432,688     $358,172  money
+signing  Evan Alvarez           MF   21   72 free agent             Platte FC                               $358,172  market
+signing  Benjamin Foster        MF   21   36 free agent             Pagoda Albion                            $20,000  playing time
+sale     Landon Bennett         MF   21   95 Sunshine Albion        Cascade Albion           $2,421,900     $605,475  market
+sale     Mark Silva             MF   21   68 Cooper River FC        Sporting Minneapolis       $414,999     $103,750  money
+sale     Miguel Gonzalez        MF   21   42 Santa Ana Wanderers    Piedmont SC                 $80,000      $20,000  playing time
+sale     Roger Chavez           MF   21   44 Wasatch Athletic       Patapsco AFC                $96,800      $24,200  market
+sale     Garrett Morgan         MF   21   48 Nashville United       Capital City               $160,000      $40,000  market
+sale     James Anderson         MF   21   83 Jones Valley Athletic  Cascade Albion           $1,242,818     $310,704  market
+signing  Adam Crawford          MF   21   37 free agent             Old Town County                          $20,000  playing time
+sale     Wyatt Baker            MF   21   63 Illinois River Albion  Sierra AFC                 $207,499      $51,875  money
+signing  Joshua Gray            MF   21   48 free agent             Foothills SC                             $62,769  market
+signing  Willie Reynolds        MF   21   41 free agent             Wachusett SC                            $111,198  market
+signing  Keegan Freeman         MF   21   36 free agent             Racing Oxnard                            $29,282  market
+signing  Darius Kelley          MF   21  100 free agent             Jones Valley Athletic                 $3,060,355  market
+signing  Omar Collins           MF   21   62 free agent             Real Cincinnati                         $393,989  market
+signing  Vincent Chavez         MF   21   78 free agent             Sporting New York                       $697,976  market
+sale     Ryan Stone             MF   21   58 Sonoran United         Tulsa Albion               $377,272      $94,318  playing time
+sale     Xavier Grant           MF   21   63 Sunshine Albion        Missouri Valley Athlet     $212,960      $53,240  playing time
+signing  Steven Davis           MF   21   29 free agent             Mobile Bay Albion                        $20,000  playing time
+sale     Silas Gutierrez        MF   21   49 Everglades County      Raccoon River Wanderer      $80,000      $20,000  market
+sale     Ronald McDonald        MF   21   61 Greenville City        Rio Grande AFC             $889,587     $222,397  playing time
+signing  Calvin Russell         MF   21   34 free agent             Harbor Athletic                          $20,000  market
+sale     William Diaz           MF   21   48 Savannah County        Wasatch Athletic           $404,358     $101,089  money
+signing  Mason Barnes           MF   21   29 free agent             Mobile Bay Albion                        $20,000  playing time
+sale     Raymond Ramos          MF   21   74 Strawberry Hill Albion Santa Ana Wanderers        $414,999     $103,750  market
+signing  Luis Guzman            MF   21   44 free agent             Platte FC                                $40,000  playing time
+sale     Devin Kim              FW   21   63 Indianapolis SC        Erie SC                     $96,800      $24,200  money
+sale     Michael Bailey         FW   21   78 Strawberry Hill Albion Capital City               $342,974      $85,744  home
+sale     Randy Gomez            FW   21   56 Sunshine Albion        Raccoon River Wanderer      $80,000      $20,000  playing time
+sale     Timothy Henry          FW   21   84 Capital Wanderers      Lakes Athletic             $538,200     $134,550  money
+sale     Arthur Bailey          FW   21   53 Everglades County      Wright City                 $80,000      $20,000  market
+sale     Ryan Richardson        FW   21   40 Sonoran United         Real Plaza                  $80,000      $20,000  money
+signing  Eric Foster            FW   21   55 free agent             Foothills SC                            $122,318  money
+signing  Logan Griffin          FW   21   78 free agent             Sunshine Albion                       $1,124,097  market
+signing  Silas Gibson           FW   21  107 free agent             Keystone United                      $14,062,250  money
+sale     Noah Vasquez           FW   21   68 Gateway Wanderers      Biscayne Rovers            $360,000      $90,000  home
+signing  Jacob Carter           FW   21   30 free agent             Wasatch Athletic                         $20,000  playing time
+signing  Walter Hall            FW   21   63 free agent             Five Boroughs City                      $844,551  market
+signing  Benjamin Woods         FW   21   92 free agent             Gateway Wanderers                     $4,073,333  market
+sale     Henry Gibson           FW   21   50 Illinois River Albion  Pacific County             $360,000      $90,000  market
+signing  Isaac Soto             FW   21   38 free agent             Summit SC                                $20,000  playing time
+sale     Lawrence Jimenez       FW   21   59 First Coast AFC        Seattle United              $96,800      $24,200  playing time
+sale     Patrick Young          FW   21  107 Chicago Wanderers      Back Bay Rovers          $2,201,727     $550,432  money
+signing  Anthony Torres         FW   21   67 free agent             Monument Albion                         $476,727  money
+sale     Malik Thomas           FW   21   54 Red Earth Rovers       Memphis Wanderers           $88,000      $22,000  money
+sale     Billy Gomez            FW   21   45 Summit SC              Rio Grande AFC             $160,000      $40,000  market
+sale     Logan Stewart          FW   21   64 Arroyo United          Real Cincinnati            $808,715     $202,179  market
+signing  Ryan King              FW   21   40 free agent             Red Earth Rovers                         $20,000  market
+signing  Brian Collins          FW   21   39 free agent             Myakka United                            $40,000  playing time
+signing  Alan Munoz             FW   21   64 free agent             Real Genesee                            $216,694  home
+signing  Reid Powell            FW   21   86 free agent             Five Boroughs City                    $1,021,907  market
+signing  Gonçalo Smit           GK   34  168 free agent             Hudson SC                             $8,670,068  market
+signing  Henrik Vos             GK   34  158 free agent             Back Bay Rovers                      $11,473,564  market
+sale     Hugo Sow               GK   31  178 Peachtree Athletic     Sound Rovers            $38,368,729   $9,592,182  market
+signing  Tunde Greco            MF   28  147 free agent             Gateway Wanderers                     $6,685,700  market
+sale     Agustín de Jong        GK   30  133 Capital Wanderers      Corktown SC              $5,052,089   $1,263,022  playing time
+signing  Tiago Nwosu            GK   33  111 free agent             Northern Virginia FC                  $1,011,212  market
+sale     Sergio Bruno           DF   28  147 Hill Country City      Back Bay Rovers          $4,372,661   $1,093,165  market
+signing  Alejandro Russo        GK   33  120 free agent             Pacific County                        $3,314,084  market
+signing  Sergio de Vries        GK   34  114 free agent             Peachtree Athletic                    $1,760,640  market
+sale     Kofi Torres            DF   28  143 Sonoran United         Inter Queen City        $10,892,178   $2,723,045  money
+sale     Matías Blanchard       DF   30  111 Sunset Albion          San Antonio County         $546,583     $136,646  playing time
+signing  Kwabena García         GK   33   98 free agent             Myakka United                           $635,191  playing time
+signing  Pablo López            DF   32   92 free agent             San Francisco Athletic                   $55,176  market
+signing  Kwabena Girard         DF   30  105 free agent             Fresno United                           $141,466  market
+signing  Cheikh Marino          GK   31  100 free agent             Sunshine Albion                          $87,586  market
+signing  Gabriel Ward           GK   20   48 free agent             Tennessee River Rovers                   $57,062  home
+sale     Brian Foster           GK   20   51 Lakes Athletic         Old Town County            $117,128      $29,282  playing time
+sale     Jason Hall             GK   20   66 Allegheny City         Real Four Lakes            $889,587     $222,397  money
+sale     Jesse Williams         GK   20   94 Monument Albion        Sporting New York        $1,733,553     $433,388  market
+sale     Isaac Fox              GK   20  119 Sonoran United         Chicago Wanderers        $3,592,054     $898,013  market
+sale     Trevor Ryan            GK   20   58 Fresno United          Real Genesee               $128,841      $32,210  money
+sale     Chase Lewis            GK   20   49 Bulloch Wanderers      Chattahoochee County        $80,000      $20,000  market
+sale     Russell Warren         GK   20   87 Glass City Albion      Inter Fore River           $622,284     $155,571  money
+sale     Timothy Harris         GK   20   95 Federal City United    First Coast AFC          $2,097,599     $524,400  money
+sale     Caleb Murray           GK   20   54 Lakes Athletic         Mobile Bay Albion           $96,800      $24,200  money
+signing  Andre Stevens          GK   20   42 free agent             Harbor Athletic                          $20,000  market
+signing  Jeffrey Bell           GK   20   46 free agent             Spokane Athletic                        $111,198  playing time
+sale     Bradley Murray         GK   20   68 Pagoda Albion          Erie SC                    $334,180      $83,545  money
+signing  Eric Cox               GK   20   30 free agent             Patapsco AFC                             $20,000  playing time
+signing  Daniel White           GK   20   40 free agent             Gulf United                              $20,000  playing time
+sale     Adam Hamilton          GK   20   96 Hudson SC              Arroyo United            $1,733,553     $433,388  market
+sale     Russell Cruz           GK   20   50 Bulloch Wanderers      Mobile Bay Albion           $80,000      $20,000  market
+sale     Chase Morris           GK   20  101 Charter Oak County     Franklin Mountain SC     $2,994,553     $748,638  money
+sale     Alan Hill              DF   20   61 Corktown SC            Gateway Wanderers          $396,000      $99,000  market
+sale     Liam Russell           DF   20   65 Lone Star United       San Diego United           $207,499      $51,875  money
+sale     Cole Stone             DF   20   54 Lake Erie Rovers       Piedmont SC                $228,249      $57,062  market
+sale     Chase Jackson          DF   20  121 Sonoran United         Dallas Rovers            $8,642,830   $2,160,708  market
+sale     Roy Cook               DF   20   49 Atlantic Athletic      Nashville United           $128,841      $32,210  money
+sale     Bruce Morris           DF   20   52 Platte FC              Bulloch Wanderers          $117,128      $29,282  money
+signing  Elijah Robinson        DF   20   41 free agent             Inter Fore River                         $20,000  playing time
+signing  Walter Barnes          DF   20   34 free agent             Cream City Albion                        $20,000  playing time
+sale     Samuel Thompson        DF   20   56 San Diego United       Sporting New York          $212,960      $53,240  market
+sale     Arthur Owens           DF   20   50 Memphis Wanderers      Foothills SC                $80,000      $20,000  home
+sale     Carter Lewis           DF   20  110 Cooper River FC        Federal City United      $3,127,095     $781,774  home
+sale     Mark Fisher            DF   20   86 Sound Rovers           Rose City Albion         $1,184,040     $296,010  money
+sale     Dominic Mitchell       DF   20   63 Real Port St. Lucie    Mohawk Rovers              $367,598      $91,899  market
+sale     Calvin Holmes          DF   20  126 Sporting New York      Gulf Coast Wanderers     $8,667,765   $2,166,941  market
+sale     Cameron James          DF   20   74 Greenville City        Red Earth Rovers           $228,249      $57,062  money
+sale     Vincent Nichols        DF   20   79 Real Four Lakes        Tulsa Albion               $668,360     $167,090  market
+sale     Isaac Miller           DF   20   50 Real Heritage Hill     Riverfront FC               $80,000      $20,000  money
+sale     Desmond Simpson        DF   20   52 San Antonio County     Furniture Athletic         $128,841      $32,210  money
+sale     Samuel Harris          DF   20   92 Susquehanna City       Greenville City          $1,906,908     $476,727  home
+sale     Theo McDonald          DF   20   45 Susquehanna City       Real Port St. Lucie         $80,000      $20,000  playing time
+sale     Edward Jones           DF   20   68 Franklin Mountain SC   Federal City United        $456,499     $114,125  market
+sale     Albert Morales         DF   20   59 Raccoon River Wanderer Westside Albion             $96,800      $24,200  home
+sale     Douglas Bell           DF   20   95 Gateway Wanderers      Gulf Coast Wanderers     $2,421,900     $605,475  market
+sale     Desmond Rose           DF   20   64 Sporting Minneapolis   Rio Grande AFC             $456,499     $114,125  money
+signing  Dominic Hall           DF   20   37 free agent             Mountain City                            $20,000  playing time
+signing  Sean Cox               DF   20   35 free agent             Myakka United                            $40,000  playing time
+sale     Malik Hayes            DF   20   58 Commonwealth Wanderers Harbor Athletic             $80,000      $20,000  home
+sale     Diego Jimenez          MF   20   74 Limestone Wanderers    Silver State Albion        $414,999     $103,750  market
+signing  Andre Rivera           MF   20   37 free agent             Emerald City County                      $47,159  market
+signing  Benjamin Martinez      MF   20   44 free agent             Erie SC                                  $20,000  playing time
+sale     Christian Moreno       MF   20   53 First Coast AFC        Gulf United                 $88,000      $22,000  market
+signing  Jason Kelley           MF   20   34 free agent             Real Genesee                             $20,000  playing time
+sale     Isaiah Phillips        MF   20   85 Glass City Albion      Real Four Lakes          $1,302,444     $325,611  market
+sale     Charles Jones          MF   20   53 Missouri Valley Athlet Federal City United        $176,000      $44,000  market
+signing  Declan Russell         MF   20   35 free agent             Foothills SC                             $20,000  playing time
+sale     Richard Cooper         MF   20   83 Charter Oak County     Santa Ana Wanderers        $668,360     $167,090  playing time
+sale     Carl Woods             MF   20   69 Federal City United    San Antonio County         $414,999     $103,750  market
+sale     Brandon Hunt           MF   20   45 Emerald County         Chattanooga City           $160,000      $40,000  market
+signing  Hunter Flores          MF   20   52 free agent             Real Cincinnati                          $40,000  market
+signing  Dylan Flores           MF   20   31 free agent             Commonwealth Wanderers                   $20,000  playing time
+signing  Peter Vasquez          MF   20   48 free agent             Los Angeles Wanderers                    $24,200  market
+signing  Harold Lewis           MF   20   55 free agent             Sunshine Albion                          $94,318  market
+signing  Adam Garcia            MF   20   32 free agent             Old Town County                          $20,000  playing time
+sale     Silas Warren           MF   20   71 Federal City United    Sunset Albion           $11,128,565   $2,782,141  market
+signing  Tyler Jenkins          MF   20   37 free agent             Mobile Bay Albion                        $20,000  playing time
+sale     Roger Stewart          MF   20   41 Summit SC              Gulf United                 $80,000      $20,000  market
+sale     Charles Fisher         MF   20   44 Illinois River Albion  Wasatch Athletic            $80,000      $20,000  home
+signing  Walter Fox             MF   20   35 free agent             Real Genesee                             $20,000  playing time
+signing  Malik Meyer            MF   20   36 free agent             Foothills SC                             $20,000  playing time
+signing  Jerry Robinson         MF   20   33 free agent             Franklin Mountain SC                    $103,750  market
+sale     George Schmidt         MF   20   52 Atlético Smoky Mountai Illinois River Albion       $88,000      $22,000  money
+signing  Noah Nichols           MF   20   49 free agent             Nashville United                         $20,000  playing time
+sale     Malik Jackson          FW   20   50 St. Marys FC           Bulloch Wanderers           $80,000      $20,000  home
+sale     Grant Morgan           FW   20   55 Real Genesee           Mountain City               $80,000      $20,000  playing time
+signing  Theo Butler            FW   20   39 free agent             Atlético Smoky Mountai                   $20,000  playing time
+sale     Luke Patterson         FW   20   56 Real Genesee           Platte FC                  $160,000      $40,000  home
+signing  Alan Shaw              FW   20  144 free agent             Santa Ana River Rovers                $6,741,939  home
+signing  Roger Aguilar          FW   20   32 free agent             New Orleans Wanderers                    $20,000  playing time
+signing  Luis Henderson         FW   20   34 free agent             Atlético Smoky Mountai                   $20,000  playing time
+signing  Hunter Wagner          FW   20   48 free agent             Sunset Albion                           $131,769  market
+signing  Graham Cooper          FW   20   35 free agent             Mohawk Rovers                            $57,062  market
+sale     Omar Henderson         FW   20   61 Emerald City County    Pagoda Albion               $80,000      $20,000  home
+sale     Tyler Brown            FW   20   68 Nashville United       San Antonio County         $311,795      $77,949  market
+sale     Alan Griffin           FW   20   73 Sunshine Albion        Silver State Albion        $311,795      $77,949  money
+sale     Joe Snyder             FW   20   77 Sunset Albion          Franklin Mountain SC       $668,360     $167,090  money
+sale     Jason Harris           FW   20   70 Real Four Lakes        Emerald City County        $334,180      $83,545  market
+sale     Charles Nguyen         FW   20   46 Susquehanna City       Tulsa Albion               $160,000      $40,000  market
+signing  Brian Hall             FW   20   34 free agent             Harbor Athletic                          $20,000  market
+sale     Emmanuel Wells         FW   20   57 San Francisco Athletic Wasatch Wanderers          $117,128      $29,282  money
+signing  Miguel Alexander       FW   20   39 free agent             Wasatch Athletic                         $20,000  playing time
+sale     Frank Webb             FW   20   49 New Orleans Wanderers  Seattle United              $80,000      $20,000  market
+sale     Harold Hunt            FW   20   69 Platte FC              Estuary Rovers             $160,000      $40,000  market
+signing  Nathan Gordon          FW   20   36 free agent             Everglades County                        $20,000  playing time
+signing  Mark Jimenez           FW   20   45 free agent             Cream City Albion                       $134,550  money
+sale     Jens Rocha             DF   27  177 Sunset Albion          Pacific County          $36,215,257   $9,053,814  playing time
+signing  Gonzalo Zimmermann     DF   33  125 free agent             Arroyo United                           $597,787  market
+signing  Simone Hansen          DF   30  147 free agent             Allegheny City                        $3,118,928  money
+signing  Adama Meijer           GK   28  144 free agent             Sunset Albion                         $9,959,682  market
+signing  Jonas Mensah           DF   33   76 free agent             Los Angeles Wanderers                    $20,000  playing time
+signing  Santiago Michel        MF   30  103 free agent             Seattle United                           $86,081  playing time
+signing  Kwame Lindqvist        DF   31  100 free agent             Golden Empire United                    $105,980  market
+sale     Keith Sanchez          GK   19   79 Los Angeles Wanderers  Hampton Roads Athletic     $716,344     $179,086  money
+signing  Raymond Clark          GK   19   33 free agent             Chattanooga City                         $40,000  playing time
+signing  Ronald Gardner         GK   19   41 free agent             Mobile Bay Albion                        $42,872  money
+sale     Eric Howard            GK   19   57 Wasatch Wanderers      Westside Albion             $80,000      $20,000  market
+sale     Mateo Shaw             GK   19  104 Real Four Lakes        Capital City             $2,675,540     $668,885  market
+sale     Albert Herrera         GK   19  100 Platte FC              Santa Ana Wanderers        $900,604     $225,151  market
+sale     Michael Wallace        GK   19   49 Summit SC              Fresno United              $128,841      $32,210  market
+sale     Mark Hughes            DF   19   96 Sonoran United         Rio Grande AFC           $1,575,957     $393,989  playing time
+sale     Alexander Ryan         DF   19   51 Monterey Bay County    Gulf United                $141,725      $35,431  money
+signing  Daniel Simmons         DF   19   52 free agent             Lake Erie Rovers                        $524,400  market
+sale     Chase Burns            DF   19   54 Real Port St. Lucie    Tennessee River Rovers      $80,000      $20,000  home
+sale     Jerry Garza            DF   19   54 Wasatch Athletic       Chattahoochee County        $80,000      $20,000  playing time
+sale     Brian Morris           DF   19   76 Greenville City        Platte FC                  $377,272      $94,318  market
+signing  Desmond Snyder         DF   19   34 free agent             Bulloch Wanderers                        $20,000  playing time
+sale     Scott Foster           DF   19  100 Silver State Albion    Biscayne Rovers          $5,191,558   $1,297,889  money
+signing  Andrew Alvarez         DF   19   30 free agent             St. Marys FC                             $20,000  playing time
+signing  Larry Sanders          DF   19   97 free agent             Back Bay Rovers                       $4,480,666  playing time
+signing  Billy Jenkins          DF   19   31 free agent             Cooper River FC                          $40,000  market
+sale     Ethan Mitchell         DF   19  113 Cascade Albion         Capital Wanderers        $7,971,500   $1,992,875  money
+signing  Cole Kelly             DF   19   41 free agent             Erie SC                                  $20,000  market
+sale     Sean Harrison          DF   19  103 Cascade Albion         Keystone United          $7,600,960   $1,900,240  playing time
+signing  Mark Fox               DF   19   43 free agent             Furniture Athletic                       $20,000  playing time
+sale     Steven Wells           DF   19   41 Wasatch Wanderers      Raccoon River Wanderer     $106,480      $26,620  money
+sale     Larry Vargas           DF   19   54 Golden Empire United   Fresno United              $128,841      $32,210  market
+sale     Peter Davis            DF   19  152 Chicago Wanderers      Back Bay Rovers         $32,162,767   $8,040,692  home
+sale     Grant Soto             DF   19   88 Sporting New York      Narragansett SC          $1,076,400     $269,100  playing time
+signing  Malik Simmons          DF   19   51 free agent             Wachusett SC                             $20,000  playing time
+sale     Elijah Garza           DF   19   49 Myakka United          Riverfront FC               $80,000      $20,000  money
+signing  Garrett Russell        DF   19   39 free agent             Erie SC                                  $20,000  playing time
+sale     Sean Barnes            DF   19   59 Riverfront FC          Real Plaza                  $80,000      $20,000  market
+sale     Noah Freeman           DF   19   56 St. Marys FC           Real Heritage Hill         $212,960      $53,240  market
+sale     Isaiah Rivera          DF   19   59 Los Angeles Wanderers  Savannah County            $207,499      $51,875  money
+sale     Dominic Daniels        MF   19   53 Furniture Athletic     Pagoda Albion               $88,000      $22,000  money
+signing  Bryan Davis            MF   19   32 free agent             Old Town County                          $20,000  playing time
+sale     Calvin Hicks           MF   19   49 Tennessee River Rovers Pagoda Albion               $80,000      $20,000  home
+signing  Edward Gonzales        MF   19   46 free agent             Furniture Athletic                       $57,062  money
+signing  Randy Harris           MF   19   38 free agent             Golden Empire United                     $32,210  market
+signing  Kevin Bailey           MF   19   31 free agent             Summit SC                                $20,000  playing time
+signing  Owen Warren            MF   19   30 free agent             Atlético Smoky Mountai                   $20,000  playing time
+sale     Eric Soto              MF   19   62 Capital City           Santa Clara Athletic       $171,487      $42,872  money
+signing  Mateo Herrera          MF   19   37 free agent             River City County                        $20,000  playing time
+signing  Desmond Dixon          MF   19   58 free agent             Biscayne Rovers                         $282,459  market
+sale     Peter Henderson        MF   19   67 Bulloch Wanderers      Allentown United           $188,636      $47,159  market
+signing  Colin Ross             MF   19   40 free agent             Old Town County                          $20,000  playing time
+sale     Wyatt Long             MF   19   66 Five Boroughs City     Franklin Mountain SC       $212,960      $53,240  money
+sale     Omar Jimenez           MF   19   53 Susquehanna City       Hampton Roads Athletic      $80,000      $20,000  market
+signing  Russell Harris         MF   19   32 free agent             New Orleans Wanderers                    $24,200  market
+signing  Terrell Phillips       MF   19   52 free agent             San Diego United                        $111,198  market
+signing  Andre Soto             MF   19   37 free agent             Charter Oak County                       $40,000  playing time
+signing  Harold Myers           MF   19   41 free agent             Granite State AFC                        $47,159  market
+signing  Justin Tran            MF   19  122 free agent             Sound Rovers                          $8,693,195  market
+sale     Michael Dunn           MF   19  106 Sunshine Albion        Greenville City          $3,633,863     $908,466  money
+sale     Daniel Green           MF   19   53 San Francisco Athletic San Antonio County         $160,000      $40,000  market
+signing  Miles Patterson        MF   19   30 free agent             Everglades County                        $20,000  playing time
+sale     Zachary Perez          FW   19   85 Northern Virginia FC   Real Port St. Lucie        $404,358     $101,089  money
+sale     Shane Johnson          FW   19   65 Cream City Albion      Cooper River FC          $1,076,400     $269,100  money
+sale     Cameron Carter         FW   19  101 First Coast AFC        Rose City Albion           $954,157     $238,539  market
+sale     Dylan Reyes            FW   19   60 San Antonio County     Gateway Wanderers        $1,367,099     $341,775  money
+signing  Willie Wagner          FW   19   37 free agent             Gulf United                              $20,000  playing time
+sale     Larry Reyes            FW   19   53 Emerald County         Wright City                 $80,000      $20,000  market
+signing  Brendan Guzman         FW   19   33 free agent             Mobile Bay Albion                        $20,000  playing time
+signing  Walter Peterson        FW   19   29 free agent             Foothills SC                             $20,000  playing time
+sale     Landon Scott           FW   19   45 Monterey Bay County    Cooper River FC            $160,000      $40,000  market
+signing  Michael Graham         FW   19   36 free agent             Granite State AFC                        $20,000  playing time
+sale     Jesse Castro           FW   19   76 Five Boroughs City     Corktown SC                $311,795      $77,949  playing time
+sale     Rowan Hughes           FW   19   85 Inter Fore River       Strawberry Hill Albion     $735,196     $183,799  market
+signing  Theo Barnes            FW   19   33 free agent             Racing Oxnard                            $20,000  playing time
+sale     Luis Perez             FW   19   51 Atlético Empire        Nashville United            $80,000      $20,000  playing time
+sale     Paul Mitchell          FW   19   53 Franklin Mountain SC   Real Four Lakes            $160,000      $40,000  home
+sale     Simone Morales         DF   27  186 Gulf Coast Wanderers   Hudson SC               $45,760,000  $11,440,000  market
+sale     Giacomo Schneider      DF   28  182 Pacific County         Peachtree Athletic      $43,946,881  $10,986,720  money
+sale     Baptiste van Leeuwen   DF   27  155 Hill Country City      Allegheny City           $8,398,812   $2,099,703  money
+sale     Bram Rizzo             DF   29  152 Dallas Rovers          Inter Queen City         $6,420,483   $1,605,121  money
+sale     Lukas Rizzo            DF   26  147 Inter Queen City       Northern Virginia FC     $4,809,928   $1,202,482  money
+sale     Federico Camara        DF   29  150 Sunset Albion          Hill Country City        $8,374,652   $2,093,663  money
+sale     Babacar Gómez          DF   32  133 Jones Valley Athletic  Dallas Rovers            $2,592,521     $648,130  market
+sale     Giacomo Weber          DF   28  124 Biscayne Rovers        Cascade Albion           $1,695,674     $423,919  money
+sale     Matías Blanco          DF   26  124 Gateway Wanderers      Pacific County           $1,401,384     $350,346  market
+sale     Gustavo Jiménez        DF   26  119 Monument Albion        Sunset Albion              $867,646     $216,911  market
+sale     Bastien Russo          DF   27  106 Hampton Roads Athletic Chattanooga City           $659,463     $164,866  money
+sale     Agustín Álvarez        DF   30  120 Dallas Rovers          Capital City               $919,239     $229,810  playing time
+signing  Brandon Nguyen         GK   18   54 free agent             Monument Albion                         $325,611  market
+signing  Spencer Grant          GK   18   43 free agent             Mohawk Rovers                            $20,000  playing time
+signing  Terrell Diaz           GK   18   59 free agent             Hampton Roads Athletic                   $20,000  playing time
+sale     Keegan Wilson          GK   18   57 Salt City Wanderers    Los Angeles Wanderers      $117,128      $29,282  market
+sale     Russell White          GK   18   62 Mohawk Rovers          San Francisco Athletic     $117,128      $29,282  market
+signing  Dominic Jackson        DF   18   46 free agent             Real Genesee                            $122,318  market
+signing  Matthew Green          DF   18   37 free agent             Memphis Wanderers                        $20,000  playing time
+signing  Eric Richardson        DF   18   33 free agent             Old Town County                          $20,000  playing time
+sale     Logan Castro           DF   18   68 Atlético Empire        Inter Fore River           $171,487      $42,872  money
+signing  Luis Collins           DF   18   37 free agent             Monterey Bay County                      $20,000  playing time
+signing  Shane Thompson         DF   18   41 free agent             Wachusett SC                             $20,000  playing time
+signing  Donald Tran            DF   18   38 free agent             Illinois River Albion                    $20,000  playing time
+sale     Isaiah Bailey          DF   18   57 San Diego United       River City County           $96,800      $24,200  money
+signing  Reid Reyes             DF   18   42 free agent             Limestone Wanderers                      $40,000  playing time
+signing  Adam Miller            MF   18   31 free agent             Harbor Athletic                          $20,000  playing time
+sale     Ethan Griffin          MF   18   60 Sporting Minneapolis   Corktown SC                $607,600     $151,900  home
+signing  Devin Ferguson         MF   18   33 free agent             Wachusett SC                             $20,000  playing time
+sale     Owen Silva             MF   18   51 Commonwealth Wanderers Real Cincinnati            $160,000      $40,000  home
+sale     Jack Hamilton          MF   18   53 Summit SC              Harbor Athletic             $80,000      $20,000  market
+signing  Wyatt Guzman           MF   18   37 free agent             Mobile Bay Albion                        $20,000  playing time
+signing  Joe Walker             MF   18   40 free agent             Bulloch Wanderers                        $20,000  playing time
+signing  Andrew Reynolds        MF   18   55 free agent             Myakka United                           $202,179  market
+signing  Raymond Gordon         MF   18   42 free agent             Foothills SC                             $62,769  money
+signing  Isaac Castro           MF   18   36 free agent             Erie SC                                  $20,000  playing time
+signing  Jose Herrera           MF   18   40 free agent             Bulloch Wanderers                        $20,000  playing time
+sale     Jeremy Alvarez         MF   18   70 Monument Albion        Real Heritage Hill         $668,360     $167,090  home
+signing  Russell Burns          MF   18   32 free agent             San Francisco Athletic                   $20,000  playing time
+signing  Christopher Mendez     MF   18   39 free agent             Illinois River Albion                    $20,000  playing time
+sale     William Jimenez        FW   18   50 Summit SC              Riverfront FC               $80,000      $20,000  market
+signing  Walter Kennedy         FW   18   44 free agent             Granite State AFC                        $20,000  playing time
+sale     Omar Cook              FW   18   55 Spokane Athletic       Hampton Roads Athletic     $106,480      $26,620  money
+signing  Elias Marshall         FW   18   36 free agent             Real Port St. Lucie                      $20,000  playing time
+sale     Kenneth Garza          FW   18   94 Harbor Athletic        Northern Virginia FC       $668,360     $167,090  playing time
+signing  Aaron Jimenez          FW   18   39 free agent             Emerald County                           $20,000  playing time
+signing  Peter Boyd             FW   18   38 free agent             Los Angeles Wanderers                    $51,875  market
+signing  Isaac Hayes            FW   18   43 free agent             Riverfront FC                            $75,950  home
+signing  Larry Moreno           FW   18   51 free agent             Spokane Athletic                         $62,769  market
+signing  Michael Young          FW   18   39 free agent             Lone Star United                         $32,210  market
+signing  Tyler Ryan             FW   18   34 free agent             Old Town County                          $20,000  playing time
+sale     Lawrence Smith         FW   18   54 Real Genesee           Union Corpus Christi        $80,000      $20,000  playing time
+signing  Nicholas Kennedy       FW   18   31 free agent             Charter Oak County                       $40,000  market
+sale     Marcus Harris          FW   18   49 Strawberry Hill Albion First Coast AFC            $160,000      $40,000  playing time
+sale     Isaiah Mendez          FW   18   73 Lone Star United       Platte FC                  $283,450      $70,862  money
+sale     Stijn Mercier          FW   30  166 Hill Country City      Santa Ana River Rovers  $19,184,364   $4,796,091  market
+sale     Maximilian Ruiz        DF   27  185 Keystone United        Gulf Coast Wanderers    $39,265,171   $9,816,293  market
+signing  Kwame Andersen         DF   26  110 free agent             Chicago Wanderers                       $171,668  market
+sale     Antoine van den Berg   GK   27  125 Peachtree Athletic     Biscayne Rovers          $4,659,669   $1,164,917  playing time
+sale     Emil Zimmermann        GK   30   81 Harbor Athletic        Mountain City              $333,569      $83,392  money
+signing  Gonzalo Romero         DF   27   95 free agent             First Coast AFC                          $54,228  playing time
+signing  Terrell Green          GK   17   68 free agent             Sporting New York                        $40,000  market
+signing  Aaron Fox              GK   17   58 free agent             Rio Grande AFC                          $767,774  money
+signing  Luke Hicks             GK   17   52 free agent             Limestone Wanderers                      $40,000  playing time
+signing  Brandon Jimenez        GK   17   41 free agent             Rose City Albion                         $40,000  market
+signing  Calvin Shaw            GK   17   49 free agent             Foothills SC                             $47,159  market
+signing  Ronald Castillo        DF   17   38 free agent             Everglades County                        $20,000  playing time
+signing  Jonathan Soto          DF   17   40 free agent             Bulloch Wanderers                        $20,000  playing time
+signing  Anthony Olson          DF   17   46 free agent             Harbor Athletic                          $91,899  market
+signing  Rowan Rodriguez        DF   17   60 free agent             Sunshine Albion                         $325,611  home
+signing  Frank Martin           DF   17   49 free agent             Gulf United                             $101,089  market
+signing  Terry Garza            DF   17   40 free agent             Atlético Empire                          $20,000  playing time
+signing  Christian Hayes        DF   17   62 free agent             Sonoran United                        $1,179,899  market
+signing  Hunter McDonald        DF   17   69 free agent             Chicago Wanderers                       $256,780  market
+signing  Trevor Morgan          DF   17   33 free agent             Wachusett SC                             $20,000  playing time
+signing  Xavier Medina          DF   17   40 free agent             Erie SC                                  $20,000  playing time
+signing  Jason Cooper           DF   17   39 free agent             Hampton Roads Athletic                   $20,000  playing time
+signing  Jonathan Tran          DF   17   64 free agent             Franklin Mountain SC                    $576,840  money
+signing  John Ramirez           DF   17   39 free agent             Real Cincinnati                          $77,949  market
+signing  Carlos Ramos           DF   17   33 free agent             Cooper River FC                          $40,000  playing time
+signing  Tyler Herrera          DF   17   40 free agent             Mountain City                            $20,000  playing time
+signing  Lucas Rice             DF   17   49 free agent             First Coast AFC                         $222,397  market
+signing  Juan Gonzales          DF   17   62 free agent             Lake Erie Rovers                        $697,976  market
+signing  Mason Flores           DF   17   38 free agent             Wasatch Wanderers                        $20,000  playing time
+signing  Spencer Ward           DF   17   80 free agent             Five Boroughs City                      $767,774  market
+signing  Adam Romero            DF   17   35 free agent             Old Town County                          $20,000  playing time
+signing  Gary Thompson          DF   17   41 free agent             Union Corpus Christi                     $20,000  playing time
+signing  Marcus Ryan            MF   17   35 free agent             Old Town County                          $20,000  playing time
+signing  Vincent Myers          MF   17   36 free agent             Federal City United                      $40,000  market
+signing  Bradley Nelson         MF   17   45 free agent             Real Cincinnati                          $64,420  market
+signing  Graham Thompson        MF   17   96 free agent             Sound Rovers                          $2,782,141  market
+signing  Arthur Hunter          MF   17   58 free agent             Spokane Athletic                        $111,198  money
+signing  Keith Vasquez          MF   17   53 free agent             Piedmont SC                              $91,899  market
+signing  Ethan Phillips         MF   17   42 free agent             Furniture Athletic                       $47,159  home
+signing  Mateo Rodriguez        MF   17   38 free agent             Piedmont SC                              $20,000  playing time
+signing  Raymond Moore          MF   17   77 free agent             Arroyo United                           $524,400  market
+signing  Desmond Sanchez        MF   17   59 free agent             Mohawk Rovers                           $111,198  home
+signing  David Brooks           MF   17   26 free agent             Mohawk Rovers                            $20,000  playing time
+signing  Landon Mason           MF   17   41 free agent             Old Town County                          $20,000  playing time
+signing  Alan Grant             MF   17   43 free agent             Wasatch Athletic                        $111,198  playing time
+signing  Omar Webb              MF   17   40 free agent             Bulloch Wanderers                        $20,000  playing time
+signing  Ethan Kelly            MF   17   40 free agent             Peachtree Athletic                      $131,769  market
+signing  Christian Reed         MF   17   38 free agent             Chattahoochee County                     $20,000  market
+signing  Landon Perez           MF   17   42 free agent             Wasatch Wanderers                        $20,000  playing time
+signing  Arthur Marshall        MF   17   50 free agent             San Francisco Athletic                  $162,806  playing time
+signing  Vincent Owens          FW   17   44 free agent             Red Earth Rovers                         $20,000  playing time
+signing  Richard Perez          FW   17   44 free agent             Old Town County                          $51,875  money
+signing  Wyatt Black            FW   17   47 free agent             St. Marys FC                             $69,045  market
+signing  Garrett Ortiz          FW   17   46 free agent             Hampton Roads Athletic                   $20,000  playing time
+signing  Theo Vargas            FW   17   49 free agent             Sporting New York                       $167,090  market
+signing  Peter Gutierrez        FW   17   38 free agent             Emerald County                           $20,000  playing time
+signing  Luis Soto              FW   17   50 free agent             Lone Star United                        $134,550  market
+signing  Brooks Vargas          FW   17   35 free agent             Old Town County                          $20,000  playing time
+signing  Lucas Wallace          FW   17   45 free agent             Commonwealth Wanderers                   $57,062  money
+signing  Andrew Payne           FW   17   46 free agent             Cream City Albion                        $38,974  market
+signing  Dylan Webb             FW   17   34 free agent             Red Earth Rovers                         $20,000  playing time
+signing  Isaiah Morris          FW   17   44 free agent             St. Marys FC                             $69,045  market
+signing  John Wagner            FW   17   85 free agent             Five Boroughs City                      $929,006  market
+signing  Reid Cox               FW   17   46 free agent             River City County                        $32,210  market
+signing  Calvin Boyd            FW   17   57 free agent             Peachtree Athletic                      $886,476  market
+signing  Kenneth Olson          FW   17   59 free agent             Real Cincinnati                         $244,636  money
+signing  Gerald Munoz           FW   17   37 free agent             Dallas Rovers                         $1,072,636  money
+signing  Gregory Evans          FW   17   31 free agent             Real Genesee                             $20,000  playing time
+signing  Colin Scott            FW   17   70 free agent             Sonoran United                        $2,299,290  market
+signing  Jalen Allen            FW   17   30 free agent             Bulloch Wanderers                        $20,000  playing time
+signing  Gregory Griffin        FW   17   41 free agent             Westside Albion                          $47,159  market
+signing  Liam Collins           FW   17   33 free agent             Sunshine Albion                          $40,000  playing time
+signing  Baptiste Eze           GK   24  188 free agent             Gulf Coast Wanderers                 $18,800,458  money
+signing  Facundo Blanchard      MF   27  186 free agent             Gateway Wanderers                    $10,400,000  playing time
+signing  Unai Braun             DF   25  190 free agent             Keystone United                      $14,413,497  money
+signing  Thiago Rizzo           DF   30  200 free agent             Keystone United                      $23,347,211  market
+signing  Seydou Adeyemi         GK   29  199 free agent             Keystone United                      $24,240,516  money
+signing  Magnus Gallo           MF   27  167 free agent             Back Bay Rovers                       $3,470,584  market
+signing  Felipe Domínguez       MF   29  186 free agent             Santa Ana River Rovers               $10,400,000  playing time
+signing  Erik Barbosa           GK   26  115 free agent             Peachtree Athletic                    $2,051,866  market
+signing  Kofi Neumann           DF   26  154 free agent             Santa Ana River Rovers               $10,017,231  market
+signing  Henrik Muñoz           MF   29  179 free agent             Allegheny City                        $6,941,167  market
+signing  Kofi Ribeiro           MF   29  143 free agent             Sporting New York                       $867,646  market
+signing  Marcos Hansen          MF   24  112 free agent             Lakes Athletic                          $144,771  playing time
+signing  Rui Koch               GK   25  154 free agent             Jones Valley Athletic                $12,120,850  money
+signing  Daan Lefebvre          DF   25  117 free agent             Lake Erie Rovers                        $193,246  playing time
+signing  Oskar de Wit           MF   26  116 free agent             Inter Fore River                        $182,400  playing time
+signing  Yaw Rizzo              DF   29  123 free agent             Platte FC                               $943,476  money
+signing  Yaw Brouwer            DF   28  140 free agent             Five Boroughs City                      $729,600  market
+signing  Ibrahima Sánchez       DF   27  112 free agent             Monument Albion                         $144,771  market
+signing  Sander Nwosu           DF   28   82 free agent             Salt City Wanderers                      $25,592  playing time
+signing  Franco Masson          DF   28  109 free agent             St. Marys FC                            $147,302  money
+signing  Chidi Eze              GK   27  111 free agent             Allegheny City                        $1,791,424  money
+signing  Felipe Giordano        DF   24  146 free agent             Peachtree Athletic                    $1,661,741  money
+signing  Lars Giordano          GK   29   98 free agent             Missouri Valley Athlet                $1,125,280  money
+signing  Kwame Bos              FW   25  110 free agent             Sierra AFC                              $128,976  playing time
+signing  Antoine Nilsen         GK   30  109 free agent             Real Heritage Hill                    $1,199,081  money
+signing  Kofi Ferreira          FW   30  106 free agent             Cascade Albion                          $102,369  market
+signing  Idrissa Hernández      MF   26  187 free agent             Santa Ana River Rovers               $11,018,416  market
+signing  Pablo Teixeira         GK   30   92 free agent             Capital Wanderers                       $975,124  money
+signing  Lars Marino            GK   26  107 free agent             Biscayne Rovers                         $211,350  market
+fill     Eric Moreno            DF   22   35 free agent             Highlands SC                             $40,000  playing time
+fill     Edward Wilson          DF   17   39 free agent             Highlands SC                             $40,000  playing time
+fill     Paul Ramos             DF   18   35 free agent             Highlands SC                             $40,000  home
+fill     Douglas Butler         MF   22   35 free agent             Highlands SC                             $40,000  market
+fill     Aaron Jones            MF   29   36 free agent             Highlands SC                             $40,000  market
+fill     Raymond Medina         FW   17   35 free agent             Highlands SC                             $40,000  market
+fill     Larry Howard           FW   18   30 free agent             Highlands SC                             $40,000  market
+fill     Wyatt Reed             FW   19   34 free agent             Highlands SC                             $40,000  market
+fill     Kevin Ryan             DF   18   33 free agent             Atlantic Athletic                        $20,000  playing time
+fill     Ronald Moreno          FW   28   30 free agent             Atlantic Athletic                        $20,000  market
+fill     Miguel Castillo        GK   19   35 free agent             Meadowlands County                       $40,000  market
+fill     Cameron Wilson         DF   20   37 free agent             Meadowlands County                       $40,000  market
+fill     Keegan Washington      DF   19   35 free agent             Meadowlands County                       $40,000  market
+fill     Theo Nichols           DF   17   37 free agent             Meadowlands County                       $40,000  playing time
+fill     Silas Palmer           MF   18   32 free agent             Meadowlands County                       $40,000  market
+fill     Marcus Marshall        MF   17   28 free agent             Meadowlands County                       $40,000  market
+fill     Luke Jackson           MF   17   28 free agent             Meadowlands County                       $40,000  market
+fill     Mark Kelley            FW   29   31 free agent             Meadowlands County                       $40,000  market
+fill     Luis Morris            FW   24   33 free agent             Meadowlands County                       $40,000  home
+fill     Caleb Bennett          FW   28   31 free agent             Meadowlands County                       $40,000  market
+fill     Mateo Lopez            FW   20   30 free agent             Santa Clara Athletic                     $20,000  market
+fill     Graham Myers           FW   17   35 free agent             Santa Clara Athletic                     $20,000  playing time
+fill     Graham Hall            GK   29   41 free agent             Susquehanna City                         $20,000  playing time
+fill     Juan Silva             GK   23   40 free agent             Susquehanna City                         $20,000  playing time
+fill     Gerald Gutierrez       DF   27   42 free agent             Susquehanna City                         $20,000  playing time
+fill     Zachary Kim            DF   21   38 free agent             Susquehanna City                         $20,000  playing time
+fill     Chase Ellis            DF   19   34 free agent             Susquehanna City                         $20,000  playing time
+fill     Joshua Flores          MF   24   31 free agent             Susquehanna City                         $20,000  playing time
+fill     Reid Wood              MF   25   36 free agent             Susquehanna City                         $20,000  playing time
+fill     Jesse Wright           FW   27   27 free agent             Susquehanna City                         $20,000  playing time
+fill     Kenneth Cole           FW   29   36 free agent             Susquehanna City                         $20,000  playing time
+fill     Gregory Burns          FW   17   29 free agent             Susquehanna City                         $20,000  playing time
+fill     Dylan Morgan           FW   33   33 free agent             Susquehanna City                         $20,000  playing time
+fill     Dominic Rivera         GK   21   33 free agent             Bulloch Wanderers                        $20,000  home
+fill     Douglas Simmons        GK   32   37 free agent             Bulloch Wanderers                        $20,000  playing time
+fill     Sean Smith             GK   24   41 free agent             Glass City Albion                        $20,000  playing time
+fill     Declan Rose            DF   17   38 free agent             Glass City Albion                        $20,000  playing time
+fill     Luke Sanders           DF   20   41 free agent             Glass City Albion                        $20,000  playing time
+fill     Spencer Butler         DF   28   36 free agent             Glass City Albion                        $20,000  playing time
+fill     Ethan Hughes           MF   19   34 free agent             Glass City Albion                        $20,000  playing time
+fill     Isaiah Weaver          MF   25   31 free agent             Glass City Albion                        $20,000  playing time
+fill     Theo Jackson           FW   31   38 free agent             Glass City Albion                        $20,000  playing time
+1238 of 1238 moves

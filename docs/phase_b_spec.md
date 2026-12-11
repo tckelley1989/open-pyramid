@@ -570,6 +570,17 @@ The top metro's share of titles is a related tension to watch in B3. New York ha
 
 8. **No release and re-sign in one window** (from the BM.5 review). A released player can't sign again with the club that released him in the same window; otherwise a club could cut a wage mid-contract by paying half of it. Invariant 18 returns to its full form: a wage changes only when a player signs a new contract with a different club, or re-signs after his contract ends.
 
+9. **Insolvency waits for B4** (from playtest round 3). Cover stays automatic and unlimited, so owners can go below zero (14 of 120 after 14 seasons in one world) and broke clubs keep spending. B4's capital wave must add the limit: cover stops at wealth, forced sales, administration, loans.
+
+10. **Your investment has the AI's caps** (from playtest round 3). A positive owner figure for your club is at most min(`annual_share` × your wealth, `revenue_cap` × the club's expected revenue), the same yearly caps as an AI billionaire (Ruling 4); a tester put $2.48B into a Tier 2 club in one season. There is no war chest for you: your wealth is your chest. Dividends are unchanged. The forecast and the prompt show the cap.
+
+11. **Contract renewals and real fees** (from playtest round 3). Every fee was exactly `transfer_fee_multiple` × the new wage, and nobody could extend a contract, so cores walked every summer.
+    - **Renewals.** In the July window, a player entering the last year of his contract may get a renewal offer from his club: the general manager offers one if the player would start or rotate there and his reference wage fits the plan for his place. The renewal enters the BM.3 auction as the holder's offer, at the planned wage for his place; a rival must beat it, paying a fee because he is still under contract. If no rival does, he signs a new contract at the renewal wage for `contract_years_by_age` years.
+    - **Fees.** Fee = the player's remaining contract wages at his current wage × `fee_contract_multiple` × `fee_age_factor` for his age band (young up to `peak_age`, peak to `decline_age`, older). A young player on a long deal costs much more than a veteran in his last year. `transfer_fee_multiple` is retired. Starting values: `fee_contract_multiple` = 1.5, `fee_age_factor` = [1.5, 1.0, 0.5]; calibration tunes them.
+    - **Seller floor** stays `sell_fee_floor` × remaining wages (Ruling of BM.4), so older players near the end of a deal are rarely sold.
+
+12. **Sell before release** (from playtest round 3). A club over budget × (1 + `overspend_tol`) no longer releases before the market. It enters the market as a seller: its lowest ability-per-dollar players are listed with the sale floor cut to `distress_floor` × remaining wages, in that order, until the listed wages would bring it within budget. Only players still unsold when the market ends are released, with `release_buyout` × remaining wages; they join the fill step as free agents. A released player still can't re-sign with that club in the same window (Ruling 8).
+
 ## B1 to B4 in outline
 
 Each wave's section is written in full before its build starts, from the design doc's Business decisions chapter.
