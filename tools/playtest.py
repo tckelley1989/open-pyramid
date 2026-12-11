@@ -6,8 +6,10 @@ command and its output are appended to a log beside it (game.pkl -> game.log.txt
     python tools/playtest.py clubs --seed 7 --tier 3
     python tools/playtest.py new --seed 7 --club <club_id>
     python tools/playtest.py status
-    python tools/playtest.py forecast budget 0.8
-    python tools/playtest.py decide budget 0.8          # or: decide budget auto
+    python tools/playtest.py forecast budget 500000     # owner figure in dollars: + invests, - takes a dividend
+    python tools/playtest.py decide budget 500000       # or: decide budget auto
+    python tools/playtest.py decide objective top_half  # title_or_promotion | top_half | survival | profit | auto
+    python tools/playtest.py decide fire_coach yes      # yes | no | auto (also fire_gm); allowed any day
     python tools/playtest.py forecast travel 300 charter premium 200
     python tools/playtest.py decide travel 300 charter premium 200   # or: decide travel auto
     python tools/playtest.py advance month              # decision | day | week | month | season
@@ -315,9 +317,30 @@ def cmd_forecast(a, g: Game) -> None:
               f"average fatigue penalty {fc['avg_penalty']:.2f} ability points")
 
 
+def parse_objective(args: list[str]) -> dict:
+    if args == ["auto"]:
+        return dict(AUTO)
+    if len(args) != 1:
+        sys.exit("objective needs one of title_or_promotion, top_half, survival, profit, or auto")
+    return {"objective": args[0]}
+
+
+def parse_fire(args: list[str]) -> dict:
+    if args == ["auto"]:
+        return dict(AUTO)
+    if len(args) != 1 or args[0] not in ("yes", "no"):
+        sys.exit("fire needs yes, no or auto")
+    return {"fire": args[0] == "yes"}
+
+
+DECIDE = {"budget": ("season_budget", parse_budget), "travel": ("travel_policy", parse_travel),
+          "objective": ("season_objective", parse_objective),
+          "fire_coach": ("fire_coach", parse_fire), "fire_gm": ("fire_gm", parse_fire)}
+
+
 def cmd_decide(a, g: Game) -> None:
-    decision = {"budget": "season_budget", "travel": "travel_policy"}[a.what]
-    choice = parse_budget(a.args) if a.what == "budget" else parse_travel(a.args)
+    decision, parse = DECIDE[a.what]
+    choice = parse(a.args)
     try:
         decide(g, decision, choice)
     except ValueError as err:
@@ -340,7 +363,8 @@ def main() -> None:
     p.add_argument("--kind", choices=sorted(WINDOW_KINDS))
     p = sub.add_parser("advance"); p.add_argument("unit", choices=UNITS)
     for c in ("forecast", "decide"):
-        p = sub.add_parser(c); p.add_argument("what", choices=["budget", "travel"])
+        p = sub.add_parser(c)
+        p.add_argument("what", choices=["budget", "travel"] if c == "forecast" else list(DECIDE))
         p.add_argument("args", nargs="+")
     a = ap.parse_args()
 
