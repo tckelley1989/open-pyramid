@@ -172,8 +172,11 @@ def test_invariant_15(data_dir, tmp_path):
     for _ in range(4):
         advance(game, "month")                           # mid-season, November 1
     mid = save_game(game, path, "mid-season")
-    while not game.pending:
+    while not any(p.decision_id == "season_budget" for p in game.pending):
+        for p in list(game.pending):                     # a firing suggestion: Auto, as _play
+            decide(game, p.decision_id, dict(AUTO))
         advance(game, "decision")                        # stopped at the budget point
+    waiting = [p.decision_id for p in game.pending]
     at_point = save_game(game, path, "budget point")
     unbroken = _play(game, 2)
     assert unbroken == expected
@@ -183,7 +186,8 @@ def test_invariant_15(data_dir, tmp_path):
     assert _play(resumed, 2) == expected
 
     resumed = load_game(path, at_point)
-    assert [p.decision_id for p in resumed.pending] == ["season_budget", "season_objective"]
+    assert [p.decision_id for p in resumed.pending] == waiting
+    assert {"season_budget", "season_objective"} <= set(waiting)
     assert _play(resumed, 2) == expected
     assert resumed.history == game.history
     assert {c: x.cash_cents for c, x in resumed.world.clubs.items()} == \
@@ -243,19 +247,26 @@ def test_invariant_20_your_figure(data_dir):
     A Game drops each finished season's ledger, so the count is the season summaries' owner
     money plus what the current ledger holds: together they cover every entry."""
     from pyramid.finance import Cat
+    from pyramid.owners import capped
     rng = np.random.default_rng(3)
     club_id = next(lg.club_ids[0] for lg in load_world(data_dir, 2030, rng).leagues if lg.tier == 2)
     game = new_game(data_dir, 3, 2030, club_id)
     you = game.world.clubs[club_id]
     start = you.owner.wealth_cents
     for usd in (5_000_000.0, -1_000_000.0):
-        while not game.pending:
+        while not any(p.decision_id == "season_budget" for p in game.pending):
+            for p in list(game.pending):            # BM.5: a firing suggestion, on Auto
+                decide(game, p.decision_id, dict(AUTO))
             advance(game, "decision")
-        lo, hi = game.pending[0].context["range_usd"]
+        budget = next(p for p in game.pending if p.decision_id == "season_budget")
+        lo, hi = budget.context["range_usd"]
         decide(game, "season_budget", {"owner_figure_usd": max(lo, min(hi, usd))})
-        decide(game, "season_objective", dict(AUTO))    # BM.5: arrives with the budget
-        advance(game, "season")
-        capped_figure = you.owner.figure_cents      # the figure after the cash cap
+        for p in list(game.pending):                # the objective, and any firing point
+            decide(game, p.decision_id, dict(AUTO))
+        while not any(e.kind == "season_end" for e in advance(game, "season")):
+            for p in list(game.pending):            # a firing suggestion on the way: Auto
+                decide(game, p.decision_id, dict(AUTO))
+        capped_figure = capped(you.owner.figure_cents, you)   # at most the cash left on July 1
         n = len(game.ledger)
         advance(game, "day")                     # July 1: the chosen figure posts
         posted = [e for e in game.ledger[n:] if e.account == club_id and e.memo in

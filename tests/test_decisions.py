@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 
 from pyramid.decisions import AUTO, REGISTRY, budget_forecast, travel_forecast
-from pyramid.owners import stance_figure_cents
+from pyramid.owners import capped, stance_figure_cents
 from pyramid.finance import Cat, TravelPolicy, TripPlan, away_trip, default_plan, plan_for
 from pyramid.game import advance, decide, new_game
 from pyramid.match import away_penalty
@@ -190,15 +190,16 @@ def test_budget_figure_sets_next_season(at_point, usd):
         assert round(usd * 100) <= club.owner.figure_cents < 0
     assert len(squad_of(g.club_id, g.world)) == g.world.config["players"]["squad_size"]
     n = len(g.ledger)
+    due = capped(club.owner.figure_cents, club)           # the window's fees spent some cash
     advance(g, "day")
     posted = [e for e in g.ledger[n:] if e.account == g.club_id
               and e.cat in (Cat.OWNER_EQUITY, Cat.OWNER_DIVIDEND)]
-    if usd == 0:
+    if usd == 0 or due == 0:
         assert not posted
     else:
         (e,) = posted
         assert e.cat == (Cat.OWNER_EQUITY if usd > 0 else Cat.OWNER_DIVIDEND)
-        assert e.cents == club.owner.figure_cents
+        assert e.cents == due
 
 
 def test_budget_auto_follows_the_owner_stance(at_point):
