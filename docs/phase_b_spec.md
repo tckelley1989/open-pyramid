@@ -387,7 +387,9 @@ Club screen: owner type, wealth and confidence; coach and his quality band; each
 | BM.3b | General manager quality: budget plan, price per player, star bias, scouting by skill, overspending by owner type (Ruling 6) (done) |
 | BM.4 | Keeping, selling and releasing; invariant 19 (done) |
 | BM.5 | Owner goals, fan expectation, the head coach, confidence and firing; the season objective and fire-coach decisions; simple club sales (Ruling 5) (done) |
-| BM.6 | Interface (Club and Window screens), playtest CLI, regenerated hashes, full recalibration, a bots run and a playtest round (6a determinism, Ruling 8 and the interface, and 6b calibration, done; the playtest round remains) |
+| BM.6 | Interface (Club and Window screens), playtest CLI, regenerated hashes, full recalibration, a bots run and a playtest round (6a determinism, Ruling 8 and the interface, and 6b calibration, done; playtest round 3 done, playtest/findings_round3.md) |
+| BM.7a | Bug fixes from playtest round 3 |
+| BM.7b | Rulings 10 to 12: your investment caps, contract renewals, real fees, sell before release; recalibration |
 
 ### BM implementation decisions
 
