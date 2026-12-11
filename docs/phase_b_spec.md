@@ -551,6 +551,11 @@ The top metro's share of titles is a related tension to watch in B3. New York ha
   - **Firing in June:** a firing decided in June takes effect on July 1.
   - **Results unchanged:** run_season and an all-Auto game are untouched. Auto repeats the figures and objectives set at world creation, and invariant 14's all-Auto game counts one extra budget decision, season 1's.
   - **Tests:** those about a game in progress from July 1 use `conftest.skip_preseason`, and the bots look up the budget point rather than taking the first one waiting.
+- **6. Labels and confirmations.**
+  - **Window labels:** the playtest `window` command and the app's Window screen label a sale from your club's side: a buy when your club is the buyer, a sale when it sells, a transfer between two other clubs.
+  - **`decide … auto`:** says what Auto chose (the owner figure and whether it is the stance, the objective and whether it is the owner's own rule, fire or keep, the travel policy). Every `decide` reports the decision as it now stands.
+  - **Status:** once season budget and objective are decided, status shows the decided figure (your figure capped at cash, or the stance) and objective, before they take effect at the rollover or, in the first June, on June 30.
+  - Results are unchanged.
 ### Rulings (December 7)
 
 1. **Owner wealth and type shares** stay as written as starting values. BM.6 calibrates them, together with the cost levels below, until the spending and finish targets hold.

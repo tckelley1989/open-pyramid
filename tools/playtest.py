@@ -33,7 +33,8 @@ sys.path.insert(0, str(ROOT))
 
 from pyramid.staff import band as gm_band  # noqa: E402
 from pyramid.staff import coach_band  # noqa: E402
-from pyramid.decisions import AUTO, budget_forecast, resolve, travel_forecast  # noqa: E402
+from pyramid.decisions import AUTO, budget_forecast, objective_forecast, resolve, travel_forecast  # noqa: E402
+from pyramid.decisions import _figure_cents  # noqa: E402
 from pyramid.finance import Cat  # noqa: E402
 from pyramid.game import UNITS, Game, advance, decide, new_game, owner_money_cents  # noqa: E402
 from pyramid.players import POSITIONS, best_xi, squad_budget_cents, squad_of, squad_roles  # noqa: E402
@@ -127,6 +128,9 @@ def show_status(g: Game) -> None:
           f"  defense {c.defense:.1f}  edge {c.edge:+.1f}  morale {c.morale:+.2f}")
     figure, cover = owner_money_cents(g)
     print(f"Owner money this season: figure {usd(figure)} + cover {usd(cover)} = {usd(figure + cover)}")
+    if decided_this_june(g):                 # BM.7a: decided, though not in effect until July
+        print(f"Decided for {'season 1' if g.preseason else 'next season'}: owner figure "
+              f"{usd(next_figure_cents(g))}, objective {next_objective(g).replace('_', ' ')}")
     if league_of(g, g.club_id):
         print(f"Squad budget {usd(squad_budget_cents(c, g.world))}")
         rows = live_rows(g, g.club_id)
@@ -213,6 +217,14 @@ WINDOW_KINDS = {"signing": "signing", "sale": "sale", "fill": "fill", "release":
                 "abroad": "abroad"}
 
 
+def move_label(line: dict, club_id: str) -> str:
+    """A window line's kind from your club's side (BM.7a): a sale to you is a buy; a sale
+    between two other clubs is a transfer."""
+    if line["kind"] != "sale":
+        return line["kind"]
+    return "buy" if line["to"] == club_id else "sale" if line["from"] == club_id else "transfer"
+
+
 def show_window(g: Game, mine: bool, kind: str | None) -> None:
     lines = (g.world.last_window or {}).get("detail", [])
     if not lines:
@@ -223,10 +235,11 @@ def show_window(g: Game, mine: bool, kind: str | None) -> None:
     rows = [x for x in lines if (kind is None or x["kind"] == kind)
             and (not mine or g.club_id in (x["from"], x["to"]))]
     where = lambda c, gone: (name(g, c) if c else gone)[:22]
+    label = lambda x: move_label(x, g.club_id)
     print(f"{'Move':8} {'Player':22} {'Pos':3} {'Age':>3} {'Abil':>4} {'From':22} {'To':22} "
           f"{'Fee':>12} {'Wage':>12}  Reason")
     for x in rows:
-        print(f"{x['kind']:8} {x['name'][:22]:22} {x['position']:3} {x['age']:>3} {x['ability']:>4} "
+        print(f"{label(x):8} {x['name'][:22]:22} {x['position']:3} {x['age']:>3} {x['ability']:>4} "
               f"{where(x['from'], 'free agent'):22} "
               f"{where(x['to'], 'abroad' if x['kind'] == 'abroad' else 'free agent'):22} "
               f"{usd(x['fee_cents']) if x['fee_cents'] else '':>12} {usd(x['wage_cents']):>12}  "
@@ -355,7 +368,45 @@ def cmd_decide(a, g: Game) -> None:
         decide(g, decision, choice)
     except ValueError as err:
         sys.exit(f"refused: {err}")
-    print(f"{decision}: done.")
+    print(f"{decision}: {'auto chose ' if choice == AUTO else ''}{describe_choice(g, decision)}.")
+
+
+def describe_choice(g: Game, decision: str) -> str:
+    """What a decision now stands at, in words (BM.7a: Auto says what it chose)."""
+    c = g.world.clubs[g.club_id]
+    if decision == "season_budget":
+        return f"next season's owner figure {usd(next_figure_cents(g))}" + (
+            "" if c.owner.chosen_cents is not None else " (your owner's stance)")
+    if decision == "season_objective":
+        return f"next season's objective {next_objective(g).replace('_', ' ')}" + (
+            "" if c.owner.chosen_objective else " (your owner's own rule, as things stand)")
+    if decision in ("fire_coach", "fire_gm"):
+        kind = decision.removeprefix("fire_")
+        due = c.owner.fire_on.get(kind)
+        who = "head coach" if kind == "coach" else "general manager"
+        return f"fire the {who} at the start of {due}" if due else f"keep the {who}"
+    tp = c.travel_policy
+    return ("travel policy Auto (tier default)" if tp is None else
+            f"travel: bus up to {tp.bus_max_miles:.0f} mi, else {tp.far_mode}; {tp.hotel} hotel")
+
+
+def next_figure_cents(g: Game) -> int:
+    """Next season's owner figure as decided: your figure (capped at cash), or the stance."""
+    chosen = g.world.clubs[g.club_id].owner.chosen_cents
+    return _figure_cents(g, {} if chosen is None else {"owner_figure_usd": chosen / CENTS_PER_DOLLAR})
+
+
+def next_objective(g: Game) -> str:
+    """Next season's objective as decided: yours, or your owner's own rule as things stand."""
+    owner = g.world.clubs[g.club_id].owner
+    return owner.chosen_objective or objective_forecast(g, {})["owner_objective"] or "-"
+
+
+def decided_this_june(g: Game) -> bool:
+    """Season budget and objective decided for next season, not yet in effect."""
+    waiting = {p.decision_id for p in g.pending}
+    return ("season_budget" in g.season.raised and "season_budget" not in waiting
+            and (g.preseason or g.season.started))
 
 
 def main() -> None:

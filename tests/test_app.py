@@ -228,3 +228,15 @@ def test_club_screen_shows_owner_staff_and_roles(base_game):
     table = at.dataframe[0].value
     assert set(table["Role"]) <= {"starter", "rotation", "bench"} and "Wage" in table and \
         "Contract to" in table
+
+
+def test_window_screen_labels_from_your_side(base_game):
+    """BM.7a: a sale to your club shows as your buy."""
+    g = copy.deepcopy(base_game)
+    other = next(c for c in g.world.clubs if c != g.club_id)
+    line = {"kind": "sale", "player_id": "p1", "name": "A Player", "position": "MF", "age": 25,
+            "ability": 90, "from": other, "to": g.club_id, "fee_cents": 5, "wage_cents": 9,
+            "reason": "money"}
+    g.world.last_window = {"detail": [line, {**line, "from": g.club_id, "to": other}]}
+    at = go(app_with(g), "Window")
+    assert list(at.dataframe[0].value["Move"]) == ["Buy", "Sale"]

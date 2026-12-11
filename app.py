@@ -499,10 +499,13 @@ def screen_window(g: Game) -> None:
     kinds = st.multiselect("Moves", list(KIND_LABELS), default=list(KIND_LABELS),
                            format_func=KIND_LABELS.get, key="window_kinds")
     where = lambda c, gone: name(g, c) if c else gone
+    label = lambda x: ({"to": "Buy", "from": "Sale"}.get(
+        "to" if x["to"] == g.club_id else "from" if x["from"] == g.club_id else "", "Transfer")
+        if x["kind"] == "sale" else KIND_LABELS[x["kind"]])          # your club's side (BM.7a)
     rows = [x for x in lines if x["kind"] in kinds
             and (not mine or g.club_id in (x["from"], x["to"]))]
     st.dataframe(pd.DataFrame(
-        [{"Move": KIND_LABELS[x["kind"]], "Player": x["name"], "Pos": x["position"],
+        [{"Move": label(x), "Player": x["name"], "Pos": x["position"],
           "Age": x["age"], "Ability": x["ability"], "From": where(x["from"], "free agent"),
           "To": where(x["to"], "abroad" if x["kind"] == "abroad" else "free agent"),
           "Fee": dollars(x["fee_cents"]) if x["fee_cents"] else "",
