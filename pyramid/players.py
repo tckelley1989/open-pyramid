@@ -539,6 +539,7 @@ def _market(world: World, ledger: list[Entry], rng: Generator) -> dict:
     tcfg, mcfg, pcfg = world.config["transfers"], world.config["market"], world.config["players"]
     coords = _metro_coords(world)
     abroad_gone = _abroad_departures(world, ledger, coords)
+    was_at = {pid: p.club_id for pid, p in world.players.items() if p.club_id is not None}
     released = release_over_budget(world, ledger)
 
     club_ids = _league_club_ids(world)
@@ -721,6 +722,13 @@ def _market(world: World, ledger: list[Entry], rng: Generator) -> dict:
             * price_multiplier(gm_s[ci], False, world.config))))
     held_umax = held_u.copy()     # what the holder could still offer: rivals must beat it
     void = np.zeros((k, n), dtype=bool)   # bids found out of reach at settlement
+    # Ruling 8: a released player can't sign again with the club that released him this window.
+    barred = np.zeros((k, n), dtype=bool)
+    j_of = {p.player_id: j for j, p in enumerate(fa)}
+    for pid in released:
+        if pid in j_of and was_at[pid] in ci_of:
+            barred[ci_of[was_at[pid]], j_of[pid]] = True
+    void |= barred
 
     def limit_for(ci: int, extra: float = 0.0, place_open: bool = True) -> float:
         """The hard limit on one more wage: budget x (1 + the owner type's overspend_tol) less
@@ -925,7 +933,7 @@ def _market(world: World, ledger: list[Entry], rng: Generator) -> dict:
     for ci, club in enumerate(clubs):
         for pos in POSITIONS:
             while open_slots[ci][pos] > 0:
-                at_pos = alive & (fa_pos == pos_index[pos])
+                at_pos = alive & (fa_pos == pos_index[pos]) & ~barred[ci]
                 if imports_used[ci] >= slots_allowed[ci]:
                     at_pos &= fa_home
                 if not at_pos.any():

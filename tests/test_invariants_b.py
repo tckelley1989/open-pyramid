@@ -334,17 +334,26 @@ def test_invariant_17(market_seasons):
 def test_invariant_18(market_seasons):
     """Wages are what was agreed: a player's wage changes only when he signs a new contract
     (nothing moves it during the season, and a player who stays under the same contract
-    through the window keeps his wage). A player released and re-signed by the same club in one
-    window signed a new contract, even when it happens to end the same year."""
-    for start, mid, world, report in market_seasons:
-        released = set(report["released"])
+    through the window keeps his wage). Ruling 8: a released player can't sign again with the
+    club that released him in the same window, so no exception is needed for him."""
+    for start, mid, world, _ in market_seasons:
         for pid, (club, wage, end) in start.items():
             if pid in mid and mid[pid][0] == club:
                 assert mid[pid][1] == wage, pid
         for pid, p in world.players.items():
-            if (pid in start and pid not in released and start[pid][0] == p.club_id
-                    and start[pid][2] == p.contract_end):
+            if pid in start and start[pid][0] == p.club_id and start[pid][2] == p.contract_end:
                 assert p.wage_cents == start[pid][1], pid
+
+
+def test_ruling_8_no_release_and_resign(market_seasons):
+    """Ruling 8: a player released in a window does not sign again with that club in it."""
+    released = 0
+    for start, _, _, report in market_seasons:
+        moves = set(report["moves"])
+        for pid in report["released"]:
+            released += 1
+            assert (pid, start[pid][0]) not in moves, pid
+    assert released
 
 
 def test_invariant_21(market_seasons, data_dir):

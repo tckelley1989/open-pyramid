@@ -524,6 +524,7 @@ The top metro's share of titles is a related tension to watch in B3. New York ha
 - **Speed.** The scalar home scores are computed once per home metro and club and cached across windows (a pure function of coordinates and config), and a club's bid search computes steps only for players it could bid for. World creation is about 13 s against 10 to 12 s before.
 - **Check.** Invariant 14 (run_season, a Game stepped by day, and an all-Auto Game owning a Tier 2 club that is never sold give the same five season hashes) holds on seeds 1 to 10. The hashes are identical with numpy's AVX-512, AVX2 and baseline (SSE) paths.
 - **Hashes.** Regenerated: rounding, the whole-cent limits and the exact grid change near-ties from the first window.
+- **Ruling 8.** The market notes each released player's club before `release_over_budget` runs. That club is barred from him for the window: it can't bid for him (his bids are void from the start) and the fill can't pick him. Invariant 18 is back to its full form, and `test_ruling_8_no_release_and_resign` checks that no released player appears among his old club's signings in the same window. Both fail without the bar (p005662 re-signed at a lower wage). Hashes regenerated again: some released players now sign elsewhere or stay free.
 
 ### Rulings (December 7)
 
