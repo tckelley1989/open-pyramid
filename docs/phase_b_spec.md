@@ -508,6 +508,23 @@ The top metro's share of titles is a related tension to watch in B3. New York ha
 
 **Hashes.** Regenerated: every value above changes results from the first window.
 
+**Step BM.6a (determinism, Ruling 8, the Club and Window screens).**
+- **Why main failed.** After PR #27 merged, main failed invariants 14 and 15 on seed 2 while the same code passed on the PR and locally, with identical packages. The cause is reproduced here by switching off AVX-512 in numpy (`NPY_DISABLE_CPU_FEATURES="AVX512_SPR AVX512_ICL X86_V4"`), which gives exactly CI's seed-2 hash. numpy's vectorized `sin`, `cos`, `arcsin` and `exp` take CPU-specific SIMD paths. On an AVX-512 machine the market's home scores (`_home_scores`) came out a last bit different from an AVX2 machine's, and that tipped a near-tie in the market. Computing them with scalar `math` made both machines agree. Unchanged main still differs across CPUs on seed 5 (all three seasons), so seed 2 was not the only case.
+- **The rule from BM.6a.** Every float that decides an order or a threshold is rounded to `[determinism] decimals` (9) with `pyramid.precision.fix`, or the comparison is in integer cents. Club_id or player_id stays the final tie-break: sorts key on it, and `argmax` picks the lowest index of an array in player_id order.
+  - **Home scores:** scalar `math`, once per home metro and club, then rounded; no vectorized trigonometry.
+  - **Market score, utilities and scouted ability:** the market score, every offer utility (base, best offer, held, staying, abroad) and every scouted (perceived) ability are rounded.
+  - **Money limits in whole cents:** the hard budget, the wage cap, the fee cap and each general manager's price are floored to whole cents.
+  - **The raise grid.** Grid wage k = round(reference × (1 + `raise_step`)^k), with the multipliers built by repeated multiplication (`precision.multipliers`: exact arithmetic, the same on every CPU), not `**` or `log`. The step is found by binary search in that table (exact comparisons) and settled by comparing whole-cent wages. The fewest steps whose fee reaches the seller's floor are found the same way. The steps a winner needs to beat the runner-up are rounded before the floor. The old `1e-9` epsilons are gone.
+  - **Import ability:** the log2 guess is rounded before its floor (the exact search after it decides).
+  - **Ratings, goals and owners:**
+    - team attack and defense, the tier's rating offset, the club edge and each match's goal rates (before the Poisson draw) are rounded;
+    - owner confidence is rounded at every update, since it is compared with `fire_threshold`;
+    - the general manager's score s = Φ(skill) is rounded at the draw, and the coach's band score likewise.
+  - **Unchanged:** money already rounded to whole cents (revenues, costs, wages), points and goal difference, and rng draws.
+- **Speed.** The scalar home scores are computed once per home metro and club and cached across windows (a pure function of coordinates and config), and a club's bid search computes steps only for players it could bid for. World creation is about 13 s against 10 to 12 s before.
+- **Check.** Invariant 14 (run_season, a Game stepped by day, and an all-Auto Game owning a Tier 2 club that is never sold give the same five season hashes) holds on seeds 1 to 10. The hashes are identical with numpy's AVX-512, AVX2 and baseline (SSE) paths.
+- **Hashes.** Regenerated: rounding, the whole-cent limits and the exact grid change near-ties from the first window.
+
 ### Rulings (December 7)
 
 1. **Owner wealth and type shares** stay as written as starting values. BM.6 calibrates them, together with the cost levels below, until the spending and finish targets hold.

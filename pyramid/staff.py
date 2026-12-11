@@ -11,6 +11,8 @@ from dataclasses import dataclass
 
 from numpy.random import Generator
 
+from pyramid.precision import fix
+
 
 @dataclass
 class GeneralManager:
@@ -69,7 +71,7 @@ def phi(x: float) -> float:
 
 def draw_gm(config: dict, rng: Generator) -> GeneralManager:
     skill = float(rng.normal(0.0, config["gm"]["gm_sd"]))
-    return GeneralManager(skill=skill, s=phi(skill))
+    return GeneralManager(skill=skill, s=fix(phi(skill), config))
 
 
 def band(s: float, config: dict) -> str:
@@ -80,7 +82,7 @@ def band(s: float, config: dict) -> str:
 
 def coach_band(quality: float, config: dict) -> str:
     """poor, average, good or elite: the coach's quality as a share of N(0, coach_sd)."""
-    return band(phi(quality / config["coach"]["coach_sd"]), config)
+    return band(fix(phi(quality / config["coach"]["coach_sd"]), config), config)
 
 
 def star_bias(s: float, starter: bool, config: dict) -> float:

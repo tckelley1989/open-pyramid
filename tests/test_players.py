@@ -7,6 +7,7 @@ import numpy as np
 import pytest
 
 from pyramid.finance import Cat, post
+from pyramid.precision import fix
 from pyramid.players import (
     POSITIONS,
     Player,
@@ -293,7 +294,7 @@ def test_rate_clubs_sets_ratings(world):
     rate_clubs(world)
     for c in (c for c in world.clubs.values() if c.tier <= 3):
         tr = team_rating(best_xi(c, world), world.config["team"])
-        assert (c.attack, c.defense) == (tr.attack, tr.defense)
+        assert (c.attack, c.defense) == (fix(tr.attack, world.config), fix(tr.defense, world.config))
 
 
 def test_promoted_club_keeps_squad(world):

@@ -6,6 +6,12 @@ default_start_year = 2030
 opening_cash_months = 3          # opening cash = this many months of projected costs
 history_years = 20               # off-screen transfer windows before season 1, so the pool starts settled
 
+[determinism]
+# Floats that decide an order or a threshold (utilities, scouted abilities, team ratings,
+# goal rates, owner confidence) are rounded to this many decimals, so a last-bit difference
+# between CPUs (numpy's SIMD paths) can't tip a near-tie (docs/phase_b_spec.md, Step BM.6a).
+decimals = 9
+
 [pyramid]
 # Shape the world loader enforces. Index 0 is Tier 1.
 divisions = [["National"], ["East", "West"], ["Central", "Northeast", "Southeast", "West"]]

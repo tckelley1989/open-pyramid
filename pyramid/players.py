@@ -6,6 +6,7 @@ Constants: config.toml [players], [transfers], [team].
 
 from __future__ import annotations
 
+import bisect
 import math
 from dataclasses import dataclass
 from datetime import date
@@ -16,6 +17,7 @@ from numpy.random import Generator
 
 from pyramid.finance import Cat, great_circle_miles, post
 from pyramid.identity import is_blocked_player, load_names
+from pyramid.precision import fix, fix_array, multipliers
 from pyramid.staff import price_multiplier
 from pyramid.staff import scout_sd as gm_scout_sd
 from pyramid.world import CENTS_PER_DOLLAR
@@ -309,8 +311,8 @@ def _import_ability(afford: float, min_wage: int, world: World) -> int | None:
     if ask(pcfg["ability_min"]) > afford:
         return None
     ref = tcfg["world_wage_ref_usd"] * CENTS_PER_DOLLAR * tcfg["import_premium"]
-    guess = tcfg["world_wage_ref_ability"] + tcfg["world_wage_doubling"] * math.log2(
-        max(afford, 1) / ref)
+    guess = fix(tcfg["world_wage_ref_ability"] + tcfg["world_wage_doubling"] * math.log2(
+        max(afford, 1) / ref), world.config)
     a = int(min(max(math.floor(guess) + 1, pcfg["ability_min"]), pcfg["ability_max"]))
     while a > pcfg["ability_min"] and ask(a) > afford:
         a -= 1
@@ -367,7 +369,8 @@ def _metro_coords(world: World) -> dict[str, tuple[float, float]]:
 def market_score(club: Club, world: World) -> float:
     """ln(metro population / metro_ref) / metro_scale + the tier's bonus."""
     m = world.config["market"]
-    return math.log(club.metro_pop / m["metro_ref"]) / m["metro_scale"] + m["tier_bonus"][club.tier - 1]
+    return fix(math.log(club.metro_pop / m["metro_ref"]) / m["metro_scale"]
+               + m["tier_bonus"][club.tier - 1], world.config)
 
 
 def home_score(p: Player, club: Club, world: World, coords: dict) -> float:
@@ -376,18 +379,31 @@ def home_score(p: Player, club: Club, world: World, coords: dict) -> float:
     if p.home_metro is None:
         return m["import_home"]
     lat, lon = coords[p.home_metro]
-    miles = great_circle_miles(lat, lon, club.lat, club.lon, world.config["travel"])
-    return math.exp(-miles / m["home_miles"])
+    return _home_at(lat, lon, club, world)
 
 
-def _home_scores(lat: np.ndarray, lon: np.ndarray, club: Club, world: World) -> np.ndarray:
-    """home_score for many players at once (NaN home = an import)."""
-    m, r = world.config["market"], world.config["travel"]["earth_radius_miles"]
-    p1, p2 = np.radians(lat), math.radians(club.lat)
-    dlat, dlon = p2 - p1, np.radians(club.lon - lon)
-    h = np.sin(dlat / 2) ** 2 + np.cos(p1) * math.cos(p2) * np.sin(dlon / 2) ** 2
-    miles = 2 * r * np.arcsin(np.sqrt(h))
-    return np.where(np.isnan(lat), m["import_home"], np.exp(-miles / m["home_miles"]))
+_HOME_CACHE: dict[tuple, float] = {}   # a pure function of coordinates and config
+
+
+def _home_at(lat: float, lon: float, club: Club, world: World) -> float:
+    """exp(-miles from (lat, lon) to the club / home_miles), at fixed precision."""
+    cfg = world.config
+    key = (lat, lon, club.lat, club.lon, cfg["market"]["home_miles"],
+           cfg["travel"]["earth_radius_miles"], cfg["determinism"]["decimals"])
+    if key not in _HOME_CACHE:
+        miles = great_circle_miles(lat, lon, club.lat, club.lon, cfg["travel"])
+        _HOME_CACHE[key] = fix(math.exp(-miles / cfg["market"]["home_miles"]), cfg)
+    return _HOME_CACHE[key]
+
+
+def _home_scores(home_of: np.ndarray, homes: list[tuple[float, float]], club: Club,
+                 world: World) -> np.ndarray:
+    """home_score for many players at once: home_of[j] indexes homes (the distinct home metros'
+    coordinates), -1 for an import. Scalar math once per home metro, not numpy's vectorized
+    trigonometry, whose last bit depends on the CPU (BM.6a)."""
+    scores = np.array([_home_at(lat, lon, club, world) for lat, lon in homes]
+                      + [world.config["market"]["import_home"]])
+    return scores[home_of]          # -1 picks the import score at the end
 
 
 def role_time(rank: int, position: str, world: World) -> float:
@@ -416,7 +432,8 @@ def abroad_utility(p: Player, world: World) -> float:
     abroad_market, home 0."""
     tcfg, m = world.config["transfers"], world.config["market"]
     ww = world_wage_cents(p.ability, tcfg)
-    return utility(p, ww, ww / tcfg["home_preference"], m["abroad_time"], m["abroad_market"], 0.0)
+    return fix(utility(p, ww, ww / tcfg["home_preference"], m["abroad_time"], m["abroad_market"],
+                       0.0), world.config)
 
 
 def _rank_at(ability: float, position: str, squad: list[Player], exclude: str | None = None) -> int:
@@ -438,10 +455,11 @@ def _abroad_departures(world: World, ledger: list[Entry], coords: dict) -> list[
         if p.club_id not in in_window or not abroad_eligible(p, world):
             continue
         club = world.clubs[p.club_id]
-        stay = utility(p, p.wage_cents, asking_wage_cents(p, club, world),
-                       role_time(_rank_at(p.ability, p.position, squads[club.club_id], pid),
-                                 p.position, world),
-                       market_score(club, world), home_score(p, club, world, coords))
+        stay = fix(utility(p, p.wage_cents, asking_wage_cents(p, club, world),
+                           role_time(_rank_at(p.ability, p.position, squads[club.club_id], pid),
+                                     p.position, world),
+                           market_score(club, world), home_score(p, club, world, coords)),
+                   world.config)
         if abroad_utility(p, world) > stay:
             fee = round(tcfg["sale_fee_multiple"] * world_wage_cents(p.ability, tcfg))
             post(world, ledger, club.club_id, day, Cat.TRANSFER, fee,
@@ -527,12 +545,12 @@ def _market(world: World, ledger: list[Entry], rng: Generator) -> dict:
     clubs = [world.clubs[cid] for cid in club_ids]
     ci_of = {cid: i for i, cid in enumerate(club_ids)}
     budgets = np.array([squad_budget_cents(c, world) for c in clubs], dtype=float)
-    cap = tcfg["max_wage_share"] * budgets
+    cap = np.floor(tcfg["max_wage_share"] * budgets)     # money limits in whole cents (BM.6a)
     gcfg = world.config["gm"]
     gm_s = np.array([c.gm.s if c.gm else 0.5 for c in clubs])
     tol = np.array([gcfg["overspend_tol"].get(c.owner.owner_type, 0.0) if c.owner else 0.0
                     for c in clubs])
-    hard = budgets * (1 + tol)          # the hard budget: owner type's overspend tolerance
+    hard = np.floor(budgets * (1 + tol))   # the hard budget: owner type's overspend tolerance
     min_wage = np.array([_min_wage_cents(c.tier, world) for c in clubs], dtype=float)
     index = _squads(world)
     squads = {cid: index.get(cid, []) for cid in club_ids}
@@ -567,7 +585,7 @@ def _market(world: World, ledger: list[Entry], rng: Generator) -> dict:
         if n_open == 0 or imports_used[i] >= slots_allowed[i]:
             continue
         afford = min(cap[i], hard[i] - committed[i] - min_wage[i] * (n_open - 1),
-                     plan[i]["starter"] * price_multiplier(gm_s[i], True, world.config))
+                     math.floor(plan[i]["starter"] * price_multiplier(gm_s[i], True, world.config)))
         ability = _import_ability(afford, int(min_wage[i]), world)
         if ability is None:
             continue
@@ -588,7 +606,8 @@ def _market(world: World, ledger: list[Entry], rng: Generator) -> dict:
     n, k = len(fa), len(clubs)
     seller = np.array([ci_of[p.club_id] if p.club_id is not None else -1 for p in fa], dtype=int)
     contracted = seller >= 0
-    fee_mult, fee_cap = tcfg["transfer_fee_multiple"], tcfg["transfer_budget_share"] * budgets
+    fee_mult = tcfg["transfer_fee_multiple"]
+    fee_cap = np.floor(tcfg["transfer_budget_share"] * budgets)
     req_fee = np.zeros(n)                 # the smallest fee his club accepts
     for j in np.flatnonzero(contracted):
         p = fa[j]
@@ -607,8 +626,8 @@ def _market(world: World, ledger: list[Entry], rng: Generator) -> dict:
     ref = {t: np.array([max(_min_wage_cents(t, world), w) for w in want], dtype=float)
            for t in tiers}
     sds = np.array([gm_scout_sd(x, world.config) for x in gm_s])
-    perceived = (np.array([p.ability for p in fa], dtype=float)[None, :]
-                 + rng.normal(0, 1, size=(k, n)) * sds[:, None])
+    perceived = fix_array(np.array([p.ability for p in fa], dtype=float)[None, :]
+                          + rng.normal(0, 1, size=(k, n)) * sds[:, None], world.config)
     mscore = [market_score(c, world) for c in clubs]
     held_by = np.full(n, NOBODY, dtype=int)
     held_wage = np.zeros(n)
@@ -617,10 +636,10 @@ def _market(world: World, ledger: list[Entry], rng: Generator) -> dict:
         if contracted[j]:                                # he holds staying at his club
             club = world.clubs[p.club_id]
             rank = _rank_at(p.ability, p.position, squads[p.club_id], p.player_id)
-            held_by[j], held_u[j] = OWN, utility(
+            held_by[j], held_u[j] = OWN, fix(utility(
                 p, p.wage_cents, asking_wage_cents(p, club, world),
                 role_time(rank, p.position, world), market_score(club, world),
-                home_score(p, club, world, coords))
+                home_score(p, club, world, coords)), world.config)
         elif abroad_eligible(p, world):
             held_by[j], held_u[j] = ABROAD, abroad_utility(p, world)
     covered = [{pos: 0 for pos in POSITIONS} for _ in clubs]
@@ -635,11 +654,48 @@ def _market(world: World, ledger: list[Entry], rng: Generator) -> dict:
     bid_counts: list[int] = []
 
     step = math.log(1 + mcfg["raise_step"])
+    # The raise grid: wage k = round(reference x (1 + raise_step)^k), from a table built by
+    # repeated multiplication. Steps are found by search in the table and exact comparison
+    # in whole cents, with no log or pow (BM.6a).
+    lowest_ref = min(float(r.min()) for r in ref.values()) if n else 1.0
+    mult = multipliers(mcfg["raise_step"], max(float(cap.max()) if k else 1.0, 1.0) / lowest_ref)
+    last = len(mult) - 1
+
+    def grid_steps(top: np.ndarray, r: np.ndarray) -> np.ndarray:
+        """The most raise steps whose grid wage fits in `top` (whole cents), for top >= r. The
+        table runs past every top / r, so the search stays inside it."""
+        kk = np.searchsorted(mult, top / r, side="right") - 1   # mult[kk] <= top / r
+        kk -= np.rint(r * mult[kk]) > top          # rounding to whole cents moves it one step
+        return kk + (np.rint(r * mult[kk + 1]) <= top)      # at most, either way
+
+    mult_list = mult.tolist()
+
+    def grid_step(top: float, r: float) -> int:
+        """grid_steps for one wage: the same exact comparisons in plain floats."""
+        if top < r:
+            return -1
+        kk = min(bisect.bisect_right(mult_list, top / r) - 1, last)
+        if round(r * mult_list[kk]) > top:
+            kk -= 1
+        elif kk < last and round(r * mult_list[kk + 1]) <= top:
+            kk += 1
+        return kk
+
+    def fee_steps(r: float, req: float) -> int:
+        """The fewest raise steps whose fee (transfer_fee_multiple x grid wage) reaches req."""
+        kk = max(grid_step(req / fee_mult, r), 0)
+        while kk < last and round(fee_mult * round(r * mult[kk])) < req:
+            kk += 1
+        while kk > 0 and round(fee_mult * round(r * mult[kk - 1])) >= req:
+            kk -= 1
+        return kk
     money = np.array([p.pref.money for p in fa])
     fa_pref = np.array([[p.pref.time, p.pref.market, p.pref.home] for p in fa])
     t_cfg, formation = mcfg["time_by_role"], pcfg["formation"]
-    home_lat = np.array([coords[p.home_metro][0] if p.home_metro else np.nan for p in fa])
-    home_lon = np.array([coords[p.home_metro][1] if p.home_metro else np.nan for p in fa])
+    metros = sorted({p.home_metro for p in fa if p.home_metro})
+    homes = [coords[m] for m in metros]
+    metro_at = {m: i for i, m in enumerate(metros)}
+    home_of = np.array([metro_at[p.home_metro] if p.home_metro else -1 for p in fa], dtype=int)
     start = np.array([formation[POSITIONS[q]] for q in fa_pos])
     useful = []   # spec: a contracted target must start for the club or beat its weakest there
     base_u = []   # each club's offer utility for each player at his reference wage
@@ -655,13 +711,14 @@ def _market(world: World, ledger: list[Entry], rng: Generator) -> dict:
         weakest = np.array([min((q.ability for q in squads[club.club_id] if q.position == pos),
                                 default=0.0) for pos in POSITIONS])
         useful.append(~contracted | (rank <= start) | (perceived[ci] > weakest[fa_pos]))
-        home = _home_scores(home_lat, home_lon, club, world)
-        base_u.append(fa_pref[:, 0] * time + fa_pref[:, 1] * mscore[ci] + fa_pref[:, 2] * home)
+        home = _home_scores(home_of, homes, club, world)
+        base_u.append(fix_array(fa_pref[:, 0] * time + fa_pref[:, 1] * mscore[ci]
+                                + fa_pref[:, 2] * home, world.config))
         pl = plan[ci]
-        price.append(np.where(
+        price.append(np.floor(np.where(
             rank <= start, pl["starter"] * price_multiplier(gm_s[ci], True, world.config),
             np.where(rank == start + 1, pl["rotation"], pl["bench"])
-            * price_multiplier(gm_s[ci], False, world.config)))
+            * price_multiplier(gm_s[ci], False, world.config))))
     held_umax = held_u.copy()     # what the holder could still offer: rivals must beat it
     void = np.zeros((k, n), dtype=bool)   # bids found out of reach at settlement
 
@@ -680,15 +737,15 @@ def _market(world: World, ledger: list[Entry], rng: Generator) -> dict:
         r = ref[clubs[ci].tier][j]
         limit = min(limit, price[ci][j])
         if contracted[j]:                                # the fee must fit his fee budget
-            limit = min(limit, (fee_cap[ci] - fees_held[ci] - fee_extra) / fee_mult)
+            limit = min(limit, math.floor((fee_cap[ci] - fees_held[ci] - fee_extra) / fee_mult))
             if limit * fee_mult < req_fee[j] or seller[j] == ci:
                 return -np.inf, -1
-        if limit < r:
+        steps = grid_step(float(math.floor(limit)), float(r))
+        if steps < 0:
             return -np.inf, -1
-        steps = int(math.floor(math.log(limit / r) / step + 1e-9))
-        if contracted[j] and fee_mult * r * (1 + mcfg["raise_step"]) ** steps < req_fee[j]:
+        if contracted[j] and round(fee_mult * round(r * mult[steps])) < req_fee[j]:
             return -np.inf, -1                           # no grid wage gives a fee he'd accept
-        return base_u[ci][j] + money[j] * steps * step, steps
+        return fix(base_u[ci][j] + money[j] * steps * step, world.config), steps
 
     slices: dict = {}   # (club, position) -> that club's fixed arrays for the position
     # A (club, position) that found nothing to bid for, and the state it found nothing in. The
@@ -726,27 +783,29 @@ def _market(world: World, ledger: list[Entry], rng: Generator) -> dict:
                             idx, ref[tier][idx], price[ci][idx], contracted[idx], base_u[ci][idx],
                             money[idx], req_fee[idx], fa_home[idx], perceived[ci, idx])
                     idx, r, price_s, con, bu, money_s, req_s, home_s, perc_s = sl
-                    top = np.minimum(limit, price_s)                # his price, within the limit
-                    fee_top = (fee_cap[ci] - fees_held[ci] - pending_fees) / fee_mult
+                    top = np.minimum(math.floor(limit), price_s)    # his price, within the limit
+                    fee_top = math.floor((fee_cap[ci] - fees_held[ci] - pending_fees) / fee_mult)
                     top = np.where(con, np.minimum(top, fee_top), top)
-                    steps = np.floor(np.log(np.maximum(top / r, 1e-12)) / step + 1e-9)
-                    umax = np.where(top >= r, bu + money_s * steps * step, -np.inf)
-                    grid = r * (1 + mcfg["raise_step"]) ** steps
-                    mask = ((held_by[idx] != ci) & ~bid_on[ci, idx] & (umax > held_umax[idx])
-                            & ~void[ci, idx] & (~con | (grid * fee_mult >= req_s)))
+                    pre = ((held_by[idx] != ci) & ~bid_on[ci, idx] & ~void[ci, idx] & (top >= r))
                     if imports_used[ci] + held_imports[ci] + pending_imports >= slots_allowed[ci]:
-                        mask &= home_s
+                        pre &= home_s
+                    sub = np.flatnonzero(pre)                # the steps only where they can matter
+                    steps_s = grid_steps(top[sub], r[sub])
+                    umax = fix_array(bu[sub] + money_s[sub] * steps_s * step, world.config)
+                    grid = np.rint(r[sub] * mult[steps_s])
+                    mask = ((umax > held_umax[idx[sub]])
+                            & (~con[sub] | (np.round(grid * fee_mult) >= req_s[sub])))
                     if not mask.any():
                         if slot == 0:
                             empty[(ci, pos)] = (limit, fee_room, full, pos_ver[pos], club_ver[ci])
                         break
-                    at = int(np.argmax(np.where(mask, perc_s, -np.inf)))
-                    j = int(idx[at])
-                    steps = {j: steps[at]}
-                    bids.setdefault(j, []).append((float(umax[at]), ci, int(steps[j])))
+                    best = int(np.argmax(np.where(mask, perc_s[sub], -np.inf)))
+                    j = int(idx[sub[best]])
+                    steps = {j: steps_s[best]}
+                    bids.setdefault(j, []).append((float(umax[best]), ci, int(steps[j])))
                     bid_on[ci, j] = True
                     covered[ci][pos] += 1                    # provisional, settled below
-                    w_max = ref[tier][j] * (1 + mcfg["raise_step"]) ** steps[j]
+                    w_max = float(round(ref[tier][j] * mult[steps[j]]))
                     pending += w_max
                     if contracted[j]:
                         pending_fees += fee_mult * w_max
@@ -795,14 +854,12 @@ def _market(world: World, ledger: list[Entry], rng: Generator) -> dict:
                         void[ci, j] = True                   # he stays: no sale breaks a budget
                     continue
             tier = clubs[winner].tier
-            k_need = 0 if not np.isfinite(runner) else max(
-                0, int(math.floor((runner - base_u[winner][j]) / (money[j] * step) + 1e-9)) + 1)
+            k_need = 0 if not np.isfinite(runner) else max(0, math.floor(fix(
+                (runner - base_u[winner][j]) / (money[j] * step), world.config)) + 1)
             if contracted[j]:                                # the fee must reach his club's floor
-                need_wage = req_fee[j] / fee_mult
-                if need_wage > ref[tier][j]:
-                    k_need = max(k_need, int(math.ceil(math.log(need_wage / ref[tier][j]) / step - 1e-9)))
+                k_need = max(k_need, fee_steps(ref[tier][j], req_fee[j]))
             k_need = min(k_need, max_steps)
-            wage = float(round(ref[tier][j] * (1 + mcfg["raise_step"]) ** k_need))
+            wage = float(round(ref[tier][j] * mult[k_need]))
             if winner == holder and wage <= held_wage[j]:
                 if u_win < held_umax[j]:
                     pos_ver[pos] += 1
@@ -826,7 +883,7 @@ def _market(world: World, ledger: list[Entry], rng: Generator) -> dict:
             if contracted[j]:
                 fees_held[winner] += fee_mult * wage
             held_by[j], held_wage[j] = winner, wage
-            held_u[j] = base_u[winner][j] + money[j] * k_need * step
+            held_u[j] = fix(base_u[winner][j] + money[j] * k_need * step, world.config)
             if u_win < held_umax[j]:
                 pos_ver[pos] += 1
             held_umax[j] = u_win
@@ -909,7 +966,7 @@ def update_edges(world: World, rng: Generator) -> None:
     for cid in sorted(world.clubs):
         club = world.clubs[cid]
         q = club.coach.quality if club.coach else 0.0
-        club.edge = q + rho * (club.edge - q) + float(rng.normal(0.0, shock_sd))
+        club.edge = fix(q + rho * (club.edge - q) + float(rng.normal(0.0, shock_sd)), world.config)
 
 
 def transfer_window(world: World, ledger: list[Entry], rng: Generator) -> None:
@@ -971,12 +1028,13 @@ def rate_clubs(world: World) -> None:
     for cid in ids:
         club = world.clubs[cid]
         tr = team_rating(_best_xi_of(club, index.get(cid, []), world), cfg)
-        club.attack, club.defense = tr.attack, tr.defense
+        club.attack, club.defense = fix(tr.attack, world.config), fix(tr.defense, world.config)
     # Attack runs above defense by construction (CES shapes, goalkeeper weight); the match
     # model removes that gap so goals depend on strength differences only.
     # Measured per tier: the gap widens with the spread of talent in a tier.
     world.rating_offset = {}
     for tier in sorted({world.clubs[c].tier for c in ids}):
         tids = [c for c in ids if world.clubs[c].tier == tier]
-        world.rating_offset[tier] = (sum(world.clubs[c].attack for c in tids)
-                                     - sum(world.clubs[c].defense for c in tids)) / len(tids)
+        world.rating_offset[tier] = fix((sum(world.clubs[c].attack for c in tids)
+                                         - sum(world.clubs[c].defense for c in tids)) / len(tids),
+                                        world.config)

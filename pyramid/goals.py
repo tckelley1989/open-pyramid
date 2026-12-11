@@ -14,6 +14,7 @@ from numpy.random import Generator
 
 from pyramid.finance import Cat, post
 from pyramid.owners import BILLIONAIRE, OWNER_CATS, PRIVATE_EQUITY, draw_owner
+from pyramid.precision import fix
 from pyramid.staff import draw_coach, hire_gm, renew, years_left
 
 if TYPE_CHECKING:
@@ -106,8 +107,10 @@ def _scale(club: Club) -> float:
     return 2 * (1 - club.owner.patience)
 
 
-def _clamp(x: float) -> float:
-    return min(max(x, 0.0), 1.0)
+def _clamp(x: float, world: World) -> float:
+    """Confidence stays in 0 to 1, at fixed precision (BM.6a): it is compared with
+    fire_threshold."""
+    return fix(min(max(x, 0.0), 1.0), world.config)
 
 
 def monthly_confidence(world: World, table: dict[str, list], month_base: dict, ranks: dict) -> None:
@@ -124,8 +127,8 @@ def monthly_confidence(world: World, table: dict[str, list], month_base: dict, r
             par = rows[ranks[r.club_id] - 1]
             expected = par.points / par.played if par.played else ppg
             owner = world.clubs[r.club_id].owner
-            owner.confidence = _clamp(owner.confidence
-                                      + cfg["confidence_step"] * (ppg - expected) * _scale(world.clubs[r.club_id]))
+            owner.confidence = _clamp(owner.confidence + cfg["confidence_step"] * (ppg - expected)
+                                      * _scale(world.clubs[r.club_id]), world)
 
 
 def season_confidence(world: World, result, profits: dict[str, int]) -> list[tuple[str, str, bool]]:
@@ -140,7 +143,7 @@ def season_confidence(world: World, result, profits: dict[str, int]) -> list[tup
                 continue
             met = objective_met(r.club_id, objective, result, world, profits.get(r.club_id, 0))
             step = cfg["objective_met"] if met else cfg["objective_missed"]
-            club.owner.confidence = _clamp(club.owner.confidence + step * _scale(club))
+            club.owner.confidence = _clamp(club.owner.confidence + step * _scale(club), world)
             club.owner.misses = 0 if met else club.owner.misses + 1
             out.append((r.club_id, objective, met))
     return out

@@ -13,6 +13,7 @@ from typing import TYPE_CHECKING
 from numpy.random import Generator
 
 from pyramid.finance import great_circle_miles, plan_for, time_zone, trip_fatigue
+from pyramid.precision import fix
 
 if TYPE_CHECKING:
     from pyramid.schedule import Fixture
@@ -44,8 +45,8 @@ def expected_goals(home: Club, away: Club, cfg: dict, *,
     m = cfg["match"]
     a_h, d_h = match_ratings(home, cfg)
     a_a, d_a = match_ratings(away, cfg, away_penalty)
-    lam_home = math.exp(m["mu"] + m["home"] + m["k"] * (a_h - d_a - offset))
-    lam_away = math.exp(m["mu"] + m["k"] * (a_a - d_h - offset))
+    lam_home = fix(math.exp(m["mu"] + m["home"] + m["k"] * (a_h - d_a - offset)), cfg)
+    lam_away = fix(math.exp(m["mu"] + m["k"] * (a_a - d_h - offset)), cfg)
     return lam_home, lam_away
 
 
