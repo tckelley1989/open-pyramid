@@ -271,6 +271,9 @@ def screen_home(g: Game) -> None:
     cols[2].metric("Squad budget",
                    dollars(squad_budget_cents(club, g.world)) if in_league(g, g.club_id) else "-")
     cols[3].metric(*my_position(g))
+    if g.preseason:
+        st.info("The June before season 1: decide its budget and objective on the Decisions "
+                "screen. Season 1's squad is already signed; the season starts on July 1.")
     figure, cover = owner_money_cents(g)
     st.write(f"Owner money this season: figure {dollars(figure)} + cover {dollars(cover)} = "
              f"{dollars(figure + cover)}")

@@ -116,6 +116,8 @@ def show_table(g: Game, cid: str) -> None:
 def show_status(g: Game) -> None:
     c = g.world.clubs[g.club_id]
     print(f"{g.day:%A %d %B %Y}  |  season {g.world.season_year}")
+    if g.preseason:
+        print("The June before season 1: decide its budget and objective; the season starts July 1.")
     print(f"You own {name(g, g.club_id)} ({c.market}, {c.state}), Tier {c.tier} {c.division}")
     print(f"Cash {usd(c.cash_cents)}  |  owner {c.owner.owner_type}, wealth {usd(c.owner.wealth_cents)},"
           f" figure {usd(c.owner.figure_cents)}  |  general manager {gm_band(c.gm.s, g.world.config)}"

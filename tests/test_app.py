@@ -9,6 +9,7 @@ import pytest
 pytest.importorskip("streamlit")
 from streamlit.testing.v1 import AppTest  # noqa: E402
 
+from conftest import skip_preseason
 from pyramid.decisions import AUTO  # noqa: E402
 from pyramid.game import advance, decide, new_game  # noqa: E402
 from pyramid.saves import list_saves, save_game  # noqa: E402
@@ -30,7 +31,7 @@ def save_file(tmp_path, monkeypatch):
 def base_game(data_dir):
     world = load_world(data_dir, 2030, np.random.default_rng(SEED))
     cid = next(lg.club_ids[0] for lg in world.leagues if lg.tier == 2)
-    return new_game(data_dir, SEED, 2030, cid)
+    return skip_preseason(new_game(data_dir, SEED, 2030, cid))     # from season 1's July 1
 
 
 @pytest.fixture(scope="module")
@@ -68,7 +69,7 @@ def test_start_screen_and_new_game(base_game):
     at.button[0].click().run()          # Start
     assert not at.exception, at.exception
     g = at.session_state["game"]
-    assert g.club_id == base_game.club_id and g.seed == SEED and g.day == date(2030, 7, 1)
+    assert g.club_id == base_game.club_id and g.seed == SEED and g.day == date(2030, 6, 1)  # BM.7a
     assert [m.label for m in at.metric][:2] == ["Date", "Cash"]
 
 

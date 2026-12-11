@@ -5,6 +5,7 @@ from datetime import date
 import numpy as np
 import pytest
 
+from conftest import skip_preseason
 from pyramid.decisions import AUTO
 from pyramid.finance import Cat, annual_fixed_costs_cents
 from pyramid.game import advance, decide, new_game
@@ -227,7 +228,7 @@ def test_sales_rate_near_base(season):
 @pytest.fixture(scope="module")
 def game(data_dir, base):
     cid = next(lg.club_ids[2] for lg in base.leagues if lg.tier == 2)
-    return new_game(data_dir, 29, 2030, cid)
+    return skip_preseason(new_game(data_dir, 29, 2030, cid))       # from season 1's July 1
 
 
 def test_objective_point_with_the_budget(game):

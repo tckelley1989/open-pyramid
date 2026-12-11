@@ -24,6 +24,7 @@ from pyramid.goals import (
     run_firings,
     season_confidence,
     season_profit,
+    set_objectives,
 )
 from pyramid.finance import (
     COVER_MEMO,
@@ -38,10 +39,10 @@ from pyramid.finance import (
     weekly_costs,
 )
 from pyramid.match import play_match
-from pyramid.owners import OWNER_CATS, post_owner_figures
+from pyramid.owners import OWNER_CATS, post_owner_figures, set_owner_figures
 from pyramid.players import squad_of
 from pyramid.report import REVENUE_CATS, season_of
-from pyramid.schedule import Fixture, build_schedule
+from pyramid.schedule import Fixture, _season_date, build_schedule
 from pyramid.season import (
     Row,
     move_clubs,
@@ -183,6 +184,7 @@ class Game:
     pending: list[DecisionPoint] = field(default_factory=list)  # decisions waiting for you
     history: list[SeasonSummary] = field(default_factory=list)  # one per finished season
     seed: int | None = None      # the seed new_game used, for the saves table
+    preseason: bool = False      # BM.7a: a new game's June, before season 1, for its decisions
 
 
 def season_game(world: World, ledger: list[Entry], rng: Generator,
@@ -211,12 +213,37 @@ def _start_season(game: Game) -> None:
     st.started = True
 
 
+def preseason_days(world: World) -> list[date]:
+    """A new game's June before season 1: settlement day of the start year to the day before
+    the season starts (BM.7a)."""
+    cal = world.config["calendar"]
+    first = _season_date(cal["settlement_day"], world.season_year - 1, cal["season_start"])
+    return [first + timedelta(n) for n in range((season_days(world)[0] - first).days)]
+
+
+def _preseason_day(game: Game) -> None:
+    """One day of the June before season 1: nothing is played or paid. On its last day your
+    June decisions take effect: next season's owner figures (yours as chosen, a dividend capped
+    at cash) and objectives are set again, as a rollover would; season 1 posts the figures when
+    it starts (BM.7a). Season 1's squad came from the last off-screen window."""
+    world, day = game.world, game.day
+    if day == preseason_days(world)[-1]:
+        set_owner_figures(world)
+        set_objectives(world)
+        game.preseason = False
+        game.season.raised = []             # season 1's own June points are still to come
+    game.day = day + timedelta(1)
+    return None
+
+
 def step_day(game: Game) -> SeasonResult | None:
     """Run one Phase A day. On the season's last day, run the rollover, leave the next
     season's state ready to start, and return the finished season's result."""
     world, ledger, rng, day, st = game.world, game.ledger, game.rng, game.day, game.season
     if st.season_year != world.season_year:
         raise ValueError(f"season state {st.season_year} does not match world {world.season_year}")
+    if game.preseason:
+        return _preseason_day(game)
     if not st.started:
         first = season_days(world)[0]
         if day != first:
@@ -294,17 +321,21 @@ class Event:
 
 
 def new_game(data_dir: Path, seed: int, start_year: int, club_id: str) -> Game:
-    """A new world from one seed, with you owning club_id; travel policy on Auto."""
+    """A new world from one seed, with you owning club_id; travel policy on Auto. The game
+    starts on settlement day of the start year, so season 1's budget and objective are yours
+    to decide (BM.7a)."""
     rng = np.random.default_rng(seed)
     world = load_world(data_dir, start_year, rng)
     if not any(club_id in lg.club_ids for lg in world.leagues):
         raise ValueError(f"{club_id!r} is not a club in a league")
     game = season_game(world, [], rng, club_id)
     game.seed = seed
+    game.preseason, game.day = True, preseason_days(world)[0]   # June: season 1's decisions
     world.clubs[club_id].owner.yours = True       # never sold; asks before firing (BM.5)
     for decision_id, dtype in REGISTRY.items():
         if dtype.standing:
             decide(game, decision_id, dict(AUTO))
+    _raise_points(game)                     # season 1's budget and objective, waiting at once
     return game
 
 
@@ -390,13 +421,13 @@ def advance(game: Game, until: str = "decision") -> list[Event]:
         return events
     days_run = 0
     while not _blocked(game):
-        st, day = game.season, game.day
+        st, day, pre = game.season, game.day, game.preseason
         before = len(st.result.fixtures) if st.started else 0
         squad = ({p.player_id: p.name for p in squad_of(game.club_id, game.world)}
                  if game.club_id and st.started and day == st.last_day else {})
         result = step_day(game)
         days_run += 1
-        if game.club_id:
+        if game.club_id and not pre:             # nothing is played in June before season 1
             events += _day_events(game, before, squad, st, day, result)
         if result is not None:
             _close_season(game, result, st)

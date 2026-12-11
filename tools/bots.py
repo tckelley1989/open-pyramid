@@ -39,16 +39,20 @@ def _last_finish(g: Game) -> float | None:
     return h.position / h.league_size if h and h.position else None
 
 
+def _budget_point(g: Game):
+    return next(p for p in g.pending if p.decision_id == "season_budget")
+
+
 def _invest(g: Game) -> dict:
     """Owner puts in one season's expected revenue, as far as its wealth allows."""
-    lo, hi = g.pending[0].context["range_usd"]
+    lo, hi = _budget_point(g).context["range_usd"]
     revenue = expected_revenue_cents(g.world.clubs[g.club_id], g.world) / CENTS_PER_DOLLAR
     return {"owner_figure_usd": min(hi, revenue)}
 
 
 def _strip(g: Game) -> dict:
     """Owner takes all the club's cash as a dividend."""
-    return {"owner_figure_usd": g.pending[0].context["range_usd"][0]}
+    return {"owner_figure_usd": _budget_point(g).context["range_usd"][0]}
 
 
 # Each strategy: (travel policy or None for Auto, function game -> budget choice)

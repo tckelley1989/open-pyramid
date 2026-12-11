@@ -5,6 +5,7 @@ from datetime import date
 import numpy as np
 import pytest
 
+from conftest import skip_preseason
 from pyramid.decisions import AUTO, REGISTRY, budget_forecast, travel_forecast
 from pyramid.owners import stance_figure_cents
 from pyramid.finance import Cat, TravelPolicy, TripPlan, away_trip, default_plan, plan_for
@@ -25,7 +26,7 @@ def start(data_dir):
     from pyramid.world import load_world
     world = load_world(data_dir, 2030, np.random.default_rng(SEED))
     cid = next(lg.club_ids[0] for lg in world.leagues if (lg.tier, lg.division) == (2, "East"))
-    return new_game(data_dir, SEED, 2030, cid)
+    return skip_preseason(new_game(data_dir, SEED, 2030, cid))     # from season 1's July 1
 
 
 @pytest.fixture(scope="module")
@@ -45,12 +46,14 @@ def fresh(game):
 
 # --- new_game and decide --------------------------------------------------------------------------
 
-def test_new_game(start):
-    g = start
-    assert g.day == date(2030, 7, 1) and g.world.season_year == 2030
+def test_new_game(data_dir, start):
+    g = new_game(data_dir, SEED, 2030, start.club_id)
+    assert g.day == date(2030, 6, 1) and g.world.season_year == 2030 and g.preseason   # BM.7a
     assert g.decisions == {"travel_policy": AUTO}
     assert g.world.clubs[g.club_id].travel_policy is None
-    assert g.pending == [] and not g.season.started
+    assert [p.decision_id for p in g.pending] == ["season_budget", "season_objective"]
+    assert not g.season.started
+    assert start.day == date(2030, 7, 1) and not start.preseason and not start.season.started
 
 
 def test_new_game_rejects_non_league_clubs(data_dir, start):
@@ -256,10 +259,11 @@ def test_season_events(at_point):
 def test_non_finite_choices_are_refused(at_point, bad):
     """Bug 1: NaN and inf failed both range comparisons and were stored, bricking the game."""
     g = fresh(at_point)
+    stored = g.decisions.get("season_budget")           # season 1's June choice (BM.7a)
     with pytest.raises(ValueError, match="finite"):
         decide(g, "season_budget", {"owner_figure_usd": bad})
     assert [p.decision_id for p in g.pending] == ["season_budget"]
-    assert "season_budget" not in g.decisions
+    assert g.decisions.get("season_budget") == stored
     for key in ("bus_max_miles", "day_before_miles"):
         with pytest.raises(ValueError, match="finite"):
             decide(g, "travel_policy", {**CHARTER, key: bad})
@@ -445,3 +449,27 @@ def test_figure_range_is_recomputed_while_the_point_waits(at_point):
     point = next(p for p in g.pending if p.decision_id == "season_budget")
     assert point.context["range_usd"][0] == -(max(club.cash_cents, 0) // 100)
     assert point.context["forecast"]["min"]["owner_figure_cents"] == -(max(club.cash_cents, 0) // 100) * 100
+
+
+# --- BM.7a: a new game starts in June (round 3, bug 6 of the findings) ---------------------------
+
+def test_new_game_starts_on_june_1_with_season_1_decisions(data_dir):
+    """A new game starts on settlement day of the start year, with the budget and objective
+    for season 1 yours to decide; they take effect before season 1 starts on July 1. Season 1's
+    squad was bought in the last off-screen window, so an investment arrives as cash."""
+    from pyramid.world import load_world
+    world = load_world(data_dir, 2030, np.random.default_rng(SEED))
+    cid = next(lg.club_ids[1] for lg in world.leagues if lg.tier == 2)
+    g = new_game(data_dir, SEED, 2030, cid)
+    assert g.day == date(2030, 6, 1) and g.world.season_year == 2030
+    due = {p.decision_id: p.due for p in g.pending}      # waiting from the first day
+    assert due == {"season_budget": date(2030, 6, 15), "season_objective": date(2030, 6, 15)}
+    decide(g, "season_budget", {"owner_figure_usd": 2_000_000.0})
+    decide(g, "season_objective", {"objective": "survival"})
+    advance(g, "month")                                  # to July 1: season 1 is ready to start
+    owner = g.world.clubs[cid].owner
+    assert g.day == date(2030, 7, 1) and owner.objective == "survival"
+    assert owner.figure_cents == 200_000_000
+    advance(g, "day")                                    # July 1: the season starts, the figure posts
+    posted = [e for e in g.ledger if e.account == cid and e.memo == "owner investment"]
+    assert [e.cents for e in posted] == [200_000_000]

@@ -23,6 +23,7 @@ from pyramid.finance import (
 )
 from pyramid.players import release_plan, squad_budget_cents, squad_of
 from pyramid.schedule import _season_date
+from pyramid.sim import season_days
 from pyramid.owners import capped, stance_figure_cents, target_budgets_cents
 from pyramid.world import CENTS_PER_DOLLAR, expected_revenue_cents
 
@@ -115,6 +116,8 @@ def window_costs_cents(game: Game, club: Club, squad_budget: int) -> dict[str, i
     the club's last window: a guess), and the wages its owner type's overspend tolerance lets
     it commit beyond budget."""
     world = game.world
+    if game.preseason:                   # season 1's window ran before the game (BM.7a)
+        return {"buyouts": 0, "fees": 0, "overspend": 0}
     year = world.season_year + 1                         # the window opens next season
     squad = [p for p in squad_of(club.club_id, world) if p.contract_end >= year]
     buyouts = sum(b for _, b in release_plan(club, squad, squad_budget, year, world))
@@ -180,12 +183,17 @@ def _june_due(game: Game, decision_id: str) -> date | None:
     """The June decisions' due date (season_budget_due) on the day after settlement, once next
     season's tier is known, if this one hasn't been raised yet; else None."""
     st, world = game.season, game.world
-    if (game.club_id is None or not st.started or game.day != st.settle_on + timedelta(1)
-            or decision_id in st.raised or not _in_league(_club(game), world)):
-        return None
     cal = world.config["calendar"]
-    return _season_date(world.config["decisions"]["season_budget_due"], world.season_year,
-                        cal["season_start"])
+    due = world.config["decisions"]["season_budget_due"]
+    if game.club_id is None or decision_id in st.raised or not _in_league(_club(game), world):
+        return None
+    if game.preseason:                   # a new game's June: season 1's decisions (BM.7a)
+        first = _season_date(cal["settlement_day"], world.season_year - 1, cal["season_start"])
+        return (_season_date(due, world.season_year - 1, cal["season_start"])
+                if game.day == first else None)
+    if not st.started or game.day != st.settle_on + timedelta(1):
+        return None
+    return _season_date(due, world.season_year, cal["season_start"])
 
 
 def _budget_point(game: Game) -> DecisionPoint | None:
@@ -329,7 +337,8 @@ def _fire_type(kind: str) -> DecisionType:
         owner = _club(game).owner
         due = owner.suggest.pop(kind, None)   # this suggestion only: the other stands (BM.7a)
         if choice["fire"]:                    # takes effect at the start of the due day
-            owner.fire_on[kind] = due or game.day
+            first = season_days(game.world)[0]
+            owner.fire_on[kind] = due or (first if game.preseason else game.day)   # June: July 1
 
     def forecast(game: Game, choice: dict) -> dict:
         from pyramid.staff import years_left
