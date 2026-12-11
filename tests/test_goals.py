@@ -132,7 +132,7 @@ def test_firing_posts_buyout_and_hires(base):
     club = next(c for c in w.clubs.values() if c.tier == 1)
     old = club.coach
     day = date(w.season_year, 10, 1)
-    club.owner.fire_target, club.owner.fire_on = "coach", day
+    club.owner.fire_on = {"coach": day}
     cash = club.cash_cents
     ledger = []
     done = run_firings(w, ledger, day, np.random.default_rng(1))
@@ -143,7 +143,7 @@ def test_firing_posts_buyout_and_hires(base):
     assert club.cash_cents == cash - old.wage_cents * years
     assert club.coach is not old and club.edge == club.coach.quality
     assert club.owner.confidence == w.config["coach"]["after_firing_confidence"]
-    assert club.owner.fire_on is None
+    assert club.owner.fire_on == {}
 
 
 def test_low_confidence_schedules_a_firing_next_day(base):
@@ -153,9 +153,9 @@ def test_low_confidence_schedules_a_firing_next_day(base):
     low = lg.club_ids[0]
     w.clubs[low].owner.confidence = 0.0
     check_firings(w, {"t": rows}, budget_ranks(w), date(2030, 11, 1))
-    assert w.clubs[low].owner.fire_on == date(2030, 11, 1)
-    assert w.clubs[low].owner.fire_target in ("coach", "gm")
-    assert all(w.clubs[c].owner.fire_on is None for c in lg.club_ids[1:]
+    (target, day), = w.clubs[low].owner.fire_on.items()
+    assert day == date(2030, 11, 1) and target in ("coach", "gm")
+    assert all(w.clubs[c].owner.fire_on == {} for c in lg.club_ids[1:]
                if w.clubs[c].owner.confidence >= w.config["coach"]["fire_threshold"])
 
 
@@ -257,11 +257,11 @@ def test_your_club_gets_a_point_not_a_firing(game):
             if not p.decision_id.startswith("fire_"):
                 decide(g, p.decision_id, dict(AUTO))
     point = next(p for p in g.pending if p.decision_id.startswith("fire_"))
-    assert owner.fire_on is None and owner.suggest in ("coach", "gm")
+    assert owner.fire_on == {} and list(owner.suggest) in (["coach"], ["gm"])
     assert point.due == g.day and point.context["suggested"]
     kind = point.decision_id
     decide(g, kind, {"fire": False})                   # keep him
-    assert owner.fire_on is None and owner.suggest is None
+    assert owner.fire_on == {} and owner.suggest == {}
 
 
 def test_fire_anytime(game):
@@ -269,6 +269,60 @@ def test_fire_anytime(game):
     club = g.world.clubs[g.club_id]
     old = club.gm
     decide(g, "fire_gm", {"fire": True})
-    assert club.owner.fire_on == g.day
+    assert club.owner.fire_on == {"gm": g.day}
     advance(g, "day")
     assert club.gm is not old
+
+
+# --- BM.7a: firing suggestions (round 3, bugs 3 and 4 of the findings) --------------------------
+
+def _your_rows(g):
+    lg = next(lg for lg in g.world.leagues if g.club_id in lg.club_ids)
+    return {"t": [Row(c) for c in lg.club_ids]}
+
+
+def _suggested(g):
+    """Which firings the game would suggest now, by decision id."""
+    from pyramid.decisions import REGISTRY
+    return sorted(k for k in ("fire_coach", "fire_gm") if REGISTRY[k].point(g) is not None)
+
+
+def test_a_suggestion_once_per_person_until_confidence_recovers(game):
+    """The AI rule's choice is suggested once; while confidence stays below fire_threshold the
+    same person is not suggested again, however often owners take stock. Once confidence has
+    been back above the threshold and falls again, he can be."""
+    g = copy.deepcopy(game)
+    owner, threshold = g.world.clubs[g.club_id].owner, g.world.config["coach"]["fire_threshold"]
+    ranks, day = budget_ranks(g.world), g.day
+    owner.confidence = 0.0
+    check_firings(g.world, _your_rows(g), ranks, day)
+    (first,) = _suggested(g)
+    decide(g, first, {"fire": False})                    # keep him
+    for _ in range(3):                                   # three more month ends, still low
+        check_firings(g.world, _your_rows(g), ranks, day)
+        assert first not in _suggested(g)
+    owner.confidence = threshold + 0.1                   # recovers above the threshold ...
+    check_firings(g.world, _your_rows(g), ranks, day)
+    owner.confidence = 0.0                               # ... and falls back below it
+    check_firings(g.world, _your_rows(g), ranks, day)
+    assert first in _suggested(g)
+
+
+def test_firing_both_on_one_day_replaces_both(game):
+    g = copy.deepcopy(game)
+    club = g.world.clubs[g.club_id]
+    coach, gm = club.coach, club.gm
+    decide(g, "fire_coach", {"fire": True})
+    decide(g, "fire_gm", {"fire": True})
+    advance(g, "day")
+    assert club.coach is not coach and club.gm is not gm
+
+
+def test_answering_one_suggestion_keeps_the_other(game):
+    g = copy.deepcopy(game)
+    g.world.clubs[g.club_id].owner.confidence = 0.0
+    check_firings(g.world, _your_rows(g), budget_ranks(g.world), g.day)
+    (first,) = _suggested(g)
+    other = "fire_gm" if first == "fire_coach" else "fire_coach"
+    decide(g, other, {"fire": False})                    # answering the other, unasked
+    assert _suggested(g) == [first]

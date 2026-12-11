@@ -306,7 +306,7 @@ def _objective_point(game: Game) -> DecisionPoint | None:
 
 def _fire_type(kind: str) -> DecisionType:
     def default(game: Game) -> dict:
-        return {"fire": _club(game).owner.suggest == kind}
+        return {"fire": kind in _club(game).owner.suggest}
 
     def validate(game: Game, choice: dict) -> None:
         _check_keys(choice, {"fire"})
@@ -315,9 +315,9 @@ def _fire_type(kind: str) -> DecisionType:
 
     def apply(game: Game, choice: dict) -> None:
         owner = _club(game).owner
+        due = owner.suggest.pop(kind, None)   # this suggestion only: the other stands (BM.7a)
         if choice["fire"]:                    # takes effect at the start of the due day
-            owner.fire_target, owner.fire_on = kind, owner.suggest_on or game.day
-        owner.suggest = owner.suggest_on = None
+            owner.fire_on[kind] = due or game.day
 
     def forecast(game: Game, choice: dict) -> dict:
         from pyramid.staff import years_left
@@ -330,9 +330,9 @@ def _fire_type(kind: str) -> DecisionType:
         if game.club_id is None:
             return None
         owner = _club(game).owner
-        if owner.suggest != kind or any(p.decision_id == f"fire_{kind}" for p in game.pending):
+        if kind not in owner.suggest or any(p.decision_id == f"fire_{kind}" for p in game.pending):
             return None
-        return DecisionPoint(f"fire_{kind}", owner.suggest_on,
+        return DecisionPoint(f"fire_{kind}", owner.suggest[kind],
                              {"suggested": True, **forecast(game, {"fire": True})})
 
     return DecisionType(f"fire_{kind}", "event", default, validate, apply, forecast, point,

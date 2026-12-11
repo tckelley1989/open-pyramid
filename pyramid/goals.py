@@ -170,18 +170,24 @@ def firing_target(cid: str, world: World, ranks: dict[str, int], table_rows: lis
 
 def check_firings(world: World, tables: dict[str, list], ranks: dict[str, int], next_day: date) -> None:
     """Owners below fire_threshold fire someone at the start of next_day: AI owners by the
-    rule; for your club the same choice becomes a suggestion (a decision point)."""
+    rule; for your club the same choice becomes a suggestion (a decision point). A person is
+    suggested once while confidence stays below the threshold: an owner back at or above it
+    may suggest anyone again (BM.7a)."""
     threshold = world.config["coach"]["fire_threshold"]
     for rows in tables.values():
         for r in rows:
             owner = world.clubs[r.club_id].owner
-            if owner.confidence >= threshold or owner.fire_on or owner.suggest:
+            if owner.confidence >= threshold:
+                owner.suggested = []
+                continue
+            if owner.fire_on or owner.suggest:
                 continue
             target = firing_target(r.club_id, world, ranks, rows)
-            if owner.yours:
-                owner.suggest, owner.suggest_on = target, next_day
-            else:
-                owner.fire_target, owner.fire_on = target, next_day
+            if not owner.yours:
+                owner.fire_on[target] = next_day
+            elif target not in owner.suggested:
+                owner.suggest[target] = next_day
+                owner.suggested.append(target)
 
 
 def run_firings(world: World, ledger: list[Entry], day: date, rng: Generator) -> list[tuple]:
@@ -192,22 +198,25 @@ def run_firings(world: World, ledger: list[Entry], day: date, rng: Generator) ->
     for cid in sorted(world.clubs):
         club = world.clubs[cid]
         owner = club.owner
-        if owner is None or owner.fire_on != day:
+        if owner is None:
             continue
-        target = owner.fire_target
-        person = club.coach if target == "coach" else club.gm
-        buyout = person.wage_cents * years_left(person, world.season_year)
-        if buyout:
-            post(world, ledger, cid, day, Cat.STAFF, -buyout,
-                 f"{'coach' if target == 'coach' else 'general manager'} buyout")
-        if target == "coach":
-            club.coach = draw_coach(club.tier, world.season_year, world.config, rng)
-            club.edge = club.coach.quality
-        else:
-            club.gm = hire_gm(club.tier, world.season_year, world.config, rng)
-        owner.confidence = cfg["after_firing_confidence"]
-        owner.fire_target, owner.fire_on = None, None
-        done.append((cid, target, day, buyout))
+        for target in ("coach", "gm"):                 # both can go on one day (BM.7a)
+            if owner.fire_on.get(target) != day:
+                continue
+            person = club.coach if target == "coach" else club.gm
+            buyout = person.wage_cents * years_left(person, world.season_year)
+            if buyout:
+                post(world, ledger, cid, day, Cat.STAFF, -buyout,
+                     f"{'coach' if target == 'coach' else 'general manager'} buyout")
+            if target == "coach":
+                club.coach = draw_coach(club.tier, world.season_year, world.config, rng)
+                club.edge = club.coach.quality
+            else:
+                club.gm = hire_gm(club.tier, world.season_year, world.config, rng)
+            owner.confidence = cfg["after_firing_confidence"]
+            owner.suggested = []                      # confidence is back above the threshold
+            del owner.fire_on[target]
+            done.append((cid, target, day, buyout))
     return done
 
 
