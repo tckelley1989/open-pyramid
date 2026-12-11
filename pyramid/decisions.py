@@ -21,7 +21,7 @@ from pyramid.finance import (
     trip_cost_cents,
     trip_fatigue,
 )
-from pyramid.players import squad_budget_cents
+from pyramid.players import release_plan, squad_budget_cents, squad_of
 from pyramid.schedule import _season_date
 from pyramid.owners import capped, stance_figure_cents, target_budgets_cents
 from pyramid.world import CENTS_PER_DOLLAR, expected_revenue_cents
@@ -107,28 +107,54 @@ def _figure_cents(game: Game, choice: dict) -> int:
     return capped(round(choice["owner_figure_usd"] * CENTS_PER_DOLLAR), club)
 
 
+def window_costs_cents(game: Game, club: Club, squad_budget: int) -> dict[str, int]:
+    """What next July's window is likely to cost the club before any revenue arrives (BM.7a):
+    release buyouts (the release rule run on the planned budget: exact, for the squad as it
+    stands without the contracts that end this June), net transfer fees (bought less sold in
+    the club's last window: a guess), and the wages its owner type's overspend tolerance lets
+    it commit beyond budget."""
+    world = game.world
+    year = world.season_year + 1                         # the window opens next season
+    squad = [p for p in squad_of(club.club_id, world) if p.contract_end >= year]
+    buyouts = sum(b for _, b in release_plan(club, squad, squad_budget, year, world))
+    fees = 0
+    for line in (world.last_window or {}).get("detail", []):
+        if line["kind"] == "sale" and line["to"] == club.club_id:
+            fees += line["fee_cents"]
+        elif line["kind"] in ("sale", "abroad") and line["from"] == club.club_id:
+            fees -= line["fee_cents"]
+    tol = world.config["gm"]["overspend_tol"].get(club.owner.owner_type, 0.0)
+    return {"buyouts": buyouts, "fees": fees, "overspend": round(tol * squad_budget)}
+
+
 def budget_forecast(game: Game, choice: dict) -> dict:
     """The squad budget an owner figure buys next season, and an estimate of the owner money
     it needs, from the club as it stands (after movement, next season's tier): the figure if
-    it invests, plus the cover likely needed on top: squad budget + fixed costs + travel
-    under the current policy - expected revenue - cash after the figure, never below zero.
-    Also the target budget for each objective (title or promotion, top half, survival), from
-    the other league clubs' budgets before investment."""
+    it invests, plus the cover likely needed on top (BM.7a). The window's buyouts and net
+    fees are paid first, out of cash after the figure; the season then costs squad budget x
+    (1 + overspend tolerance) + fixed costs + travel under the current policy - expected
+    revenue, out of whatever cash is left. Cover makes up each shortfall. Also the window
+    costs, and the target budget for each objective (title or promotion, top half,
+    survival), from the other league clubs' budgets before investment."""
     _budget_validate(game, choice)
     club = _club(game)
     if not _in_league(club, game.world):
         return {"owner_figure_cents": 0, "squad_budget_cents": 0, "owner_money_cents": 0,
-                "targets": {}}
+                "cover_cents": 0, "window_cents": {}, "targets": {}}
     world = game.world
     figure = _figure_cents(game, choice)
     planned = replace(club, owner=replace(club.owner, figure_cents=figure))
     squad = squad_budget_cents(planned, world)
-    cover = (squad + sum(annual_fixed_costs_cents(planned, world).values())
-             + travel_forecast(game, _policy_choice(club))["travel_cents"]
-             - expected_revenue_cents(planned, world) - max(club.cash_cents + figure, 0))
+    window = window_costs_cents(game, planned, squad)
+    cash = max(club.cash_cents + figure, 0)
+    outlay = window["buyouts"] + window["fees"]           # paid in July, before any revenue
+    season = (squad + window["overspend"] + sum(annual_fixed_costs_cents(planned, world).values())
+              + travel_forecast(game, _policy_choice(club))["travel_cents"]
+              - expected_revenue_cents(planned, world))
+    cover = max(0, outlay - cash) + max(0, season - max(cash - outlay, 0))
     return {"owner_figure_cents": figure, "squad_budget_cents": squad,
-            "owner_money_cents": max(figure, 0) + max(0, cover),
-            "targets": target_budgets_cents(club, world)}
+            "owner_money_cents": max(figure, 0) + cover, "cover_cents": cover,
+            "window_cents": window, "targets": target_budgets_cents(club, world)}
 
 
 def _budget_default(game: Game) -> dict:

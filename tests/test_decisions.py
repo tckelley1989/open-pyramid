@@ -360,9 +360,60 @@ def test_budget_forecast_more_cash_needs_less(at_point, monkeypatch):
     floor = squad_budget_cents(club, g.world)
     assert margin < floor
     club.cash_cents = 0
-    need = budget_forecast(g, {"owner_figure_usd": 0})["owner_money_cents"]
-    assert need == floor - margin > 0
+    f = budget_forecast(g, {"owner_figure_usd": 0})
+    need, w = f["owner_money_cents"], f["window_cents"]     # BM.7a: plus the window's costs
+    assert w["buyouts"] + w["fees"] >= 0
+    assert need == floor - margin + w["overspend"] + w["buyouts"] + w["fees"] > 0
     club.cash_cents = need // 2
     assert budget_forecast(g, {"owner_figure_usd": 0})["owner_money_cents"] == need - need // 2
     club.cash_cents = need
     assert budget_forecast(g, {"owner_figure_usd": 0})["owner_money_cents"] == 0
+
+
+# --- BM.7a: owner money (round 3, bug 2) ----------------------------------------------------------
+
+def test_forecast_counts_the_windows_costs(at_point):
+    """The owner money likely needed includes what next July's window costs before revenue:
+    release buyouts (exact, by the release rule on the planned budget), net fees from the last
+    window, and the overspend tolerance's wages."""
+    from pyramid.players import release_plan
+    g = fresh(at_point)
+    club = g.world.clubs[g.club_id]
+    year = g.world.season_year + 1
+    squad = [p for p in squad_of(g.club_id, g.world) if p.contract_end >= year]
+    for p in squad:
+        p.wage_cents *= 4                                # far over budget: releases are certain
+    club.cash_cents = 0
+    f = budget_forecast(g, {"owner_figure_usd": 0.0})
+    plan = release_plan(club, squad, f["squad_budget_cents"], year, g.world)
+    w = f["window_cents"]
+    assert plan and w["buyouts"] == sum(b for _, b in plan) > 0
+    tol = g.world.config["gm"]["overspend_tol"].get(club.owner.owner_type, 0.0)
+    assert w["overspend"] == round(tol * f["squad_budget_cents"])
+    assert f["owner_money_cents"] == f["cover_cents"] >= w["buyouts"] + w["fees"]   # no cash
+
+
+def test_owner_money_split_into_figure_and_cover(start):
+    """A finished season's summary splits owner money into the figure and automatic cover."""
+    from pyramid.finance import COVER_MEMO
+    g = fresh(start)
+    while not g.history:
+        for p in list(g.pending):
+            decide(g, p.decision_id, dict(AUTO))
+        advance(g, "season")
+    h = g.history[-1]
+    assert h.figure_cents + h.cover_cents == h.owner_cents
+    assert h.cover_cents >= 0
+    covers = [e for e in g.ledger if e.account == g.club_id and e.memo == COVER_MEMO]
+    assert all(e.cents > 0 for e in covers)
+
+
+def test_status_shows_owner_money(start, capsys):
+    import importlib.util
+    from pathlib import Path
+    spec = importlib.util.spec_from_file_location(
+        "playtest", Path(__file__).resolve().parent.parent / "tools" / "playtest.py")
+    playtest = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(playtest)
+    playtest.show_status(fresh(start))
+    assert "Owner money this season: figure" in capsys.readouterr().out

@@ -35,7 +35,7 @@ from pyramid.staff import band as gm_band  # noqa: E402
 from pyramid.staff import coach_band  # noqa: E402
 from pyramid.decisions import AUTO, budget_forecast, resolve, travel_forecast  # noqa: E402
 from pyramid.finance import Cat  # noqa: E402
-from pyramid.game import UNITS, Game, advance, decide, new_game  # noqa: E402
+from pyramid.game import UNITS, Game, advance, decide, new_game, owner_money_cents  # noqa: E402
 from pyramid.players import POSITIONS, best_xi, squad_budget_cents, squad_of, squad_roles  # noqa: E402
 from pyramid.report import REVENUE_CATS, season_of  # noqa: E402
 from pyramid.world import CENTS_PER_DOLLAR, load_world  # noqa: E402
@@ -123,6 +123,8 @@ def show_status(g: Game) -> None:
           f"  |  objective {c.owner.objective}, owner confidence {c.owner.confidence:.2f}"
           f"  |  attack {c.attack:.1f}"
           f"  defense {c.defense:.1f}  edge {c.edge:+.1f}  morale {c.morale:+.2f}")
+    figure, cover = owner_money_cents(g)
+    print(f"Owner money this season: figure {usd(figure)} + cover {usd(cover)} = {usd(figure + cover)}")
     if league_of(g, g.club_id):
         print(f"Squad budget {usd(squad_budget_cents(c, g.world))}")
         rows = live_rows(g, g.club_id)
@@ -148,9 +150,12 @@ def show_status(g: Game) -> None:
         if p.decision_id == "season_budget":
             lo, hi = p.context["range_usd"]
             for label, fc in p.context["forecast"].items():
+                w = fc.get("window_cents", {})
                 print(f"  figure {label:6} {usd(fc['owner_figure_cents']):>14}: squad budget "
                       f"{usd(fc['squad_budget_cents'])}, owner money likely needed "
-                      f"{usd(fc['owner_money_cents'])}")
+                      f"{usd(fc['owner_money_cents'])} (cover {usd(fc.get('cover_cents', 0))}; window "
+                      f"buyouts {usd(w.get('buyouts', 0))}, net fees {usd(w.get('fees', 0))}, "
+                      f"overspend room {usd(w.get('overspend', 0))})")
             targets = p.context["forecast"]["stance"].get("targets", {})
             if targets:
                 print("  target budgets: " + ", ".join(f"{k.replace('_', ' ')} {usd(v)}"
@@ -237,10 +242,12 @@ def show_finances(g: Game) -> None:
         print(f"  {cat.value:22} {usd(cents):>14}")
     rev = sum(v for k, v in money.items() if k in REVENUE_CATS and v > 0)
     owner = money.get(Cat.OWNER_EQUITY, 0) + money.get(Cat.OWNER_DIVIDEND, 0)
-    print(f"  revenue {usd(rev)}, owner money (in less dividends) {usd(owner)}, "
-          f"net excluding owner money {usd(sum(money.values()) - owner)}")
+    figure, cover = owner_money_cents(g)
+    print(f"  revenue {usd(rev)}, owner money {usd(owner)} (figure {usd(figure)} + cover "
+          f"{usd(cover)}), net excluding owner money {usd(sum(money.values()) - owner)}")
     for h in g.history[-5:]:
-        print(f"  {h.season_year}: revenue {usd(h.revenue_cents)}, owner money {usd(h.owner_cents)}, "
+        print(f"  {h.season_year}: revenue {usd(h.revenue_cents)}, owner money {usd(h.owner_cents)} "
+              f"(figure {usd(h.figure_cents)} + cover {usd(h.cover_cents)}), "
               f"profit {usd(h.profit_cents)}, end cash {usd(h.end_cash_cents)}")
 
 
@@ -253,7 +260,8 @@ def show_history(g: Game) -> None:
                  else "in the Tier 4 pool (no league games)")
         print(f"{h.season_year}: Tier {h.tier} {h.division}, {place}"
               f"{' (CHAMPIONS)' if h.title else ''}{', ' + h.movement if h.movement else ''}; "
-              f"Tier 1 champion {champ}")
+              f"Tier 1 champion {champ}; owner money {usd(h.owner_cents)} (figure "
+              f"{usd(h.figure_cents)} + cover {usd(h.cover_cents)})")
 
 
 def print_events(events) -> None:

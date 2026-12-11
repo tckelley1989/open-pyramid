@@ -26,6 +26,7 @@ from pyramid.goals import (
     season_profit,
 )
 from pyramid.finance import (
+    COVER_MEMO,
     Cat,
     away_trip,
     cover_negative_cash,
@@ -166,6 +167,8 @@ class SeasonSummary:
     title_rounds: list            # (home, away, winner) per round
     promotion_rounds: list
     moves: dict[str, list]        # "promoted" / "relegated": (club, new tier, new division)
+    figure_cents: int = 0         # owner money: the figure posted (+ in, - dividend) ...
+    cover_cents: int = 0          # ... and automatic cover; they sum to owner_cents (BM.7a)
 
 
 @dataclass
@@ -416,13 +419,14 @@ def summarize(game: Game, result: SeasonResult,
             if r.club_id == cid:
                 tier, division, position, size, row = t, d, i + 1, len(table), r
     money: dict[str, int] = {}
-    revenue = owner = profit = 0
+    revenue = owner = profit = cover = 0
     for e in game.ledger:
         if e.account != cid or season_of(e.day, world) != result.season_year:
             continue
         money[e.cat.value] = money.get(e.cat.value, 0) + e.cents
         if e.cat in OWNER_CATS:
             owner += e.cents
+            cover += e.cents if e.memo == COVER_MEMO else 0
             continue
         profit += e.cents
         if e.cat in REVENUE_CATS and e.cents > 0:
@@ -444,7 +448,21 @@ def summarize(game: Game, result: SeasonResult,
         tables={f"{t} {d}": list(table) for (t, d), table in sorted(result.tables.items())},
         title_rounds=list(title.rounds) if title else [],
         promotion_rounds=list(promo.rounds) if promo else [],
-        moves=moves)
+        moves=moves, figure_cents=owner - cover, cover_cents=cover)
+
+
+def owner_money_cents(game: Game, year: int | None = None) -> tuple[int, int]:
+    """Your owner money so far in a season (default: this one): (figure, cover). The figure is
+    what posted as investment (+) or dividend (-); cover is the automatic top-up (BM.7a)."""
+    world, year = game.world, game.world.season_year if year is None else year
+    figure = cover = 0
+    for e in game.ledger:
+        if e.account == game.club_id and e.cat in OWNER_CATS and season_of(e.day, world) == year:
+            if e.memo == COVER_MEMO:
+                cover += e.cents
+            else:
+                figure += e.cents
+    return figure, cover
 
 
 def _close_season(game: Game, result: SeasonResult, finished: SeasonState) -> None:

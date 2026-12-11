@@ -539,6 +539,12 @@ The top metro's share of titles is a related tension to watch in B3. New York ha
 **Step BM.7a (bug fixes from playtest round 3, playtest/findings_round3.md).** One commit per bug, each with a test that fails before its fix.
 - **1. Owner figures post at the rollover.** `season.roll_over` posts next season's figures right after `set_owner_figures` and `set_objectives`, before the transfer window, dated the window's day (July 1, the new season's first). A dividend now comes out of June 30 cash in full: the figure was capped at that cash when set, and the window can no longer spend it first. An investment is in the bank before the window spends. `World.figures_posted` records the season whose figures have posted, and season start posts only when no rollover has, which means season 1. Hashes regenerated: AI private equity dividends now pay in full and investments arrive before the window, so cash and owner cover change from the first rollover.
 
+- **2. Owner money in the forecast and on screen.** The forecast's "owner money likely needed" now counts next July's window (`decisions.window_costs_cents`):
+  - **Release buyouts:** the release rule (now `players.release_plan`, which `release_over_budget` also uses) run on the planned budget, for the squad without the contracts that end in June. This part is exact.
+  - **Net fees:** bought less sold in the club's last window. This part is a guess.
+  - **Overspend:** the wages its owner type's `overspend_tol` lets it commit beyond budget.
+  - **How cover is worked out.** The window's buyouts and net fees are paid first, out of cash after the figure. The season then costs squad budget + overspend + fixed costs + travel − expected revenue, out of whatever cash is left. Cover makes up each shortfall, and owner money = the figure if it invests + cover. The forecast returns `cover_cents` and `window_cents` (buyouts, fees, overspend) beside it.
+  - **On screen.** Owner money is split into the figure posted and automatic cover (memo `finance.COVER_MEMO`): `SeasonSummary.figure_cents` and `cover_cents` (summing to `owner_cents`), and `game.owner_money_cents` for the season so far. The playtest CLI's `status`, `finances` and `history` and the app's Home, Finances and History screens show both, and the budget prompt shows the window's parts. Results are unchanged.
 ### Rulings (December 7)
 
 1. **Owner wealth and type shares** stay as written as starting values. BM.6 calibrates them, together with the cost levels below, until the spending and finish targets hold.

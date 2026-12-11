@@ -19,7 +19,7 @@ import streamlit as st
 
 from pyramid.decisions import AUTO, REGISTRY
 from pyramid.finance import Cat, TravelPolicy
-from pyramid.game import Game, advance, decide, new_game
+from pyramid.game import Game, advance, decide, new_game, owner_money_cents
 from pyramid.players import POSITIONS, best_xi, squad_budget_cents, squad_of, squad_roles
 from pyramid.report import REVENUE_CATS, season_of
 from pyramid.staff import band as gm_band
@@ -271,6 +271,9 @@ def screen_home(g: Game) -> None:
     cols[2].metric("Squad budget",
                    dollars(squad_budget_cents(club, g.world)) if in_league(g, g.club_id) else "-")
     cols[3].metric(*my_position(g))
+    figure, cover = owner_money_cents(g)
+    st.write(f"Owner money this season: figure {dollars(figure)} + cover {dollars(cover)} = "
+             f"{dollars(figure + cover)}")
 
     upcoming = sorted((f for fs in g.season.fixtures_left.values() for f in fs
                        if g.club_id in (f.home_id, f.away_id)), key=lambda f: f.date)
@@ -321,6 +324,11 @@ def _budget_widget(g: Game, point) -> None:
     c1, c2 = st.columns(2)
     c1.metric("Squad budget next season", dollars(f["squad_budget_cents"]))
     c2.metric("Owner money likely needed", dollars(f["owner_money_cents"]))
+    w = f["window_cents"]
+    st.caption(f"Of which automatic cover {dollars(f['cover_cents'])}. The July window is paid "
+               f"before any revenue: release buyouts {dollars(w.get('buyouts', 0))}, net fees "
+               f"{dollars(w.get('fees', 0))} (your last window's), and up to "
+               f"{dollars(w.get('overspend', 0))} of wages beyond budget (overspend tolerance).")
     if f["targets"]:
         st.write("Target budgets: " + ", ".join(
             f"{k.replace('_', ' ')} {dollars(v)}" for k, v in f["targets"].items()))
@@ -512,11 +520,14 @@ def screen_finances(g: Game) -> None:
     owner_cats = {Cat.OWNER_EQUITY.value, Cat.OWNER_DIVIDEND.value}
     owner = sum(v for k, v in money.items() if k in owner_cats)
     costs = -sum(v for k, v in money.items() if v < 0 and k not in owner_cats)
+    figure, cover = owner_money_cents(g)
     st.subheader(f"Season {year} so far")
-    cols = st.columns(3)
+    cols = st.columns(5)
     cols[0].metric("Revenue", dollars(revenue))
     cols[1].metric("Costs", dollars(costs))
     cols[2].metric("Owner money", dollars(owner))
+    cols[3].metric("Owner figure", dollars(figure))
+    cols[4].metric("Owner cover", dollars(cover))
     if money:
         st.dataframe(pd.DataFrame([{"Category": k, "Amount": dollars(v)}
                                    for k, v in sorted(money.items())]), hide_index=True)
@@ -527,6 +538,7 @@ def screen_finances(g: Game) -> None:
             "Season": h.season_year, "Tier": h.tier, "Revenue": dollars(h.revenue_cents),
             "Costs": dollars(-sum(v for v in h.money.values() if v < 0)),
             "Profit": dollars(h.profit_cents), "Owner money": dollars(h.owner_cents),
+            "Figure": dollars(h.figure_cents), "Cover": dollars(h.cover_cents),
             "End cash": dollars(h.end_cash_cents)} for h in reversed(past)]), hide_index=True)
 
 
@@ -544,7 +556,9 @@ def screen_history(g: Game) -> None:
         "Season": h.season_year, "Tier": h.tier, "Division": h.division,
         "Finish": h.position, "Points": h.row.points if h.row else None,
         "Champion": name(g, h.champion_id) if h.champion_id else "",
-        "Title": "yes" if h.title else "", "Moved": h.movement or ""} for h in g.history]),
+        "Title": "yes" if h.title else "", "Moved": h.movement or "",
+        "Owner money": dollars(h.owner_cents), "Figure": dollars(h.figure_cents),
+        "Cover": dollars(h.cover_cents)} for h in g.history]),
         hide_index=True)
     st.markdown("**Tier path** (1 is the top)")
     st.line_chart(pd.DataFrame({"Tier": [h.tier for h in g.history] + [g.world.clubs[g.club_id].tier]},

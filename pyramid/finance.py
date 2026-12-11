@@ -277,12 +277,15 @@ def expected_travel_cents(club: Club, world: World) -> int:
     return bill
 
 
+COVER_MEMO = "owner cover"      # the memo that tells automatic cover from the owner's figure
+
+
 def cover_negative_cash(world: World, ledger: list[Entry], day: date) -> None:
     """Any club below zero: owner equity brings its cash back to zero."""
     for cid in sorted(world.clubs):
         cash = world.clubs[cid].cash_cents
         if cash < 0:
-            post(world, ledger, cid, day, Cat.OWNER_EQUITY, -cash, "owner cover")
+            post(world, ledger, cid, day, Cat.OWNER_EQUITY, -cash, COVER_MEMO)
 
 
 # --- travel ----------------------------------------------------------------------------------------
