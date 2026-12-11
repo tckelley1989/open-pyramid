@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 
 from pyramid.decisions import AUTO, REGISTRY, budget_forecast, travel_forecast
-from pyramid.owners import capped, stance_figure_cents
+from pyramid.owners import stance_figure_cents
 from pyramid.finance import Cat, TravelPolicy, TripPlan, away_trip, default_plan, plan_for
 from pyramid.game import advance, decide, new_game
 from pyramid.match import away_penalty
@@ -176,7 +176,7 @@ def test_budget_is_not_raised_twice(at_point):
 @pytest.mark.parametrize("usd", [2_000_000.0, 0.0, -500_000.0])
 def test_budget_figure_sets_next_season(at_point, usd):
     """The figure is stored for next season, shapes the window's budget at the rollover and
-    posts on July 1 as owner investment or a dividend."""
+    posts there, before the window, as owner investment or a dividend (BM.7a)."""
     g = fresh(at_point)
     club = g.world.clubs[g.club_id]
     club.cash_cents = max(club.cash_cents, 1_000_000_00)
@@ -189,17 +189,15 @@ def test_budget_figure_sets_next_season(at_point, usd):
     else:                                                 # a dividend is capped at cash
         assert round(usd * 100) <= club.owner.figure_cents < 0
     assert len(squad_of(g.club_id, g.world)) == g.world.config["players"]["squad_size"]
-    n = len(g.ledger)
-    due = capped(club.owner.figure_cents, club)           # the window's fees spent some cash
-    advance(g, "day")
-    posted = [e for e in g.ledger[n:] if e.account == g.club_id
-              and e.cat in (Cat.OWNER_EQUITY, Cat.OWNER_DIVIDEND)]
-    if usd == 0 or due == 0:
+    july1 = date(g.world.season_year, 7, 1)               # the rollover posts on the window day
+    posted = [e for e in g.ledger if e.account == g.club_id and e.day == july1
+              and e.memo in ("owner investment", "owner dividend")]
+    if usd == 0:
         assert not posted
-    else:
+    else:                                                 # in full: June 30 cash, not July's
         (e,) = posted
         assert e.cat == (Cat.OWNER_EQUITY if usd > 0 else Cat.OWNER_DIVIDEND)
-        assert e.cents == due
+        assert e.cents == club.owner.figure_cents
 
 
 def test_budget_auto_follows_the_owner_stance(at_point):

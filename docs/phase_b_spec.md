@@ -536,6 +536,9 @@ The top metro's share of titles is a related tension to watch in B3. New York ha
 - **Window screen.** Counts by kind, a filter for your club and for kinds, and the table of lines with club names (a free agent's "from" and a departure's "to" say so).
 - **Playtest CLI.** `window [--mine] [--kind ...]` prints the same lines. `club` adds the owner's wealth, confidence and objective, both staff bands with wage and contract, and each player's role.
 
+**Step BM.7a (bug fixes from playtest round 3, playtest/findings_round3.md).** One commit per bug, each with a test that fails before its fix.
+- **1. Owner figures post at the rollover.** `season.roll_over` posts next season's figures right after `set_owner_figures` and `set_objectives`, before the transfer window, dated the window's day (July 1, the new season's first). A dividend now comes out of June 30 cash in full: the figure was capped at that cash when set, and the window can no longer spend it first. An investment is in the bank before the window spends. `World.figures_posted` records the season whose figures have posted, and season start posts only when no rollover has, which means season 1. Hashes regenerated: AI private equity dividends now pay in full and investments arrive before the window, so cash and owner cover change from the first rollover.
+
 ### Rulings (December 7)
 
 1. **Owner wealth and type shares** stay as written as starting values. BM.6 calibrates them, together with the cost levels below, until the spending and finish targets hold.

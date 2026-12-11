@@ -190,8 +190,8 @@ def season_game(world: World, ledger: list[Entry], rng: Generator,
 
 
 def _start_season(game: Game) -> None:
-    """First day: build the schedule and the gate table, deposit the media pool, post owner
-    figures."""
+    """First day: build the schedule and the gate table, deposit the media pool, and post the
+    owner figures if no rollover has (season 1)."""
     world, st = game.world, game.season
     st.result = SeasonResult(season_year=world.season_year)
     st.ledger_start = len(game.ledger)
@@ -201,7 +201,9 @@ def _start_season(game: Game) -> None:
     st.last_day = season_days(world)[-1]
     st.playoffs_on, st.settle_on = playoff_start(world), settlement_day(world)
     deposit_media(world, game.ledger, game.day)
-    post_owner_figures(world, game.ledger, game.day)
+    if world.figures_posted != world.season_year:   # season 1: no rollover posted them (BM.7a)
+        post_owner_figures(world, game.ledger, game.day)
+        world.figures_posted = world.season_year
     st.ranks = budget_ranks(world)
     st.started = True
 

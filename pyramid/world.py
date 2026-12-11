@@ -133,6 +133,7 @@ class World:
     rating_offset: dict = field(default_factory=dict)   # tier -> mean attack - mean defense (module 4)
     last_window: dict = field(default_factory=dict)   # the latest market's report (BM.3)
     last_sales: list = field(default_factory=list)    # the latest rollover's club sales (BM.5)
+    figures_posted: int | None = None   # the season whose owner figures have posted (BM.7a)
 
 
 def load_tiers(data_dir: Path) -> dict[int, TierRef]:
