@@ -17,8 +17,11 @@ from pyramid.players import (
     home_score,
     market_score,
     role_time,
+    REASONS,
     squad_budget_cents,
     squad_of,
+    squad_roles,
+    top_reason,
     transfer_window,
     utility,
     world_wage_cents,
@@ -115,6 +118,10 @@ def test_contracted_star_leaves_abroad_with_fee(base):
     sold_at = int(fee[0].memo.rsplit("ability ", 1)[1].rstrip(")"))   # after this July's development
     assert abs(sold_at - 195) <= 10
     assert fee[0].cents == round(tcfg["sale_fee_multiple"] * world_wage_cents(sold_at, tcfg))
+    (line,) = [x for x in w2.last_window["detail"] if x["player_id"] == star.player_id]
+    assert (line["kind"], line["from"], line["to"], line["fee_cents"]) == \
+        ("abroad", club.club_id, None, fee[0].cents)
+    assert line["reason"] in REASONS
     assert w2.clubs[club.club_id].cash_cents == cash + sum(
         e.cents for e in ledger if e.account == club.club_id)    # fees in and out, buyouts
 
@@ -185,3 +192,58 @@ def test_window_report(base):
     r = w2.last_window
     assert set(r) >= {"rounds", "signed", "fills", "abroad_contracted", "abroad_free", "moves"}
     assert r["signed"] + r["fills"] == len(r["moves"])
+
+
+# --- the Window screen's lines (BM.6a) ----------------------------------------------------------
+
+def test_window_detail_matches_the_report(base):
+    """One line per move, consistent with the report and the ledger: every signing and fill,
+    every sale at its fee, every release at its buyout, every departure abroad."""
+    w2, ledger, before = window(base)
+    r, lines = w2.last_window, w2.last_window["detail"]
+    kinds = [x["kind"] for x in lines]
+    assert set(kinds) <= {"signing", "sale", "fill", "release", "abroad"}
+    assert kinds.count("fill") == r["fills"]
+    assert kinds.count("signing") + kinds.count("sale") == r["signed"]
+    assert kinds.count("abroad") == r["abroad_contracted"] + r["abroad_free"]
+    assert sorted((x["player_id"], x["to"]) for x in lines
+                  if x["kind"] in ("signing", "sale", "fill")) == sorted(r["moves"])
+    assert sorted((x["player_id"], x["from"], x["to"], x["fee_cents"]) for x in lines
+                  if x["kind"] == "sale") == sorted(r["sales"])
+    released = [x for x in lines if x["kind"] == "release"]
+    assert [x["player_id"] for x in released] == r["released"]
+    for x in released:
+        assert x["from"] == before[x["player_id"]][0] and x["wage_cents"] == before[x["player_id"]][1]
+        (buyout,) = [e.cents for e in ledger if e.memo.endswith(f"({x['player_id']}) released")] or [0]
+        assert x["fee_cents"] == -buyout and x["reason"] == ""
+    for x in lines:
+        if x["kind"] in ("signing", "sale", "fill"):
+            assert x["wage_cents"] == w2.players[x["player_id"]].wage_cents
+        if x["kind"] != "release":
+            assert x["reason"] in REASONS
+
+
+def test_window_detail_changes_nothing(base):
+    """The lines are a record: a window's results are the same with or without reading them."""
+    a, _, _ = window(base)
+    b, _, _ = window(base)
+    assert a.last_window["moves"] == b.last_window["moves"]
+    assert a.last_window["detail"] == b.last_window["detail"]
+
+
+def test_top_reason():
+    assert top_reason([0.1, 0.5, 0.2, 0.0]) == "playing time"
+    assert top_reason([0.3, 0.3, -1.0, 0.0]) == "money"          # ties: the first
+    assert top_reason([-0.2, -0.1, -0.3, -0.4]) == "playing time"
+
+
+def test_squad_roles(base):
+    cid = next(c for c, club in base.clubs.items() if club.tier == 1)
+    squad = squad_of(cid, base)
+    roles = squad_roles(squad, base)
+    formation = base.config["players"]["formation"]
+    for pos, n in formation.items():
+        at_pos = sorted((p for p in squad if p.position == pos), key=lambda p: (-p.ability, p.player_id))
+        assert [roles[p.player_id] for p in at_pos[:n]] == ["starter"] * n
+        assert all(roles[p.player_id] == "rotation" for p in at_pos[n:n + 1])
+        assert all(roles[p.player_id] == "bench" for p in at_pos[n + 1:])

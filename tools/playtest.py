@@ -12,6 +12,7 @@ command and its output are appended to a log beside it (game.pkl -> game.log.txt
     python tools/playtest.py decide travel 300 charter premium 200   # or: decide travel auto
     python tools/playtest.py advance month              # decision | day | week | month | season
     python tools/playtest.py table | squad | club <club_id> | finances | history | events
+    python tools/playtest.py window [--mine] [--kind sale]   # the last transfer window
 """
 
 from __future__ import annotations
@@ -33,7 +34,7 @@ from pyramid.staff import coach_band  # noqa: E402
 from pyramid.decisions import AUTO, budget_forecast, resolve, travel_forecast  # noqa: E402
 from pyramid.finance import Cat  # noqa: E402
 from pyramid.game import UNITS, Game, advance, decide, new_game  # noqa: E402
-from pyramid.players import POSITIONS, best_xi, squad_budget_cents, squad_of  # noqa: E402
+from pyramid.players import POSITIONS, best_xi, squad_budget_cents, squad_of, squad_roles  # noqa: E402
 from pyramid.report import REVENUE_CATS, season_of  # noqa: E402
 from pyramid.world import CENTS_PER_DOLLAR, load_world  # noqa: E402
 
@@ -163,12 +164,14 @@ def show_squad(g: Game, cid: str) -> None:
         print("No players: the club is in the Tier 4 pool.")
         return
     xi = {p.player_id for p in best_xi(c, g.world)} if league_of(g, cid) else set()
-    print(f"{'XI':2} {'Player':24} {'Pos':3} {'Age':>3} {'Abil':>5} {'HG':>3} {'Wage':>12} {'To':>5}"
-          f"  Home")
+    roles = squad_roles(squad, g.world)
+    print(f"{'XI':2} {'Player':24} {'Role':8} {'Pos':3} {'Age':>3} {'Abil':>5} {'HG':>3} "
+          f"{'Wage':>12} {'To':>5}  Home")
     for p in sorted(squad, key=lambda p: (POSITIONS.index(p.position), -p.ability)):
-        print(f"{'*' if p.player_id in xi else '':2} {(p.name or p.player_id)[:24]:24} {p.position:3} "
-              f"{p.age:>3} {p.ability:>5.0f} {'y' if p.home_grown else '':>3} {usd(p.wage_cents):>12} "
-              f"{p.contract_end:>5}  {(p.home_metro or 'abroad').split('-')[0]}")
+        print(f"{'*' if p.player_id in xi else '':2} {(p.name or p.player_id)[:24]:24} "
+              f"{roles[p.player_id]:8} {p.position:3} {p.age:>3} {p.ability:>5.0f} "
+              f"{'y' if p.home_grown else '':>3} {usd(p.wage_cents):>12} {p.contract_end:>5}  "
+              f"{(p.home_metro or 'abroad').split('-')[0]}")
     print(f"Wage bill {usd(sum(p.wage_cents for p in squad))}")
 
 
@@ -181,11 +184,45 @@ def show_club(g: Game, cid: str) -> None:
         print(f"  {i.nickname}, founded {i.founded}, plays at {i.ground}")
     print(f"  {c.market}, {c.state} (metro pop {c.metro_pop:,}, {c.pro_teams} other pro teams)"
           f"  Tier {c.tier} {c.division}")
-    print(f"  attack {c.attack:.1f} defense {c.defense:.1f} edge {c.edge:+.1f} cash {usd(c.cash_cents)}"
-          f" owner {c.owner.owner_type}, general manager {gm_band(c.gm.s, g.world.config)}")
+    cfg, o = g.world.config, c.owner
+    print(f"  attack {c.attack:.1f} defense {c.defense:.1f} edge {c.edge:+.1f} cash {usd(c.cash_cents)}")
+    if o:
+        print(f"  owner {o.owner_type.replace('_', ' ')}, wealth {usd(o.wealth_cents)}, confidence "
+              f"{o.confidence:.2f}, objective {(o.objective or '-').replace('_', ' ')}")
+    for label, x, band in (("head coach", c.coach, lambda x: coach_band(x.quality, cfg)),
+                           ("general manager", c.gm, lambda x: gm_band(x.s, cfg))):
+        if x:
+            terms = (f", {usd(x.wage_cents)} a season to {x.contract_end}"
+                     if x.contract_end is not None else "")
+            print(f"  {label} {band(x)}{terms}")
     if league_of(g, cid):
         print(f"  squad budget {usd(squad_budget_cents(c, g.world))}")
     show_squad(g, cid)
+
+
+WINDOW_KINDS = {"signing": "signing", "sale": "sale", "fill": "fill", "release": "release",
+                "abroad": "abroad"}
+
+
+def show_window(g: Game, mine: bool, kind: str | None) -> None:
+    lines = (g.world.last_window or {}).get("detail", [])
+    if not lines:
+        print("No window yet: the first runs at the end of this season.")
+        return
+    counts = ", ".join(f"{sum(x['kind'] == k for x in lines)} {k}" for k in WINDOW_KINDS)
+    print(f"Transfer window, July {g.world.season_year}: {counts}")
+    rows = [x for x in lines if (kind is None or x["kind"] == kind)
+            and (not mine or g.club_id in (x["from"], x["to"]))]
+    where = lambda c, gone: (name(g, c) if c else gone)[:22]
+    print(f"{'Move':8} {'Player':22} {'Pos':3} {'Age':>3} {'Abil':>4} {'From':22} {'To':22} "
+          f"{'Fee':>12} {'Wage':>12}  Reason")
+    for x in rows:
+        print(f"{x['kind']:8} {x['name'][:22]:22} {x['position']:3} {x['age']:>3} {x['ability']:>4} "
+              f"{where(x['from'], 'free agent'):22} "
+              f"{where(x['to'], 'abroad' if x['kind'] == 'abroad' else 'free agent'):22} "
+              f"{usd(x['fee_cents']) if x['fee_cents'] else '':>12} {usd(x['wage_cents']):>12}  "
+              f"{x['reason']}")
+    print(f"{len(rows)} of {len(lines)} moves")
 
 
 def show_finances(g: Game) -> None:
@@ -299,6 +336,8 @@ def main() -> None:
     for c in ("status", "table", "squad", "finances", "history", "events"):
         sub.add_parser(c)
     p = sub.add_parser("club"); p.add_argument("club_id")
+    p = sub.add_parser("window"); p.add_argument("--mine", action="store_true")
+    p.add_argument("--kind", choices=sorted(WINDOW_KINDS))
     p = sub.add_parser("advance"); p.add_argument("unit", choices=UNITS)
     for c in ("forecast", "decide"):
         p = sub.add_parser(c); p.add_argument("what", choices=["budget", "travel"])
@@ -336,6 +375,8 @@ def run(a) -> None:
         show_squad(g, g.club_id)
     elif a.cmd == "club":
         show_club(g, a.club_id)
+    elif a.cmd == "window":
+        show_window(g, a.mine, a.kind)
     elif a.cmd == "finances":
         show_finances(g)
     elif a.cmd == "history":
