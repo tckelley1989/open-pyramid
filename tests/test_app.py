@@ -9,6 +9,7 @@ import pytest
 pytest.importorskip("streamlit")
 from streamlit.testing.v1 import AppTest  # noqa: E402
 
+from conftest import skip_preseason
 from pyramid.decisions import AUTO  # noqa: E402
 from pyramid.game import advance, decide, new_game  # noqa: E402
 from pyramid.saves import list_saves, save_game  # noqa: E402
@@ -30,7 +31,7 @@ def save_file(tmp_path, monkeypatch):
 def base_game(data_dir):
     world = load_world(data_dir, 2030, np.random.default_rng(SEED))
     cid = next(lg.club_ids[0] for lg in world.leagues if lg.tier == 2)
-    return new_game(data_dir, SEED, 2030, cid)
+    return skip_preseason(new_game(data_dir, SEED, 2030, cid))     # from season 1's July 1
 
 
 @pytest.fixture(scope="module")
@@ -68,7 +69,7 @@ def test_start_screen_and_new_game(base_game):
     at.button[0].click().run()          # Start
     assert not at.exception, at.exception
     g = at.session_state["game"]
-    assert g.club_id == base_game.club_id and g.seed == SEED and g.day == date(2030, 7, 1)
+    assert g.club_id == base_game.club_id and g.seed == SEED and g.day == date(2030, 6, 1)  # BM.7a
     assert [m.label for m in at.metric][:2] == ["Date", "Cash"]
 
 
@@ -227,3 +228,28 @@ def test_club_screen_shows_owner_staff_and_roles(base_game):
     table = at.dataframe[0].value
     assert set(table["Role"]) <= {"starter", "rotation", "bench"} and "Wage" in table and \
         "Contract to" in table
+
+
+def test_window_screen_labels_from_your_side(base_game):
+    """BM.7a: a sale to your club shows as your buy."""
+    g = copy.deepcopy(base_game)
+    other = next(c for c in g.world.clubs if c != g.club_id)
+    line = {"kind": "sale", "player_id": "p1", "name": "A Player", "position": "MF", "age": 25,
+            "ability": 90, "from": other, "to": g.club_id, "fee_cents": 5, "wage_cents": 9,
+            "reason": "money"}
+    g.world.last_window = {"detail": [line, {**line, "from": g.club_id, "to": other}]}
+    at = go(app_with(g), "Window")
+    assert list(at.dataframe[0].value["Move"]) == ["Buy", "Sale"]
+
+
+def test_history_labels_table_winner_and_playoff_champion(point_game):
+    g = copy.deepcopy(point_game)
+    decide(g, "season_budget", dict(AUTO))
+    while not g.history:
+        for p in list(g.pending):
+            decide(g, p.decision_id, dict(AUTO))
+        advance(g, "season")
+    at = go(app_with(g), "History")
+    table = at.dataframe[0].value
+    assert {"Tier 1 table winner", "Title playoff champion"} <= set(table.columns)
+    assert any("playoff among the top" in c.value for c in at.caption)

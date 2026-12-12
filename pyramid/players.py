@@ -553,28 +553,40 @@ def sale_floor_cents(p: Player, club: Club, squad: list[Player], world: World) -
                value_to_club_cents(p, squad, world))
 
 
+def release_plan(club: Club, squad: list[Player], budget_cents: int, year: int,
+                 world: World) -> list[tuple[Player, int]]:
+    """Who a club would release to fit budget x (1 + its owner type's overspend_tol), and the
+    buyout of each, at a window in `year`: its lowest ability-per-dollar players, until its
+    locked wages plus the minimum wage for every open place fit. Changes nothing."""
+    mcfg, size = world.config["market"], world.config["players"]["squad_size"]
+    tol = world.config["gm"]["overspend_tol"].get(club.owner.owner_type, 0.0) if club.owner else 0.0
+    hard = budget_cents * (1 + tol)
+    floor = _min_wage_cents(club.tier, world)
+    squad, out = list(squad), []
+    while squad and sum(q.wage_cents for q in squad) + floor * (size - len(squad)) > hard:
+        p = min(squad, key=lambda q: (q.ability / max(q.wage_cents, 1), q.player_id))
+        years = max(p.contract_end - year + 1, 0)
+        out.append((p, round(mcfg["release_buyout"] * p.wage_cents * years)))
+        squad.remove(p)
+    return out
+
+
 def release_over_budget(world: World, ledger: list[Entry]) -> list[str]:
     """Before offers: a club whose locked wages plus the minimum wage for every open place
     exceed budget x (1 + its owner type's overspend_tol) releases its lowest ability-per-dollar
     players until it fits, each for release_buyout x his remaining contract wages (TRANSFER)."""
-    mcfg, size = world.config["market"], world.config["players"]["squad_size"]
     day = _window_day(world)
     released = []
     index = _squads(world)
     for cid in _league_club_ids(world):
         club = world.clubs[cid]
-        tol = world.config["gm"]["overspend_tol"].get(club.owner.owner_type, 0.0) if club.owner else 0.0
-        hard = squad_budget_cents(club, world) * (1 + tol)
-        floor = _min_wage_cents(club.tier, world)
-        squad = list(index.get(cid, []))
-        while squad and sum(q.wage_cents for q in squad) + floor * (size - len(squad)) > hard:
-            p = min(squad, key=lambda q: (q.ability / max(q.wage_cents, 1), q.player_id))
-            buyout = round(mcfg["release_buyout"] * p.wage_cents * _years_left(p, world))
+        plan = release_plan(club, index.get(cid, []), squad_budget_cents(club, world),
+                            world.season_year, world)
+        for p, buyout in plan:
             if buyout:
                 post(world, ledger, cid, day, Cat.TRANSFER, -buyout,
                      f"{p.name or p.player_id} ({p.player_id}) released")
             p.club_id, p.wage_cents = None, 0
-            squad.remove(p)
             released.append(p.player_id)
     return released
 

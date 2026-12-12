@@ -33,9 +33,10 @@ sys.path.insert(0, str(ROOT))
 
 from pyramid.staff import band as gm_band  # noqa: E402
 from pyramid.staff import coach_band  # noqa: E402
-from pyramid.decisions import AUTO, budget_forecast, resolve, travel_forecast  # noqa: E402
+from pyramid.decisions import AUTO, budget_forecast, objective_forecast, resolve, travel_forecast  # noqa: E402
+from pyramid.decisions import _figure_cents  # noqa: E402
 from pyramid.finance import Cat  # noqa: E402
-from pyramid.game import UNITS, Game, advance, decide, new_game  # noqa: E402
+from pyramid.game import UNITS, Game, advance, decide, new_game, owner_money_cents  # noqa: E402
 from pyramid.players import POSITIONS, best_xi, squad_budget_cents, squad_of, squad_roles  # noqa: E402
 from pyramid.report import REVENUE_CATS, season_of  # noqa: E402
 from pyramid.world import CENTS_PER_DOLLAR, load_world  # noqa: E402
@@ -116,6 +117,8 @@ def show_table(g: Game, cid: str) -> None:
 def show_status(g: Game) -> None:
     c = g.world.clubs[g.club_id]
     print(f"{g.day:%A %d %B %Y}  |  season {g.world.season_year}")
+    if g.preseason:
+        print("The June before season 1: decide its budget and objective; the season starts July 1.")
     print(f"You own {name(g, g.club_id)} ({c.market}, {c.state}), Tier {c.tier} {c.division}")
     print(f"Cash {usd(c.cash_cents)}  |  owner {c.owner.owner_type}, wealth {usd(c.owner.wealth_cents)},"
           f" figure {usd(c.owner.figure_cents)}  |  general manager {gm_band(c.gm.s, g.world.config)}"
@@ -123,6 +126,11 @@ def show_status(g: Game) -> None:
           f"  |  objective {c.owner.objective}, owner confidence {c.owner.confidence:.2f}"
           f"  |  attack {c.attack:.1f}"
           f"  defense {c.defense:.1f}  edge {c.edge:+.1f}  morale {c.morale:+.2f}")
+    figure, cover = owner_money_cents(g)
+    print(f"Owner money this season: figure {usd(figure)} + cover {usd(cover)} = {usd(figure + cover)}")
+    if decided_this_june(g):                 # BM.7a: decided, though not in effect until July
+        print(f"Decided for {'season 1' if g.preseason else 'next season'}: owner figure "
+              f"{usd(next_figure_cents(g))}, objective {next_objective(g).replace('_', ' ')}")
     if league_of(g, g.club_id):
         print(f"Squad budget {usd(squad_budget_cents(c, g.world))}")
         rows = live_rows(g, g.club_id)
@@ -148,9 +156,12 @@ def show_status(g: Game) -> None:
         if p.decision_id == "season_budget":
             lo, hi = p.context["range_usd"]
             for label, fc in p.context["forecast"].items():
+                w = fc.get("window_cents", {})
                 print(f"  figure {label:6} {usd(fc['owner_figure_cents']):>14}: squad budget "
                       f"{usd(fc['squad_budget_cents'])}, owner money likely needed "
-                      f"{usd(fc['owner_money_cents'])}")
+                      f"{usd(fc['owner_money_cents'])} (cover {usd(fc.get('cover_cents', 0))}; window "
+                      f"buyouts {usd(w.get('buyouts', 0))}, net fees {usd(w.get('fees', 0))}, "
+                      f"overspend room {usd(w.get('overspend', 0))})")
             targets = p.context["forecast"]["stance"].get("targets", {})
             if targets:
                 print("  target budgets: " + ", ".join(f"{k.replace('_', ' ')} {usd(v)}"
@@ -206,6 +217,14 @@ WINDOW_KINDS = {"signing": "signing", "sale": "sale", "fill": "fill", "release":
                 "abroad": "abroad"}
 
 
+def move_label(line: dict, club_id: str) -> str:
+    """A window line's kind from your club's side (BM.7a): a sale to you is a buy; a sale
+    between two other clubs is a transfer."""
+    if line["kind"] != "sale":
+        return line["kind"]
+    return "buy" if line["to"] == club_id else "sale" if line["from"] == club_id else "transfer"
+
+
 def show_window(g: Game, mine: bool, kind: str | None) -> None:
     lines = (g.world.last_window or {}).get("detail", [])
     if not lines:
@@ -216,10 +235,11 @@ def show_window(g: Game, mine: bool, kind: str | None) -> None:
     rows = [x for x in lines if (kind is None or x["kind"] == kind)
             and (not mine or g.club_id in (x["from"], x["to"]))]
     where = lambda c, gone: (name(g, c) if c else gone)[:22]
+    label = lambda x: move_label(x, g.club_id)
     print(f"{'Move':8} {'Player':22} {'Pos':3} {'Age':>3} {'Abil':>4} {'From':22} {'To':22} "
           f"{'Fee':>12} {'Wage':>12}  Reason")
     for x in rows:
-        print(f"{x['kind']:8} {x['name'][:22]:22} {x['position']:3} {x['age']:>3} {x['ability']:>4} "
+        print(f"{label(x):8} {x['name'][:22]:22} {x['position']:3} {x['age']:>3} {x['ability']:>4} "
               f"{where(x['from'], 'free agent'):22} "
               f"{where(x['to'], 'abroad' if x['kind'] == 'abroad' else 'free agent'):22} "
               f"{usd(x['fee_cents']) if x['fee_cents'] else '':>12} {usd(x['wage_cents']):>12}  "
@@ -237,23 +257,39 @@ def show_finances(g: Game) -> None:
         print(f"  {cat.value:22} {usd(cents):>14}")
     rev = sum(v for k, v in money.items() if k in REVENUE_CATS and v > 0)
     owner = money.get(Cat.OWNER_EQUITY, 0) + money.get(Cat.OWNER_DIVIDEND, 0)
-    print(f"  revenue {usd(rev)}, owner money (in less dividends) {usd(owner)}, "
-          f"net excluding owner money {usd(sum(money.values()) - owner)}")
+    figure, cover = owner_money_cents(g)
+    print(f"  revenue {usd(rev)}, owner money {usd(owner)} (figure {usd(figure)} + cover "
+          f"{usd(cover)}), net excluding owner money {usd(sum(money.values()) - owner)}")
     for h in g.history[-5:]:
-        print(f"  {h.season_year}: revenue {usd(h.revenue_cents)}, owner money {usd(h.owner_cents)}, "
+        print(f"  {h.season_year}: revenue {usd(h.revenue_cents)}, owner money {usd(h.owner_cents)} "
+              f"(figure {usd(h.figure_cents)} + cover {usd(h.cover_cents)}), "
               f"profit {usd(h.profit_cents)}, end cash {usd(h.end_cash_cents)}")
+
+
+def table_winner(h) -> str | None:
+    """The club top of Tier 1's table in a finished season (not the champion: BM.7a)."""
+    key = next((k for k in h.tables if k.startswith("1 ")), None)
+    return h.tables[key][0].club_id if key and h.tables[key] else None
 
 
 def show_history(g: Game) -> None:
     if not g.history:
         print("No finished seasons yet.")
+        return
+    n = g.world.config["movement"]["title_playoff_clubs"]
+    print(f"The Tier 1 title goes to the winner of a playoff among the top {n} of the table, "
+          "so the champion is not always the club that finished first.")
     for h in g.history:
         champ = name(g, h.champion_id) if h.champion_id else "-"
+        top = table_winner(h)
         place = (f"finished {h.position}/{h.league_size}" if h.position
                  else "in the Tier 4 pool (no league games)")
-        print(f"{h.season_year}: Tier {h.tier} {h.division}, {place}"
-              f"{' (CHAMPIONS)' if h.title else ''}{', ' + h.movement if h.movement else ''}; "
-              f"Tier 1 champion {champ}")
+        marks = ((" (TITLE PLAYOFF CHAMPIONS)" if h.title else "")
+                 + (" (TOP OF THE TABLE)" if top == g.club_id else ""))
+        print(f"{h.season_year}: Tier {h.tier} {h.division}, {place}{marks}"
+              f"{', ' + h.movement if h.movement else ''}; Tier 1 table winner "
+              f"{name(g, top) if top else '-'}, title playoff champion {champ}; owner money "
+              f"{usd(h.owner_cents)} (figure {usd(h.figure_cents)} + cover {usd(h.cover_cents)})")
 
 
 def print_events(events) -> None:
@@ -345,7 +381,45 @@ def cmd_decide(a, g: Game) -> None:
         decide(g, decision, choice)
     except ValueError as err:
         sys.exit(f"refused: {err}")
-    print(f"{decision}: done.")
+    print(f"{decision}: {'auto chose ' if choice == AUTO else ''}{describe_choice(g, decision)}.")
+
+
+def describe_choice(g: Game, decision: str) -> str:
+    """What a decision now stands at, in words (BM.7a: Auto says what it chose)."""
+    c = g.world.clubs[g.club_id]
+    if decision == "season_budget":
+        return f"next season's owner figure {usd(next_figure_cents(g))}" + (
+            "" if c.owner.chosen_cents is not None else " (your owner's stance)")
+    if decision == "season_objective":
+        return f"next season's objective {next_objective(g).replace('_', ' ')}" + (
+            "" if c.owner.chosen_objective else " (your owner's own rule, as things stand)")
+    if decision in ("fire_coach", "fire_gm"):
+        kind = decision.removeprefix("fire_")
+        due = c.owner.fire_on.get(kind)
+        who = "head coach" if kind == "coach" else "general manager"
+        return f"fire the {who} at the start of {due}" if due else f"keep the {who}"
+    tp = c.travel_policy
+    return ("travel policy Auto (tier default)" if tp is None else
+            f"travel: bus up to {tp.bus_max_miles:.0f} mi, else {tp.far_mode}; {tp.hotel} hotel")
+
+
+def next_figure_cents(g: Game) -> int:
+    """Next season's owner figure as decided: your figure (capped at cash), or the stance."""
+    chosen = g.world.clubs[g.club_id].owner.chosen_cents
+    return _figure_cents(g, {} if chosen is None else {"owner_figure_usd": chosen / CENTS_PER_DOLLAR})
+
+
+def next_objective(g: Game) -> str:
+    """Next season's objective as decided: yours, or your owner's own rule as things stand."""
+    owner = g.world.clubs[g.club_id].owner
+    return owner.chosen_objective or objective_forecast(g, {})["owner_objective"] or "-"
+
+
+def decided_this_june(g: Game) -> bool:
+    """Season budget and objective decided for next season, not yet in effect."""
+    waiting = {p.decision_id for p in g.pending}
+    return ("season_budget" in g.season.raised and "season_budget" not in waiting
+            and (g.preseason or g.season.started))
 
 
 def main() -> None:

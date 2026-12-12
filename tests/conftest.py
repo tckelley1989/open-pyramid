@@ -49,3 +49,15 @@ def player_free_world(data_dir, start_year, rng):
 @pytest.fixture(scope="session")
 def data_dir() -> Path:
     return DATA
+
+
+def skip_preseason(game):
+    """A new game starts in June before season 1 (BM.7a). Tests about a game in progress from
+    season 1's first day answer the June points on Auto and run to July 1."""
+    from pyramid.decisions import AUTO
+    from pyramid.game import advance, decide
+    while game.preseason:
+        for p in list(game.pending):
+            decide(game, p.decision_id, dict(AUTO))
+        advance(game, "day")
+    return game

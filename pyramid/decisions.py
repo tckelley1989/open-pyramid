@@ -21,8 +21,9 @@ from pyramid.finance import (
     trip_cost_cents,
     trip_fatigue,
 )
-from pyramid.players import squad_budget_cents
+from pyramid.players import release_plan, squad_budget_cents, squad_of
 from pyramid.schedule import _season_date
+from pyramid.sim import season_days
 from pyramid.owners import capped, stance_figure_cents, target_budgets_cents
 from pyramid.world import CENTS_PER_DOLLAR, expected_revenue_cents
 
@@ -93,10 +94,11 @@ def _policy_choice(club: Club) -> dict:
             "day_before_miles": p.day_before_miles}
 
 
-def _figure_range_usd(club: Club) -> tuple[float, float]:
-    """Take at most the club's cash; put in at most the owner's wealth (dollars)."""
-    return (-max(club.cash_cents, 0) / CENTS_PER_DOLLAR,
-            max(club.owner.wealth_cents, 0) / CENTS_PER_DOLLAR)
+def _figure_range_usd(club: Club) -> tuple[int, int]:
+    """Take at most the club's cash; put in at most the owner's wealth. Whole dollars, rounded
+    toward zero, so both ends as shown are allowed (BM.7a)."""
+    return (-(max(club.cash_cents, 0) // CENTS_PER_DOLLAR),
+            max(club.owner.wealth_cents, 0) // CENTS_PER_DOLLAR)
 
 
 def _figure_cents(game: Game, choice: dict) -> int:
@@ -107,28 +109,56 @@ def _figure_cents(game: Game, choice: dict) -> int:
     return capped(round(choice["owner_figure_usd"] * CENTS_PER_DOLLAR), club)
 
 
+def window_costs_cents(game: Game, club: Club, squad_budget: int) -> dict[str, int]:
+    """What next July's window is likely to cost the club before any revenue arrives (BM.7a):
+    release buyouts (the release rule run on the planned budget: exact, for the squad as it
+    stands without the contracts that end this June), net transfer fees (bought less sold in
+    the club's last window: a guess), and the wages its owner type's overspend tolerance lets
+    it commit beyond budget."""
+    world = game.world
+    if game.preseason:                   # season 1's window ran before the game (BM.7a)
+        return {"buyouts": 0, "fees": 0, "overspend": 0}
+    year = world.season_year + 1                         # the window opens next season
+    squad = [p for p in squad_of(club.club_id, world) if p.contract_end >= year]
+    buyouts = sum(b for _, b in release_plan(club, squad, squad_budget, year, world))
+    fees = 0
+    for line in (world.last_window or {}).get("detail", []):
+        if line["kind"] == "sale" and line["to"] == club.club_id:
+            fees += line["fee_cents"]
+        elif line["kind"] in ("sale", "abroad") and line["from"] == club.club_id:
+            fees -= line["fee_cents"]
+    tol = world.config["gm"]["overspend_tol"].get(club.owner.owner_type, 0.0)
+    return {"buyouts": buyouts, "fees": fees, "overspend": round(tol * squad_budget)}
+
+
 def budget_forecast(game: Game, choice: dict) -> dict:
     """The squad budget an owner figure buys next season, and an estimate of the owner money
     it needs, from the club as it stands (after movement, next season's tier): the figure if
-    it invests, plus the cover likely needed on top: squad budget + fixed costs + travel
-    under the current policy - expected revenue - cash after the figure, never below zero.
-    Also the target budget for each objective (title or promotion, top half, survival), from
-    the other league clubs' budgets before investment."""
+    it invests, plus the cover likely needed on top (BM.7a). The window's buyouts and net
+    fees are paid first, out of cash after the figure; the season then costs squad budget x
+    (1 + overspend tolerance) + fixed costs + travel under the current policy - expected
+    revenue, out of whatever cash is left. Cover makes up each shortfall. Also the window
+    costs, and the target budget for each objective (title or promotion, top half,
+    survival), from the other league clubs' budgets before investment."""
     _budget_validate(game, choice)
     club = _club(game)
     if not _in_league(club, game.world):
         return {"owner_figure_cents": 0, "squad_budget_cents": 0, "owner_money_cents": 0,
-                "targets": {}}
+                "cover_cents": 0, "window_cents": {}, "targets": {}}
     world = game.world
     figure = _figure_cents(game, choice)
     planned = replace(club, owner=replace(club.owner, figure_cents=figure))
     squad = squad_budget_cents(planned, world)
-    cover = (squad + sum(annual_fixed_costs_cents(planned, world).values())
-             + travel_forecast(game, _policy_choice(club))["travel_cents"]
-             - expected_revenue_cents(planned, world) - max(club.cash_cents + figure, 0))
+    window = window_costs_cents(game, planned, squad)
+    cash = max(club.cash_cents + figure, 0)
+    outlay = window["buyouts"] + window["fees"]           # paid in July, before any revenue
+    season = (squad + window["overspend"] + sum(annual_fixed_costs_cents(planned, world).values())
+              + travel_forecast(game, _policy_choice(club))["travel_cents"]
+              - expected_revenue_cents(planned, world))
+    cover = max(0, outlay - cash) + max(0, season - max(cash - outlay, 0))
     return {"owner_figure_cents": figure, "squad_budget_cents": squad,
-            "owner_money_cents": max(figure, 0) + max(0, cover),
-            "targets": target_budgets_cents(club, world)}
+            "owner_money_cents": max(figure, 0) + cover, "cover_cents": cover,
+            "window_cents": window, "targets": target_budgets_cents(club, world)}
 
 
 def _budget_default(game: Game) -> dict:
@@ -153,12 +183,17 @@ def _june_due(game: Game, decision_id: str) -> date | None:
     """The June decisions' due date (season_budget_due) on the day after settlement, once next
     season's tier is known, if this one hasn't been raised yet; else None."""
     st, world = game.season, game.world
-    if (game.club_id is None or not st.started or game.day != st.settle_on + timedelta(1)
-            or decision_id in st.raised or not _in_league(_club(game), world)):
-        return None
     cal = world.config["calendar"]
-    return _season_date(world.config["decisions"]["season_budget_due"], world.season_year,
-                        cal["season_start"])
+    due = world.config["decisions"]["season_budget_due"]
+    if game.club_id is None or decision_id in st.raised or not _in_league(_club(game), world):
+        return None
+    if game.preseason:                   # a new game's June: season 1's decisions (BM.7a)
+        first = _season_date(cal["settlement_day"], world.season_year - 1, cal["season_start"])
+        return (_season_date(due, world.season_year - 1, cal["season_start"])
+                if game.day == first else None)
+    if not st.started or game.day != st.settle_on + timedelta(1):
+        return None
+    return _season_date(due, world.season_year, cal["season_start"])
 
 
 def _budget_point(game: Game) -> DecisionPoint | None:
@@ -166,17 +201,28 @@ def _budget_point(game: Game) -> DecisionPoint | None:
     due = _june_due(game, "season_budget")
     if due is None:
         return None
-    world = game.world
-    club = _club(game)
+    return DecisionPoint("season_budget", due, _budget_context(game))
+
+
+def _budget_context(game: Game) -> dict:
+    """The budget prompt: owner, stance, the allowed range and the forecasts, as of today."""
+    world, club = game.world, _club(game)
     lo, hi = _figure_range_usd(club)
-    return DecisionPoint("season_budget", due, {
+    return {
         "owner": {"type": club.owner.owner_type, "wealth_cents": club.owner.wealth_cents},
         "stance_figure_cents": stance_figure_cents(club, world),
         "range_usd": [lo, hi],
         "forecast": {"stance": budget_forecast(game, {}),
                      "min": budget_forecast(game, {"owner_figure_usd": lo}),
                      "max": budget_forecast(game, {"owner_figure_usd": hi})},
-    })
+    }
+
+
+def refresh_points(game: Game) -> None:
+    """Bring a waiting budget point's range and forecasts up to today: cash moves between
+    the day it is raised and the day it is due (BM.7a)."""
+    game.pending = [replace(p, context=_budget_context(game)) if p.decision_id == "season_budget"
+                    else p for p in game.pending]
 
 
 # --- travel policy ------------------------------------------------------------------------------
@@ -280,7 +326,7 @@ def _objective_point(game: Game) -> DecisionPoint | None:
 
 def _fire_type(kind: str) -> DecisionType:
     def default(game: Game) -> dict:
-        return {"fire": _club(game).owner.suggest == kind}
+        return {"fire": kind in _club(game).owner.suggest}
 
     def validate(game: Game, choice: dict) -> None:
         _check_keys(choice, {"fire"})
@@ -289,9 +335,10 @@ def _fire_type(kind: str) -> DecisionType:
 
     def apply(game: Game, choice: dict) -> None:
         owner = _club(game).owner
+        due = owner.suggest.pop(kind, None)   # this suggestion only: the other stands (BM.7a)
         if choice["fire"]:                    # takes effect at the start of the due day
-            owner.fire_target, owner.fire_on = kind, owner.suggest_on or game.day
-        owner.suggest = owner.suggest_on = None
+            first = season_days(game.world)[0]
+            owner.fire_on[kind] = due or (first if game.preseason else game.day)   # June: July 1
 
     def forecast(game: Game, choice: dict) -> dict:
         from pyramid.staff import years_left
@@ -304,9 +351,9 @@ def _fire_type(kind: str) -> DecisionType:
         if game.club_id is None:
             return None
         owner = _club(game).owner
-        if owner.suggest != kind or any(p.decision_id == f"fire_{kind}" for p in game.pending):
+        if kind not in owner.suggest or any(p.decision_id == f"fire_{kind}" for p in game.pending):
             return None
-        return DecisionPoint(f"fire_{kind}", owner.suggest_on,
+        return DecisionPoint(f"fire_{kind}", owner.suggest[kind],
                              {"suggested": True, **forecast(game, {"fire": True})})
 
     return DecisionType(f"fire_{kind}", "event", default, validate, apply, forecast, point,

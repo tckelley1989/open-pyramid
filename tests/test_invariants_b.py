@@ -8,6 +8,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
+from conftest import skip_preseason
 from pyramid.decisions import AUTO, REGISTRY
 from pyramid.game import advance, decide, new_game, season_game, step_day
 from pyramid.sim import result_hash, run_season
@@ -61,7 +62,8 @@ def test_invariant_14_auto_game(data_dir, seed, tier):
             decided += point.decision_id == "season_budget"
     assert hashes == GOLDEN["hashes"][seed]
     in_league = sum(h.new_tier < game.world.config["tier4"]["tier"] for h in game.history)
-    assert decided == in_league          # a budget point every June the club is in a league
+    assert decided == in_league + 1      # a budget point every June the club is in a league,
+                                         # and season 1's in the game's first June (BM.7a)
 
 
 # --- invariant 16 ------------------------------------------------------------------------------
@@ -167,7 +169,7 @@ def test_invariant_15(data_dir, tmp_path):
     club_id = next(c for lg in load_world(data_dir, GOLDEN["start_year"], rng).leagues
                    if lg.tier == 1 for c in lg.club_ids if c not in sold)
     path = tmp_path / "saves.sqlite"
-    game = new_game(data_dir, int(seed), GOLDEN["start_year"], club_id)
+    game = skip_preseason(new_game(data_dir, int(seed), GOLDEN["start_year"], club_id))
 
     for _ in range(4):
         advance(game, "month")                           # mid-season, November 1
@@ -247,10 +249,9 @@ def test_invariant_20_your_figure(data_dir):
     A Game drops each finished season's ledger, so the count is the season summaries' owner
     money plus what the current ledger holds: together they cover every entry."""
     from pyramid.finance import Cat
-    from pyramid.owners import capped
     rng = np.random.default_rng(3)
     club_id = next(lg.club_ids[0] for lg in load_world(data_dir, 2030, rng).leagues if lg.tier == 2)
-    game = new_game(data_dir, 3, 2030, club_id)
+    game = skip_preseason(new_game(data_dir, 3, 2030, club_id))   # rollover figures (BM.7a)
     you = game.world.clubs[club_id]
     start = you.owner.wealth_cents
     for usd in (5_000_000.0, -1_000_000.0):
@@ -266,15 +267,14 @@ def test_invariant_20_your_figure(data_dir):
         while not any(e.kind == "season_end" for e in advance(game, "season")):
             for p in list(game.pending):            # a firing suggestion on the way: Auto
                 decide(game, p.decision_id, dict(AUTO))
-        capped_figure = capped(you.owner.figure_cents, you)   # at most the cash left on July 1
-        n = len(game.ledger)
-        advance(game, "day")                     # July 1: the chosen figure posts
-        posted = [e for e in game.ledger[n:] if e.account == club_id and e.memo in
-                  ("owner investment", "owner dividend")]
+        figure = you.owner.figure_cents          # the figure after the June 30 cash cap
+        july1 = date(game.world.season_year, 7, 1)
+        posted = [e for e in game.ledger if e.account == club_id and e.day == july1
+                  and e.memo in ("owner investment", "owner dividend")]   # at the rollover (BM.7a)
         if usd > 0:
             assert [(e.cat, e.cents) for e in posted] == [(Cat.OWNER_EQUITY, round(usd * 100))]
         else:                                    # a dividend is capped at cash, possibly to 0
-            assert [e.cents for e in posted] == ([capped_figure] if capped_figure else [])
+            assert [e.cents for e in posted] == ([figure] if figure else [])
     counted = sum(h.owner_cents for h in game.history) + _owner_flows(game.ledger)[club_id]
     assert you.owner.wealth_cents - start == -counted
 

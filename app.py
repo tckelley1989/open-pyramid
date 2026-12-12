@@ -19,7 +19,7 @@ import streamlit as st
 
 from pyramid.decisions import AUTO, REGISTRY
 from pyramid.finance import Cat, TravelPolicy
-from pyramid.game import Game, advance, decide, new_game
+from pyramid.game import Game, advance, decide, new_game, owner_money_cents
 from pyramid.players import POSITIONS, best_xi, squad_budget_cents, squad_of, squad_roles
 from pyramid.report import REVENUE_CATS, season_of
 from pyramid.staff import band as gm_band
@@ -271,6 +271,12 @@ def screen_home(g: Game) -> None:
     cols[2].metric("Squad budget",
                    dollars(squad_budget_cents(club, g.world)) if in_league(g, g.club_id) else "-")
     cols[3].metric(*my_position(g))
+    if g.preseason:
+        st.info("The June before season 1: decide its budget and objective on the Decisions "
+                "screen. Season 1's squad is already signed; the season starts on July 1.")
+    figure, cover = owner_money_cents(g)
+    st.write(f"Owner money this season: figure {dollars(figure)} + cover {dollars(cover)} = "
+             f"{dollars(figure + cover)}")
 
     upcoming = sorted((f for fs in g.season.fixtures_left.values() for f in fs
                        if g.club_id in (f.home_id, f.away_id)), key=lambda f: f.date)
@@ -321,6 +327,11 @@ def _budget_widget(g: Game, point) -> None:
     c1, c2 = st.columns(2)
     c1.metric("Squad budget next season", dollars(f["squad_budget_cents"]))
     c2.metric("Owner money likely needed", dollars(f["owner_money_cents"]))
+    w = f["window_cents"]
+    st.caption(f"Of which automatic cover {dollars(f['cover_cents'])}. The July window is paid "
+               f"before any revenue: release buyouts {dollars(w.get('buyouts', 0))}, net fees "
+               f"{dollars(w.get('fees', 0))} (your last window's), and up to "
+               f"{dollars(w.get('overspend', 0))} of wages beyond budget (overspend tolerance).")
     if f["targets"]:
         st.write("Target budgets: " + ", ".join(
             f"{k.replace('_', ' ')} {dollars(v)}" for k, v in f["targets"].items()))
@@ -488,10 +499,13 @@ def screen_window(g: Game) -> None:
     kinds = st.multiselect("Moves", list(KIND_LABELS), default=list(KIND_LABELS),
                            format_func=KIND_LABELS.get, key="window_kinds")
     where = lambda c, gone: name(g, c) if c else gone
+    label = lambda x: ({"to": "Buy", "from": "Sale"}.get(
+        "to" if x["to"] == g.club_id else "from" if x["from"] == g.club_id else "", "Transfer")
+        if x["kind"] == "sale" else KIND_LABELS[x["kind"]])          # your club's side (BM.7a)
     rows = [x for x in lines if x["kind"] in kinds
             and (not mine or g.club_id in (x["from"], x["to"]))]
     st.dataframe(pd.DataFrame(
-        [{"Move": KIND_LABELS[x["kind"]], "Player": x["name"], "Pos": x["position"],
+        [{"Move": label(x), "Player": x["name"], "Pos": x["position"],
           "Age": x["age"], "Ability": x["ability"], "From": where(x["from"], "free agent"),
           "To": where(x["to"], "abroad" if x["kind"] == "abroad" else "free agent"),
           "Fee": dollars(x["fee_cents"]) if x["fee_cents"] else "",
@@ -512,11 +526,14 @@ def screen_finances(g: Game) -> None:
     owner_cats = {Cat.OWNER_EQUITY.value, Cat.OWNER_DIVIDEND.value}
     owner = sum(v for k, v in money.items() if k in owner_cats)
     costs = -sum(v for k, v in money.items() if v < 0 and k not in owner_cats)
+    figure, cover = owner_money_cents(g)
     st.subheader(f"Season {year} so far")
-    cols = st.columns(3)
+    cols = st.columns(5)
     cols[0].metric("Revenue", dollars(revenue))
     cols[1].metric("Costs", dollars(costs))
     cols[2].metric("Owner money", dollars(owner))
+    cols[3].metric("Owner figure", dollars(figure))
+    cols[4].metric("Owner cover", dollars(cover))
     if money:
         st.dataframe(pd.DataFrame([{"Category": k, "Amount": dollars(v)}
                                    for k, v in sorted(money.items())]), hide_index=True)
@@ -527,24 +544,37 @@ def screen_finances(g: Game) -> None:
             "Season": h.season_year, "Tier": h.tier, "Revenue": dollars(h.revenue_cents),
             "Costs": dollars(-sum(v for v in h.money.values() if v < 0)),
             "Profit": dollars(h.profit_cents), "Owner money": dollars(h.owner_cents),
+            "Figure": dollars(h.figure_cents), "Cover": dollars(h.cover_cents),
             "End cash": dollars(h.end_cash_cents)} for h in reversed(past)]), hide_index=True)
+
+
+def _table_winner(h) -> str | None:
+    """The club top of Tier 1's table in a finished season (not the champion: BM.7a)."""
+    key = next((k for k in h.tables if k.startswith("1 ")), None)
+    return h.tables[key][0].club_id if key and h.tables[key] else None
 
 
 def screen_history(g: Game) -> None:
     if not g.history:
         st.info("No finished seasons yet.")
         return
+    st.caption(f"The Tier 1 title goes to the winner of a playoff among the top "
+               f"{g.world.config['movement']['title_playoff_clubs']} of the table, so the "
+               "champion is not always the club that finished first.")
     titles = sum(h.title for h in g.history)
     cols = st.columns(3)
     cols[0].metric("Seasons", len(g.history))
-    cols[1].metric("Titles", titles)
+    cols[1].metric("Titles (playoff)", titles)
     cols[2].metric("Best finish in Tier 1",
                    min((h.position for h in g.history if h.tier == 1), default="-"))
     st.dataframe(pd.DataFrame([{
         "Season": h.season_year, "Tier": h.tier, "Division": h.division,
         "Finish": h.position, "Points": h.row.points if h.row else None,
-        "Champion": name(g, h.champion_id) if h.champion_id else "",
-        "Title": "yes" if h.title else "", "Moved": h.movement or ""} for h in g.history]),
+        "Tier 1 table winner": name(g, top) if (top := _table_winner(h)) else "",
+        "Title playoff champion": name(g, h.champion_id) if h.champion_id else "",
+        "Your title": "playoff champions" if h.title else "", "Moved": h.movement or "",
+        "Owner money": dollars(h.owner_cents), "Figure": dollars(h.figure_cents),
+        "Cover": dollars(h.cover_cents)} for h in g.history]),
         hide_index=True)
     st.markdown("**Tier path** (1 is the top)")
     st.line_chart(pd.DataFrame({"Tier": [h.tier for h in g.history] + [g.world.clubs[g.club_id].tier]},

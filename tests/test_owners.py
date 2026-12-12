@@ -93,9 +93,11 @@ def test_investment_never_exceeds_a_cap(base):
         for club in w.clubs.values():
             o = club.owner
             if o.owner_type == BILLIONAIRE and club.tier in w.tiers:
-                assert 0 <= o.figure_cents <= round(cfg["annual_share"] * max(o.wealth_cents, 0))
+                paid = o.figure_cents if w.figures_posted == w.season_year else 0   # BM.7a: posted
+                wealth, chest = o.wealth_cents + paid, o.chest_cents + paid       # at the rollover
+                assert 0 <= o.figure_cents <= round(cfg["annual_share"] * max(wealth, 0))
                 assert o.figure_cents <= round(cfg["revenue_cap"] * expected_revenue_cents(club, w))
-                assert o.figure_cents <= o.chest_cents
+                assert o.figure_cents <= chest
         run_season(w, [], rng)
 
 
@@ -171,3 +173,31 @@ def test_forecast_shows_targets(data_dir):
     assert f["targets"]["survival"] <= f["targets"]["top_half"] <= f["targets"]["title_or_promotion"]
     assert g.pending[0].context["forecast"]["stance"]["targets"] == f["targets"]
     del AUTO
+
+
+# --- BM.7a: owner figures post at the rollover (round 3, bug 1) ----------------------------------
+
+def test_owner_figures_post_at_the_rollover_before_the_window(data_dir):
+    """Next season's figures post at the rollover, before the window: a dividend comes out of
+    June 30 cash in full (the figure is already capped at it), and an investment is in the bank
+    before the window spends. Nothing posts again on July 1."""
+    from pyramid.game import season_game, step_day
+    rng = np.random.default_rng(5)
+    game = season_game(load_world(data_dir, 2030, rng), [], rng)
+    while step_day(game) is None:
+        pass
+    world = game.world                                   # rolled over into 2031
+    from datetime import date
+    july1 = date(world.season_year, 7, 1)                # the window's and the new season's day
+    window = [i for i, e in enumerate(game.ledger) if e.cat == Cat.TRANSFER and e.day == july1]
+    owner = {e.account: (i, e) for i, e in enumerate(game.ledger) if e.day == july1
+             and e.memo in ("owner investment", "owner dividend")}
+    figures = {cid: c.owner.figure_cents for cid, c in world.clubs.items()
+               if c.owner and c.owner.figure_cents}
+    assert figures and set(owner) == set(figures)
+    for cid, (i, e) in owner.items():
+        assert e.cents == figures[cid], cid              # in full: no window spent it first
+        assert i < window[0]                             # before the window's first fee
+    n = len(game.ledger)
+    step_day(game)                                       # July 1: the season starts
+    assert not [e for e in game.ledger[n:] if e.memo in ("owner investment", "owner dividend")]

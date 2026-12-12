@@ -36,7 +36,9 @@ def test_ledger_keeps_only_the_new_season(after_one):
     g = after_one
     assert g.world.season_year == 2031 and g.day == date(2031, 7, 1)
     assert g.ledger and all(season_of(e.day, g.world) == 2031 for e in g.ledger)
-    assert {e.cat for e in g.ledger} <= {Cat.TRANSFER}     # only the rollover window so far
+    assert {e.cat for e in g.ledger} <= {Cat.TRANSFER, Cat.OWNER_EQUITY, Cat.OWNER_DIVIDEND}
+    assert all(e.cat == Cat.TRANSFER or e.memo in ("owner investment", "owner dividend")
+               for e in g.ledger)            # only the rollover so far: figures (BM.7a), window
 
 
 def test_season_summary(after_one):

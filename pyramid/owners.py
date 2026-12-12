@@ -7,7 +7,7 @@ Constants: config.toml [owners].
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from datetime import date
 from statistics import median
 from typing import TYPE_CHECKING
@@ -40,10 +40,11 @@ class Owner:
     chosen_objective: str | None = None   # your decision for next season; None = Auto
     misses: int = 0                   # BM.5: objectives missed in a row
     yours: bool = False               # your club's owner: never sold, asks before firing
-    fire_target: str | None = None    # "coach" or "gm", fired at the start of fire_on
-    fire_on: date | None = None
-    suggest: str | None = None        # your club: the firing the AI rule would make ...
-    suggest_on: date | None = None    # ... and the day it would take effect
+    # BM.7a: one slot per staff member ("coach", "gm"), so both can go on the same day.
+    fire_on: dict[str, date] = field(default_factory=dict)   # firings due at the start of a day
+    suggest: dict[str, date] = field(default_factory=dict)   # your club: the AI rule's firings ...
+    suggested: list[str] = field(default_factory=list)       # ... once each while confidence
+                                                             # stays below fire_threshold
 
 
 def draw_owner(tier: int, config: dict, rng: Generator) -> Owner:

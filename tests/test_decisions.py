@@ -5,8 +5,9 @@ from datetime import date
 import numpy as np
 import pytest
 
+from conftest import skip_preseason
 from pyramid.decisions import AUTO, REGISTRY, budget_forecast, travel_forecast
-from pyramid.owners import capped, stance_figure_cents
+from pyramid.owners import stance_figure_cents
 from pyramid.finance import Cat, TravelPolicy, TripPlan, away_trip, default_plan, plan_for
 from pyramid.game import advance, decide, new_game
 from pyramid.match import away_penalty
@@ -25,7 +26,7 @@ def start(data_dir):
     from pyramid.world import load_world
     world = load_world(data_dir, 2030, np.random.default_rng(SEED))
     cid = next(lg.club_ids[0] for lg in world.leagues if (lg.tier, lg.division) == (2, "East"))
-    return new_game(data_dir, SEED, 2030, cid)
+    return skip_preseason(new_game(data_dir, SEED, 2030, cid))     # from season 1's July 1
 
 
 @pytest.fixture(scope="module")
@@ -45,12 +46,14 @@ def fresh(game):
 
 # --- new_game and decide --------------------------------------------------------------------------
 
-def test_new_game(start):
-    g = start
-    assert g.day == date(2030, 7, 1) and g.world.season_year == 2030
+def test_new_game(data_dir, start):
+    g = new_game(data_dir, SEED, 2030, start.club_id)
+    assert g.day == date(2030, 6, 1) and g.world.season_year == 2030 and g.preseason   # BM.7a
     assert g.decisions == {"travel_policy": AUTO}
     assert g.world.clubs[g.club_id].travel_policy is None
-    assert g.pending == [] and not g.season.started
+    assert [p.decision_id for p in g.pending] == ["season_budget", "season_objective"]
+    assert not g.season.started
+    assert start.day == date(2030, 7, 1) and not start.preseason and not start.season.started
 
 
 def test_new_game_rejects_non_league_clubs(data_dir, start):
@@ -149,7 +152,7 @@ def test_budget_point_raised_day_after_settlement(at_point):
                                   "wealth_cents": club.owner.wealth_cents}
     assert p.context["stance_figure_cents"] == stance_figure_cents(club, g.world)
     lo, hi = p.context["range_usd"]
-    assert lo == -max(club.cash_cents, 0) / 100 and hi == max(club.owner.wealth_cents, 0) / 100
+    assert lo == -(max(club.cash_cents, 0) // 100) and hi == max(club.owner.wealth_cents, 0) // 100
     f = p.context["forecast"]
     assert f["min"]["squad_budget_cents"] <= f["stance"]["squad_budget_cents"] <= f["max"]["squad_budget_cents"]
     assert all(v["owner_money_cents"] >= 0 for v in f.values())
@@ -176,7 +179,7 @@ def test_budget_is_not_raised_twice(at_point):
 @pytest.mark.parametrize("usd", [2_000_000.0, 0.0, -500_000.0])
 def test_budget_figure_sets_next_season(at_point, usd):
     """The figure is stored for next season, shapes the window's budget at the rollover and
-    posts on July 1 as owner investment or a dividend."""
+    posts there, before the window, as owner investment or a dividend (BM.7a)."""
     g = fresh(at_point)
     club = g.world.clubs[g.club_id]
     club.cash_cents = max(club.cash_cents, 1_000_000_00)
@@ -189,17 +192,15 @@ def test_budget_figure_sets_next_season(at_point, usd):
     else:                                                 # a dividend is capped at cash
         assert round(usd * 100) <= club.owner.figure_cents < 0
     assert len(squad_of(g.club_id, g.world)) == g.world.config["players"]["squad_size"]
-    n = len(g.ledger)
-    due = capped(club.owner.figure_cents, club)           # the window's fees spent some cash
-    advance(g, "day")
-    posted = [e for e in g.ledger[n:] if e.account == g.club_id
-              and e.cat in (Cat.OWNER_EQUITY, Cat.OWNER_DIVIDEND)]
-    if usd == 0 or due == 0:
+    july1 = date(g.world.season_year, 7, 1)               # the rollover posts on the window day
+    posted = [e for e in g.ledger if e.account == g.club_id and e.day == july1
+              and e.memo in ("owner investment", "owner dividend")]
+    if usd == 0:
         assert not posted
-    else:
+    else:                                                 # in full: June 30 cash, not July's
         (e,) = posted
         assert e.cat == (Cat.OWNER_EQUITY if usd > 0 else Cat.OWNER_DIVIDEND)
-        assert e.cents == due
+        assert e.cents == club.owner.figure_cents
 
 
 def test_budget_auto_follows_the_owner_stance(at_point):
@@ -258,10 +259,11 @@ def test_season_events(at_point):
 def test_non_finite_choices_are_refused(at_point, bad):
     """Bug 1: NaN and inf failed both range comparisons and were stored, bricking the game."""
     g = fresh(at_point)
+    stored = g.decisions.get("season_budget")           # season 1's June choice (BM.7a)
     with pytest.raises(ValueError, match="finite"):
         decide(g, "season_budget", {"owner_figure_usd": bad})
     assert [p.decision_id for p in g.pending] == ["season_budget"]
-    assert "season_budget" not in g.decisions
+    assert g.decisions.get("season_budget") == stored
     for key in ("bus_max_miles", "day_before_miles"):
         with pytest.raises(ValueError, match="finite"):
             decide(g, "travel_policy", {**CHARTER, key: bad})
@@ -362,9 +364,112 @@ def test_budget_forecast_more_cash_needs_less(at_point, monkeypatch):
     floor = squad_budget_cents(club, g.world)
     assert margin < floor
     club.cash_cents = 0
-    need = budget_forecast(g, {"owner_figure_usd": 0})["owner_money_cents"]
-    assert need == floor - margin > 0
+    f = budget_forecast(g, {"owner_figure_usd": 0})
+    need, w = f["owner_money_cents"], f["window_cents"]     # BM.7a: plus the window's costs
+    assert w["buyouts"] + w["fees"] >= 0
+    assert need == floor - margin + w["overspend"] + w["buyouts"] + w["fees"] > 0
     club.cash_cents = need // 2
     assert budget_forecast(g, {"owner_figure_usd": 0})["owner_money_cents"] == need - need // 2
     club.cash_cents = need
     assert budget_forecast(g, {"owner_figure_usd": 0})["owner_money_cents"] == 0
+
+
+# --- BM.7a: owner money (round 3, bug 2) ----------------------------------------------------------
+
+def test_forecast_counts_the_windows_costs(at_point):
+    """The owner money likely needed includes what next July's window costs before revenue:
+    release buyouts (exact, by the release rule on the planned budget), net fees from the last
+    window, and the overspend tolerance's wages."""
+    from pyramid.players import release_plan
+    g = fresh(at_point)
+    club = g.world.clubs[g.club_id]
+    year = g.world.season_year + 1
+    squad = [p for p in squad_of(g.club_id, g.world) if p.contract_end >= year]
+    for p in squad:
+        p.wage_cents *= 4                                # far over budget: releases are certain
+    club.cash_cents = 0
+    f = budget_forecast(g, {"owner_figure_usd": 0.0})
+    plan = release_plan(club, squad, f["squad_budget_cents"], year, g.world)
+    w = f["window_cents"]
+    assert plan and w["buyouts"] == sum(b for _, b in plan) > 0
+    tol = g.world.config["gm"]["overspend_tol"].get(club.owner.owner_type, 0.0)
+    assert w["overspend"] == round(tol * f["squad_budget_cents"])
+    assert f["owner_money_cents"] == f["cover_cents"] >= w["buyouts"] + w["fees"]   # no cash
+
+
+def test_owner_money_split_into_figure_and_cover(start):
+    """A finished season's summary splits owner money into the figure and automatic cover."""
+    from pyramid.finance import COVER_MEMO
+    g = fresh(start)
+    while not g.history:
+        for p in list(g.pending):
+            decide(g, p.decision_id, dict(AUTO))
+        advance(g, "season")
+    h = g.history[-1]
+    assert h.figure_cents + h.cover_cents == h.owner_cents
+    assert h.cover_cents >= 0
+    covers = [e for e in g.ledger if e.account == g.club_id and e.memo == COVER_MEMO]
+    assert all(e.cents > 0 for e in covers)
+
+
+def test_status_shows_owner_money(start, capsys):
+    import importlib.util
+    from pathlib import Path
+    spec = importlib.util.spec_from_file_location(
+        "playtest", Path(__file__).resolve().parent.parent / "tools" / "playtest.py")
+    playtest = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(playtest)
+    playtest.show_status(fresh(start))
+    assert "Owner money this season: figure" in capsys.readouterr().out
+
+
+# --- BM.7a: the figure range (round 3, bug 5 of the findings) ------------------------------------
+
+def test_figure_range_is_whole_dollars_and_both_ends_allowed(at_point):
+    g = fresh(at_point)
+    club = g.world.clubs[g.club_id]
+    from pyramid.decisions import refresh_points
+    club.cash_cents = 3_160_676_284                      # $31,606,762.84: a fraction of a dollar
+    refresh_points(g)                                    # what the clock does each day it waits
+    point = next(p for p in g.pending if p.decision_id == "season_budget")
+    lo, hi = point.context["range_usd"]
+    assert lo == -31_606_762 and hi == club.owner.wealth_cents // 100
+    assert all(float(x).is_integer() for x in (lo, hi))
+    for end in (lo, hi):
+        REGISTRY["season_budget"].validate(g, {"owner_figure_usd": end})   # both ends allowed
+
+
+def test_figure_range_is_recomputed_while_the_point_waits(at_point):
+    """Cash moves between the day the point is raised and the day it is due; the prompt's range
+    and forecasts follow it."""
+    g = fresh(at_point)
+    club = g.world.clubs[g.club_id]
+    club.cash_cents += 5_000_000_00
+    advance(g, "day")
+    point = next(p for p in g.pending if p.decision_id == "season_budget")
+    assert point.context["range_usd"][0] == -(max(club.cash_cents, 0) // 100)
+    assert point.context["forecast"]["min"]["owner_figure_cents"] == -(max(club.cash_cents, 0) // 100) * 100
+
+
+# --- BM.7a: a new game starts in June (round 3, bug 6 of the findings) ---------------------------
+
+def test_new_game_starts_on_june_1_with_season_1_decisions(data_dir):
+    """A new game starts on settlement day of the start year, with the budget and objective
+    for season 1 yours to decide; they take effect before season 1 starts on July 1. Season 1's
+    squad was bought in the last off-screen window, so an investment arrives as cash."""
+    from pyramid.world import load_world
+    world = load_world(data_dir, 2030, np.random.default_rng(SEED))
+    cid = next(lg.club_ids[1] for lg in world.leagues if lg.tier == 2)
+    g = new_game(data_dir, SEED, 2030, cid)
+    assert g.day == date(2030, 6, 1) and g.world.season_year == 2030
+    due = {p.decision_id: p.due for p in g.pending}      # waiting from the first day
+    assert due == {"season_budget": date(2030, 6, 15), "season_objective": date(2030, 6, 15)}
+    decide(g, "season_budget", {"owner_figure_usd": 2_000_000.0})
+    decide(g, "season_objective", {"objective": "survival"})
+    advance(g, "month")                                  # to July 1: season 1 is ready to start
+    owner = g.world.clubs[cid].owner
+    assert g.day == date(2030, 7, 1) and owner.objective == "survival"
+    assert owner.figure_cents == 200_000_000
+    advance(g, "day")                                    # July 1: the season starts, the figure posts
+    posted = [e for e in g.ledger if e.account == cid and e.memo == "owner investment"]
+    assert [e.cents for e in posted] == [200_000_000]
